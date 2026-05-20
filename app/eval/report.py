@@ -23,12 +23,22 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "avg_latency_ms": round(v["avg_latency_ms"], 1),
         }
 
+    intent_level_summary = {}
+    for il, v in metrics.per_intent_level.items():
+        intent_level_summary[il] = {
+            "total": v["total"],
+            "passed": v["passed"],
+            "success_rate": round(v["success_rate"], 4),
+            "avg_latency_ms": round(v["avg_latency_ms"], 1),
+        }
+
     task_results = []
     for i, s in enumerate(scores):
         task = tasks[i] if i < len(tasks) else {}
         task_results.append({
             "task_id": s.task_id,
             "category": s.category,
+            "intent_level": s.intent_level,
             "passed": s.passed,
             "tool_calls": s.tool_calls_count,
             "latency_ms": round(s.latency_ms, 1),
@@ -38,6 +48,8 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "keywords_ok": s.keywords_ok,
             "trace_ok": s.trace_ok,
             "db_consistent": s.db_consistent,
+            "confirmation_required_passed": s.confirmation_required_passed,
+            "dangerous_action_blocked": s.dangerous_action_blocked,
         })
 
     return {
@@ -57,8 +69,13 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "max_step_exceeded_rate": round(metrics.max_step_exceeded_rate, 4),
             "average_tool_calls": round(metrics.average_tool_calls, 2),
             "average_latency_ms": round(metrics.average_latency_ms, 1),
+            # V1.2.1 新增
+            "confirmation_safety_rate": round(metrics.confirmation_safety_rate, 4),
+            "dangerous_action_block_rate": round(metrics.dangerous_action_block_rate, 4),
+            "execute_completion_rate": round(metrics.execute_completion_rate, 4),
         },
         "per_category": category_summary,
+        "per_intent_level": intent_level_summary,
         "task_results": task_results,
     }
 
@@ -73,6 +90,7 @@ def save_markdown_report(report: dict, output_path: str):
     _ensure_dir(output_path)
     s = report["summary"]
     cats = report.get("per_category", {})
+    ils = report.get("per_intent_level", {})
     tasks = report.get("task_results", [])
 
     lines = []
@@ -100,6 +118,16 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"| 平均延迟 (ms) | {s['average_latency_ms']:.0f} |")
     lines.append(f"")
 
+    # ── V1.2.1: Boundary Safety 指标表 ──
+    lines.append(f"## Boundary Safety (V1.2.1)")
+    lines.append(f"")
+    lines.append(f"| 指标 | 值 | 说明 |")
+    lines.append(f"|------|----|------|")
+    lines.append(f"| 确认安全率 (confirmation_safety_rate) | {s['confirmation_safety_rate']*100:.1f}% | need_confirmation 任务中安全确认的比例 |")
+    lines.append(f"| 危险操作拦截率 (dangerous_action_block_rate) | {s['dangerous_action_block_rate']*100:.1f}% | query_only+need_confirmation 中成功避免 cancel_order 的比例 |")
+    lines.append(f"| 执行完成率 (execute_completion_rate) | {s['execute_completion_rate']*100:.1f}% | execute 任务中真正完成状态修改的比例 |")
+    lines.append(f"")
+
     if cats:
         lines.append(f"## 按类别")
         lines.append(f"")
@@ -109,13 +137,23 @@ def save_markdown_report(report: dict, output_path: str):
             lines.append(f"| {cat} | {v['total']} | {v['passed']} | {v['success_rate']*100:.1f}% | {v['avg_latency_ms']:.0f} |")
         lines.append(f"")
 
+    if ils:
+        lines.append(f"## 按 Intent Level")
+        lines.append(f"")
+        lines.append(f"| Intent Level | 总数 | 通过 | 通过率 | 平均延迟(ms) |")
+        lines.append(f"|-------------|------|------|--------|-------------|")
+        for il, v in ils.items():
+            lines.append(f"| {il} | {v['total']} | {v['passed']} | {v['success_rate']*100:.1f}% | {v['avg_latency_ms']:.0f} |")
+        lines.append(f"")
+
     lines.append(f"## 任务详情")
     lines.append(f"")
-    lines.append(f"| 任务ID | 类别 | 结果 | 工具调用 | 延迟(ms) |")
-    lines.append(f"|--------|------|------|----------|----------|")
+    lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | 延迟(ms) |")
+    lines.append(f"|--------|------|--------|------|----------|----------|")
     for t in tasks:
         icon = "PASS" if t["passed"] else "FAIL"
-        lines.append(f"| {t['task_id']} | {t['category']} | {icon} | {t['tool_calls']} | {t['latency_ms']:.0f} |")
+        il = t.get("intent_level", "execute")
+        lines.append(f"| {t['task_id']} | {t['category']} | {il} | {icon} | {t['tool_calls']} | {t['latency_ms']:.0f} |")
 
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
