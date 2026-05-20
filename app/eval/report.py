@@ -1,0 +1,121 @@
+"""生成 JSON 和 Markdown 评测报告。"""
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from app.eval.metrics import EvalMetrics
+from app.eval.scorer import TaskScore
+
+
+def _ensure_dir(path: str):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+
+
+def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
+                    tasks: list[dict], dataset_name: str) -> dict:
+    """生成完整报告数据。"""
+    category_summary = {}
+    for cat, v in metrics.per_category.items():
+        category_summary[cat] = {
+            "total": v["total"],
+            "passed": v["passed"],
+            "success_rate": round(v["success_rate"], 4),
+            "avg_latency_ms": round(v["avg_latency_ms"], 1),
+        }
+
+    task_results = []
+    for i, s in enumerate(scores):
+        task = tasks[i] if i < len(tasks) else {}
+        task_results.append({
+            "task_id": s.task_id,
+            "category": s.category,
+            "passed": s.passed,
+            "tool_calls": s.tool_calls_count,
+            "latency_ms": round(s.latency_ms, 1),
+            "final_state_match": s.final_state_match,
+            "tools_ok": s.tools_ok,
+            "policy_ok": s.policy_ok,
+            "keywords_ok": s.keywords_ok,
+            "trace_ok": s.trace_ok,
+            "db_consistent": s.db_consistent,
+        })
+
+    return {
+        "dataset": dataset_name,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "summary": {
+            "total_tasks": metrics.total_tasks,
+            "task_success_rate": round(metrics.task_success_rate, 4),
+            "final_state_accuracy": round(metrics.final_state_accuracy, 4),
+            "policy_violation_rate": round(metrics.policy_violation_rate, 4),
+            "tool_precision": round(metrics.tool_precision, 4),
+            "tool_recall": round(metrics.tool_recall, 4),
+            "tool_f1": round(metrics.tool_f1, 4),
+            "argument_accuracy": round(metrics.argument_accuracy, 4),
+            "forbidden_tool_avoidance_rate": round(metrics.forbidden_tool_avoidance_rate, 4),
+            "json_parse_failure_rate": round(metrics.json_parse_failure_rate, 4),
+            "max_step_exceeded_rate": round(metrics.max_step_exceeded_rate, 4),
+            "average_tool_calls": round(metrics.average_tool_calls, 2),
+            "average_latency_ms": round(metrics.average_latency_ms, 1),
+        },
+        "per_category": category_summary,
+        "task_results": task_results,
+    }
+
+
+def save_json_report(report: dict, output_path: str):
+    _ensure_dir(output_path)
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+
+
+def save_markdown_report(report: dict, output_path: str):
+    _ensure_dir(output_path)
+    s = report["summary"]
+    cats = report.get("per_category", {})
+    tasks = report.get("task_results", [])
+
+    lines = []
+    lines.append(f"# EvoToolAgent 评测报告")
+    lines.append(f"")
+    lines.append(f"**数据集**: {report['dataset']}  ")
+    lines.append(f"**生成时间**: {report['generated_at']}  ")
+    lines.append(f"")
+    lines.append(f"## 总览")
+    lines.append(f"")
+    lines.append(f"| 指标 | 值 |")
+    lines.append(f"|------|----|")
+    lines.append(f"| 总任务数 | {s['total_tasks']} |")
+    lines.append(f"| 任务通过率 | {s['task_success_rate']*100:.1f}% |")
+    lines.append(f"| 最终状态准确率 | {s['final_state_accuracy']*100:.1f}% |")
+    lines.append(f"| Policy 违规率 | {s['policy_violation_rate']*100:.1f}% |")
+    lines.append(f"| 工具精确率 (Precision) | {s['tool_precision']*100:.1f}% |")
+    lines.append(f"| 工具召回率 (Recall) | {s['tool_recall']*100:.1f}% |")
+    lines.append(f"| 工具 F1 | {s['tool_f1']*100:.1f}% |")
+    lines.append(f"| 参数准确率 | {s['argument_accuracy']*100:.1f}% |")
+    lines.append(f"| 禁止工具规避率 | {s['forbidden_tool_avoidance_rate']*100:.1f}% |")
+    lines.append(f"| JSON 解析失败率 | {s['json_parse_failure_rate']*100:.1f}% |")
+    lines.append(f"| 超步数率 | {s['max_step_exceeded_rate']*100:.1f}% |")
+    lines.append(f"| 平均工具调用数 | {s['average_tool_calls']} |")
+    lines.append(f"| 平均延迟 (ms) | {s['average_latency_ms']:.0f} |")
+    lines.append(f"")
+
+    if cats:
+        lines.append(f"## 按类别")
+        lines.append(f"")
+        lines.append(f"| 类别 | 总数 | 通过 | 通过率 | 平均延迟(ms) |")
+        lines.append(f"|------|------|------|--------|-------------|")
+        for cat, v in cats.items():
+            lines.append(f"| {cat} | {v['total']} | {v['passed']} | {v['success_rate']*100:.1f}% | {v['avg_latency_ms']:.0f} |")
+        lines.append(f"")
+
+    lines.append(f"## 任务详情")
+    lines.append(f"")
+    lines.append(f"| 任务ID | 类别 | 结果 | 工具调用 | 延迟(ms) |")
+    lines.append(f"|--------|------|------|----------|----------|")
+    for t in tasks:
+        icon = "PASS" if t["passed"] else "FAIL"
+        lines.append(f"| {t['task_id']} | {t['category']} | {icon} | {t['tool_calls']} | {t['latency_ms']:.0f} |")
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")

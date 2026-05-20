@@ -1,0 +1,95 @@
+"""评测执行器 — 批量运行评测任务并收集结果。"""
+import time
+import asyncio
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.storage.database import async_session
+from app.storage.models import TraceStep
+from app.storage.seed import reset_database, seed_database
+from app.agent.loop import run_agent_loop
+from app.agent.trace import TraceManager
+from app.agent.verifier import verify_task_result
+from app.eval.scorer import score_task, TaskScore
+
+
+async def _get_steps(db: AsyncSession, trace_id: str) -> list[TraceStep]:
+    """从数据库查询 trace 的所有步骤（避免 lazy load 问题）。"""
+    result = await db.execute(
+        select(TraceStep).where(TraceStep.trace_id == trace_id).order_by(TraceStep.step_index)
+    )
+    return list(result.scalars().all())
+
+
+async def run_single_task(task: dict, db: AsyncSession) -> tuple[TaskScore, dict]:
+    """执行单个评测任务，返回 TaskScore 和原始验证结果。"""
+    await reset_database(db)
+    initial_state = task.get("initial_state_id", "success_active_refundable")
+    await seed_database(db, initial_state)
+
+    trace_mgr = TraceManager(db, task["message"])
+
+    start = time.perf_counter()
+    try:
+        final_answer = await run_agent_loop(
+            db, task["user_id"], task["message"], trace_mgr
+        )
+    except Exception as exc:
+        final_answer = f"eval error: {exc}"
+        try:
+            await trace_mgr.fail(final_answer)
+        except Exception:
+            pass
+    latency_ms = (time.perf_counter() - start) * 1000
+
+    trace = trace_mgr.trace
+    steps = await _get_steps(db, trace.id)
+
+    verification = await verify_task_result(task, trace, steps, db)
+    score = score_task(task, verification, trace, steps, latency_ms)
+
+    return score, {"verification": verification, "final_answer": final_answer,
+                   "trace_status": trace.status}
+
+
+async def run_eval(tasks: list[dict], task_timeout_s: float = 120.0) -> list[TaskScore]:
+    """顺序运行全部评测任务，返回 TaskScore 列表。"""
+    scores: list[TaskScore] = []
+    total = len(tasks)
+
+    print(f"开始评测 {total} 条任务...")
+    print(f"{'='*60}")
+
+    for i, task in enumerate(tasks):
+        tid = task["task_id"]
+        print(f"[{i+1}/{total}] {tid} ... ", end="", flush=True)
+
+        try:
+            async with async_session() as db:
+                score, raw = await asyncio.wait_for(
+                    run_single_task(task, db), timeout=task_timeout_s
+                )
+            scores.append(score)
+            status = "PASS" if score.passed else "FAIL"
+            reasons = raw["verification"].reasons
+            reason_str = "; ".join(reasons[:2]) if reasons else ""
+            print(f"{status} ({score.tool_calls_count} tools, {score.latency_ms:.0f}ms)"
+                  + (f" | {reason_str}" if reason_str else ""))
+        except asyncio.TimeoutError:
+            print(f"TIMEOUT ({task_timeout_s}s)")
+            scores.append(TaskScore(
+                task_id=tid, category="unknown", passed=False,
+                latency_ms=task_timeout_s * 1000,
+            ))
+        except Exception as exc:
+            print(f"ERROR: {exc}")
+            scores.append(TaskScore(
+                task_id=tid, category="unknown", passed=False,
+                latency_ms=0,
+            ))
+
+    passed = sum(1 for s in scores if s.passed)
+    print(f"{'='*60}")
+    print(f"评测完成: {passed}/{total} 通过 ({100*passed/total:.1f}%)")
+
+    return scores
