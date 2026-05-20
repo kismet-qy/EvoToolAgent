@@ -170,7 +170,7 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"")
 
     # ── V1.2.2-A: Performance Metrics ──
-    lines.append(f"## Performance Metrics (V1.2.2-A)")
+    lines.append(f"## Performance Metrics")
     lines.append(f"")
     lines.append(f"| 指标 | 值 |")
     lines.append(f"|------|----|")
@@ -188,7 +188,7 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"")
 
     # ── V1.2.1: Boundary Safety 指标表 ──
-    lines.append(f"## Boundary Safety (V1.2.1)")
+    lines.append(f"## Boundary Safety")
     lines.append(f"")
     lines.append(f"| 指标 | 值 | 说明 |")
     lines.append(f"|------|----|------|")
@@ -236,7 +236,7 @@ def save_markdown_report(report: dict, output_path: str):
     # ── V1.2.2-A: Failed Tasks Detail ──
     failed_tasks = [t for t in tasks if not t["passed"]]
     if failed_tasks:
-        lines.append(f"## Failed Tasks Detail (V1.2.2-A)")
+        lines.append(f"## Failed Tasks Detail")
         lines.append(f"")
         lines.append(f"| 任务ID | 类别 | Intent | 失败原因 | 工具序列 | Final Answer 摘要 | Trace ID | 总延迟(ms) |")
         lines.append(f"|--------|------|--------|----------|----------|-------------------|----------|------------|")

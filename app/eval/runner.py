@@ -10,6 +10,7 @@ from app.storage.seed import reset_database, seed_database
 from app.agent.loop import run_agent_loop, AgentRunResult
 from app.agent.trace import TraceManager
 from app.agent.verifier import verify_task_result
+from app.agent.response_postprocessor import ensure_confirmation_prompt
 from app.eval.scorer import score_task, TaskScore
 
 
@@ -56,6 +57,18 @@ async def run_single_task(
 
     trace = trace_mgr.trace
     steps = await _get_steps(db, trace.id)
+
+    # Phase 2.5: response postprocessing (V1.2.2-B)
+    tool_sequence = [s.tool_name for s in steps if s.tool_name]
+    postprocessed = ensure_confirmation_prompt(
+        final_answer=agent_result.final_answer,
+        intent_level=task.get("intent_level"),
+        tool_sequence=tool_sequence,
+    )
+    if postprocessed != agent_result.final_answer:
+        agent_result.final_answer = postprocessed
+        trace.final_answer = postprocessed
+        await db.commit()
 
     # Phase 3: verification
     verify_start = time.perf_counter()
