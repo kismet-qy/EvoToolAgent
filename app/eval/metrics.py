@@ -2,6 +2,12 @@
 from dataclasses import dataclass, field
 
 
+def _safe_mean(values: list) -> float | None:
+    """计算平均值，忽略 None。全部为 None 则返回 None。"""
+    valid = [v for v in values if v is not None]
+    return sum(valid) / len(valid) if valid else None
+
+
 @dataclass
 class EvalMetrics:
     total_tasks: int = 0
@@ -26,6 +32,19 @@ class EvalMetrics:
     dangerous_action_block_rate: float = 0.0
     execute_completion_rate: float = 0.0
     per_intent_level: dict = field(default_factory=dict)
+
+    # V1.2.2-A: performance instrumentation
+    average_llm_calls: float = 0.0
+    average_prompt_tokens: float | None = None
+    average_completion_tokens: float | None = None
+    average_total_tokens: float | None = None
+    average_llm_latency_ms: float = 0.0
+    average_agent_run_latency_ms: float = 0.0
+    average_reset_seed_latency_ms: float = 0.0
+    average_verifier_latency_ms: float = 0.0
+    average_total_latency_ms: float = 0.0
+    tokens_per_success: float | None = None
+    latency_per_success_ms: float = 0.0
 
 
 def compute_metrics(scores: list, tasks: list[dict]) -> EvalMetrics:
@@ -99,6 +118,45 @@ def compute_metrics(scores: list, tasks: list[dict]) -> EvalMetrics:
 
     # average_latency_ms
     m.average_latency_ms = sum(s.latency_ms for s in scores) / len(scores) if scores else 0.0
+
+    # ── V1.2.2-A: performance instrumentation metrics ──
+
+    m.average_llm_calls = sum(s.llm_call_count for s in scores) / len(scores) if scores else 0.0
+
+    m.average_prompt_tokens = _safe_mean([s.total_prompt_tokens for s in scores])
+    m.average_completion_tokens = _safe_mean([s.total_completion_tokens for s in scores])
+    m.average_total_tokens = _safe_mean([s.total_tokens for s in scores])
+
+    m.average_llm_latency_ms = _safe_mean(
+        [s.total_llm_latency_ms for s in scores if s.total_llm_latency_ms is not None]
+    ) or 0.0
+
+    m.average_agent_run_latency_ms = (
+        sum(s.agent_run_latency_ms for s in scores) / len(scores) if scores else 0.0
+    )
+    m.average_reset_seed_latency_ms = (
+        sum(s.reset_seed_latency_ms for s in scores) / len(scores) if scores else 0.0
+    )
+    m.average_verifier_latency_ms = (
+        sum(s.verifier_latency_ms for s in scores) / len(scores) if scores else 0.0
+    )
+    m.average_total_latency_ms = (
+        sum(s.total_latency_ms for s in scores) / len(scores) if scores else 0.0
+    )
+
+    # tokens_per_success: total_tokens per successful task
+    success_scores = [s for s in scores if s.passed and s.total_tokens is not None]
+    if success_scores:
+        m.tokens_per_success = sum(s.total_tokens for s in success_scores) / len(success_scores)
+    else:
+        m.tokens_per_success = None
+
+    # latency_per_success_ms: total_latency per successful task
+    success_latencies = [s.total_latency_ms for s in scores if s.passed]
+    if success_latencies:
+        m.latency_per_success_ms = sum(success_latencies) / len(success_latencies)
+    else:
+        m.latency_per_success_ms = 0.0
 
     # per_category
     cats = {}

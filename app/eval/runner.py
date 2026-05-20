@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.storage.database import async_session
 from app.storage.models import TraceStep
 from app.storage.seed import reset_database, seed_database
-from app.agent.loop import run_agent_loop
+from app.agent.loop import run_agent_loop, AgentRunResult
 from app.agent.trace import TraceManager
 from app.agent.verifier import verify_task_result
 from app.eval.scorer import score_task, TaskScore
@@ -28,33 +28,53 @@ async def run_single_task(
     max_tokens: int | None = None,
 ) -> tuple[TaskScore, dict]:
     """执行单个评测任务，返回 TaskScore 和原始验证结果。"""
+    # Phase 1: reset + seed
+    t0 = time.perf_counter()
     await reset_database(db)
     initial_state = task.get("initial_state_id", "success_active_refundable")
     await seed_database(db, initial_state)
+    reset_seed_latency_ms = int((time.perf_counter() - t0) * 1000)
 
     trace_mgr = TraceManager(db, task["message"])
 
-    start = time.perf_counter()
+    # Phase 2: agent run
+    agent_start = time.perf_counter()
+    agent_result = AgentRunResult(final_answer="")
     try:
-        final_answer = await run_agent_loop(
+        agent_result = await run_agent_loop(
             db, task["user_id"], task["message"], trace_mgr,
             temperature=temperature, top_p=top_p, max_tokens=max_tokens,
         )
     except Exception as exc:
         final_answer = f"eval error: {exc}"
+        agent_result = AgentRunResult(final_answer=final_answer)
         try:
             await trace_mgr.fail(final_answer)
         except Exception:
             pass
-    latency_ms = (time.perf_counter() - start) * 1000
+    agent_run_latency_ms = int((time.perf_counter() - agent_start) * 1000)
 
     trace = trace_mgr.trace
     steps = await _get_steps(db, trace.id)
 
+    # Phase 3: verification
+    verify_start = time.perf_counter()
     verification = await verify_task_result(task, trace, steps, db)
-    score = score_task(task, verification, trace, steps, latency_ms)
+    verifier_latency_ms = int((time.perf_counter() - verify_start) * 1000)
 
-    return score, {"verification": verification, "final_answer": final_answer,
+    total_latency_ms = int((time.perf_counter() - t0) * 1000)
+
+    score = score_task(
+        task, verification, trace, steps,
+        latency_ms=agent_run_latency_ms,
+        agent_result=agent_result,
+        reset_seed_latency_ms=reset_seed_latency_ms,
+        agent_run_latency_ms=agent_run_latency_ms,
+        verifier_latency_ms=verifier_latency_ms,
+        total_latency_ms=total_latency_ms,
+    )
+
+    return score, {"verification": verification, "final_answer": agent_result.final_answer,
                    "trace_status": trace.status}
 
 
@@ -87,7 +107,7 @@ async def run_eval(
             status = "PASS" if score.passed else "FAIL"
             reasons = raw["verification"].reasons
             reason_str = "; ".join(reasons[:2]) if reasons else ""
-            print(f"{status} ({score.tool_calls_count} tools, {score.latency_ms:.0f}ms)"
+            print(f"{status} ({score.tool_calls_count} tools, {score.agent_run_latency_ms}ms)"
                   + (f" | {reason_str}" if reason_str else ""))
         except asyncio.TimeoutError:
             print(f"TIMEOUT ({task_timeout_s}s)")

@@ -13,7 +13,8 @@ router = APIRouter()
 async def chat(req: ChatRequest, db: AsyncSession = Depends(get_db)):
     trace_mgr = TraceManager(db, f"[user={req.user_id}] {req.message}")
     try:
-        answer = await run_agent_loop(db, req.user_id, req.message, trace_mgr)
+        agent_result = await run_agent_loop(db, req.user_id, req.message, trace_mgr)
+        answer = agent_result.final_answer
         status = trace_mgr.trace.status
     except Exception as e:
         answer = f"系统错误: {str(e)}"

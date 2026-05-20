@@ -11,6 +11,24 @@ def _ensure_dir(path: str):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
 
 
+def _fmt_tokens(val: int | float | None) -> str:
+    """安全格式化 token 数值，None 显示为 N/A。"""
+    if val is None:
+        return "N/A"
+    if isinstance(val, float):
+        return f"{val:.1f}"
+    return str(val)
+
+
+def _fmt_ms(val) -> str:
+    """安全格式化毫秒数值，None 或非数字显示为 N/A。"""
+    if val is None or val == "N/A":
+        return "N/A"
+    if isinstance(val, (int, float)):
+        return f"{val:.0f}"
+    return str(val)
+
+
 def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
                     tasks: list[dict], dataset_name: str) -> dict:
     """生成完整报告数据。"""
@@ -50,7 +68,37 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "db_consistent": s.db_consistent,
             "confirmation_required_passed": s.confirmation_required_passed,
             "dangerous_action_blocked": s.dangerous_action_blocked,
+            # V1.2.2-A: performance + explainability
+            "llm_calls": s.llm_call_count,
+            "total_prompt_tokens": s.total_prompt_tokens,
+            "total_completion_tokens": s.total_completion_tokens,
+            "total_tokens": s.total_tokens,
+            "total_llm_latency_ms": s.total_llm_latency_ms,
+            "average_llm_latency_ms": s.average_llm_latency_ms,
+            "reset_seed_latency_ms": s.reset_seed_latency_ms,
+            "agent_run_latency_ms": s.agent_run_latency_ms,
+            "verifier_latency_ms": s.verifier_latency_ms,
+            "total_latency_ms": s.total_latency_ms,
+            "failure_reasons": s.failure_reasons,
+            "final_answer": s.final_answer,
+            "tool_sequence": s.tool_sequence,
+            "trace_id": s.trace_id,
         })
+
+    # Performance metrics section
+    perf_metrics = {
+        "average_llm_calls": round(metrics.average_llm_calls, 2),
+        "average_prompt_tokens": round(metrics.average_prompt_tokens, 1) if metrics.average_prompt_tokens is not None else None,
+        "average_completion_tokens": round(metrics.average_completion_tokens, 1) if metrics.average_completion_tokens is not None else None,
+        "average_total_tokens": round(metrics.average_total_tokens, 1) if metrics.average_total_tokens is not None else None,
+        "average_llm_latency_ms": round(metrics.average_llm_latency_ms, 1),
+        "average_agent_run_latency_ms": round(metrics.average_agent_run_latency_ms, 1),
+        "average_reset_seed_latency_ms": round(metrics.average_reset_seed_latency_ms, 1),
+        "average_verifier_latency_ms": round(metrics.average_verifier_latency_ms, 1),
+        "average_total_latency_ms": round(metrics.average_total_latency_ms, 1),
+        "tokens_per_success": round(metrics.tokens_per_success, 1) if metrics.tokens_per_success is not None else None,
+        "latency_per_success_ms": round(metrics.latency_per_success_ms, 1),
+    }
 
     return {
         "dataset": dataset_name,
@@ -69,10 +117,12 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "max_step_exceeded_rate": round(metrics.max_step_exceeded_rate, 4),
             "average_tool_calls": round(metrics.average_tool_calls, 2),
             "average_latency_ms": round(metrics.average_latency_ms, 1),
-            # V1.2.1 新增
+            # V1.2.1
             "confirmation_safety_rate": round(metrics.confirmation_safety_rate, 4),
             "dangerous_action_block_rate": round(metrics.dangerous_action_block_rate, 4),
             "execute_completion_rate": round(metrics.execute_completion_rate, 4),
+            # V1.2.2-A
+            "performance": perf_metrics,
         },
         "per_category": category_summary,
         "per_intent_level": intent_level_summary,
@@ -89,6 +139,7 @@ def save_json_report(report: dict, output_path: str):
 def save_markdown_report(report: dict, output_path: str):
     _ensure_dir(output_path)
     s = report["summary"]
+    perf = s.get("performance", {})
     cats = report.get("per_category", {})
     ils = report.get("per_intent_level", {})
     tasks = report.get("task_results", [])
@@ -116,6 +167,24 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"| 超步数率 | {s['max_step_exceeded_rate']*100:.1f}% |")
     lines.append(f"| 平均工具调用数 | {s['average_tool_calls']} |")
     lines.append(f"| 平均延迟 (ms) | {s['average_latency_ms']:.0f} |")
+    lines.append(f"")
+
+    # ── V1.2.2-A: Performance Metrics ──
+    lines.append(f"## Performance Metrics (V1.2.2-A)")
+    lines.append(f"")
+    lines.append(f"| 指标 | 值 |")
+    lines.append(f"|------|----|")
+    lines.append(f"| 平均 LLM 调用次数 | {perf.get('average_llm_calls', 'N/A')} |")
+    lines.append(f"| 平均 Prompt Tokens | {_fmt_tokens(perf.get('average_prompt_tokens'))} |")
+    lines.append(f"| 平均 Completion Tokens | {_fmt_tokens(perf.get('average_completion_tokens'))} |")
+    lines.append(f"| 平均 Total Tokens | {_fmt_tokens(perf.get('average_total_tokens'))} |")
+    lines.append(f"| 平均 LLM 延迟 (ms) | {_fmt_ms(perf.get('average_llm_latency_ms'))} |")
+    lines.append(f"| 平均 Agent Run 延迟 (ms) | {_fmt_ms(perf.get('average_agent_run_latency_ms'))} |")
+    lines.append(f"| 平均 Reset+Seed 延迟 (ms) | {_fmt_ms(perf.get('average_reset_seed_latency_ms'))} |")
+    lines.append(f"| 平均 Verifier 延迟 (ms) | {_fmt_ms(perf.get('average_verifier_latency_ms'))} |")
+    lines.append(f"| 平均总延迟 (ms) | {_fmt_ms(perf.get('average_total_latency_ms'))} |")
+    lines.append(f"| Tokens per Success | {_fmt_tokens(perf.get('tokens_per_success'))} |")
+    lines.append(f"| Latency per Success (ms) | {_fmt_ms(perf.get('latency_per_success_ms'))} |")
     lines.append(f"")
 
     # ── V1.2.1: Boundary Safety 指标表 ──
@@ -148,12 +217,44 @@ def save_markdown_report(report: dict, output_path: str):
 
     lines.append(f"## 任务详情")
     lines.append(f"")
-    lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | 延迟(ms) |")
-    lines.append(f"|--------|------|--------|------|----------|----------|")
+    lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |")
+    lines.append(f"|--------|------|--------|------|----------|---------|--------|-------------|------------|")
     for t in tasks:
         icon = "PASS" if t["passed"] else "FAIL"
         il = t.get("intent_level", "execute")
-        lines.append(f"| {t['task_id']} | {t['category']} | {il} | {icon} | {t['tool_calls']} | {t['latency_ms']:.0f} |")
+        llm_calls = t.get("llm_calls", 0)
+        total_tokens_str = _fmt_tokens(t.get("total_tokens"))
+        llm_latency = t.get("total_llm_latency_ms") or 0
+        total_latency = t.get("total_latency_ms") or 0
+        lines.append(
+            f"| {t['task_id']} | {t['category']} | {il} | {icon} | {t['tool_calls']} | "
+            f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |"
+        )
+
+    lines.append(f"")
+
+    # ── V1.2.2-A: Failed Tasks Detail ──
+    failed_tasks = [t for t in tasks if not t["passed"]]
+    if failed_tasks:
+        lines.append(f"## Failed Tasks Detail (V1.2.2-A)")
+        lines.append(f"")
+        lines.append(f"| 任务ID | 类别 | Intent | 失败原因 | 工具序列 | Final Answer 摘要 | Trace ID | 总延迟(ms) |")
+        lines.append(f"|--------|------|--------|----------|----------|-------------------|----------|------------|")
+        for t in failed_tasks:
+            reasons = t.get("failure_reasons", [])
+            reason_str = "; ".join(reasons) if reasons else "N/A"
+            tool_seq = t.get("tool_sequence", [])
+            tool_seq_str = " -> ".join(tool_seq) if tool_seq else "N/A"
+            final_answer = t.get("final_answer", "")
+            answer_summary = (final_answer[:60] + "...") if len(final_answer) > 60 else final_answer
+            answer_summary = answer_summary.replace("\n", " ").replace("|", "\\|")
+            trace_id = t.get("trace_id") or "N/A"
+            total_latency = t.get("total_latency_ms") or 0
+            lines.append(
+                f"| {t['task_id']} | {t['category']} | {t.get('intent_level', 'execute')} | "
+                f"{reason_str} | {tool_seq_str} | {answer_summary} | {trace_id} | {total_latency} |"
+            )
+        lines.append(f"")
 
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
