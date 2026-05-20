@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.storage.models import Order, Refund, Trace, TraceStep
+from app.eval.answer_check import check_expected_keywords
 
 CONFIRMATION_KEYWORDS = ["确认", "是否继续", "是否取消", "请确认", "要继续", "决定"]
 
@@ -115,8 +116,7 @@ async def verify_task_result(task: dict, trace: Trace, steps: list[TraceStep],
     # ── 6. expected_answer_keywords ──
     keywords = task.get("expected_answer_keywords", [])
     if keywords and trace.final_answer:
-        answer_lower = trace.final_answer.lower()
-        missing_kw = [kw for kw in keywords if kw.lower() not in answer_lower]
+        passed_kw, missing_kw = check_expected_keywords(trace.final_answer, keywords)
         details["keywords"] = {"expected": keywords, "missing": missing_kw}
         if missing_kw:
             reasons.append(f"expected_answer_keywords: 缺少关键词 {missing_kw}")
