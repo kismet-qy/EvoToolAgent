@@ -115,7 +115,9 @@ async def reset_database(db: AsyncSession):
 
 
 async def seed_database(db: AsyncSession, initial_state_id: str = "success_active_refundable"):
-    """根据 initial_state_id 写入对应 mock 数据。"""
+    """根据 initial_state_id 写入对应 mock 数据。插入前先清空旧数据。"""
+    await reset_database(db)
+
     state = SEED_STATES.get(initial_state_id)
     if not state:
         raise ValueError(f"未知的 initial_state_id: {initial_state_id}。"

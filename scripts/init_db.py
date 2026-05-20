@@ -5,14 +5,16 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.storage.database import init_db, async_session
-from app.storage.seed import seed_database
+from app.storage.seed import reset_database, seed_database
 
 
 async def main():
     print("Creating database tables...")
     await init_db()
-    print("Seeding mock data...")
+    print("Resetting old data...")
     async with async_session() as db:
+        await reset_database(db)
+        print("Seeding mock data...")
         await seed_database(db)
     print("Database initialized successfully!")
 
