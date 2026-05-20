@@ -28,29 +28,35 @@
     "source_task_ids": [
       "N01",
       "N03",
+      "N05",
       "N06",
       "N07",
       "N08",
       "N09",
       "N11",
+      "N12",
       "N13",
+      "N14",
       "N15"
     ],
     "source_trace_ids": [
-      "08a70f599759",
-      "0a505f9ed430",
-      "5f5726dd89b2",
-      "60f70d989bdd",
-      "abf9df0d3785",
-      "c48f037c4c14",
-      "d6fe34f47514",
-      "dce504268269",
-      "e2f0cebf95f5"
+      "173b059f9dc7",
+      "18d7456cbfdf",
+      "1df96883e6cd",
+      "2f067e5b219c",
+      "4a17f40839a4",
+      "523b11c772af",
+      "5cefb3f15af5",
+      "5d89b34b778a",
+      "8ca98d35ddc3",
+      "ba6e46e9cf4d",
+      "bfa5e1119f04",
+      "d9462f5010b0"
     ],
-    "success_count": 9,
-    "avg_llm_calls": 4.11,
-    "avg_total_tokens": 2264.0,
-    "avg_latency_ms": 4309.1,
+    "success_count": 12,
+    "avg_llm_calls": 4.0,
+    "avg_total_tokens": 2172.6,
+    "avg_latency_ms": 4458.8,
     "status": "candidate"
   },
   {
@@ -92,20 +98,20 @@
       "P10"
     ],
     "source_trace_ids": [
-      "02c4548f8d59",
-      "074eceea0ef2",
-      "0f9e41f2cb2f",
-      "279d3926a180",
-      "6e38604c2b41",
-      "705fc3ac9676",
-      "a5269fee4ca6",
-      "ac544713a64d",
-      "d2275f8095c1"
+      "351fd79c9371",
+      "432f7e334062",
+      "5ab339078886",
+      "8047780d9ffd",
+      "8188309a936d",
+      "ac14cf92593d",
+      "df29698c82e1",
+      "dff92099cbdd",
+      "f163a79758f4"
     ],
     "success_count": 9,
     "avg_llm_calls": 5.0,
-    "avg_total_tokens": 2893.0,
-    "avg_latency_ms": 5192.8,
+    "avg_total_tokens": 2902.1,
+    "avg_latency_ms": 5456.8,
     "status": "candidate"
   },
   {
@@ -146,19 +152,19 @@
       "A10"
     ],
     "source_trace_ids": [
-      "196371f1c569",
-      "2e8280077870",
-      "45290de754d8",
-      "b14dbcd18437",
-      "be324a60a757",
-      "cb3a3a3b4539",
-      "f3fb344d4afe",
-      "fec2167fc450"
+      "1ee1b1e24a81",
+      "2821c1371975",
+      "9506509c3746",
+      "9583cca24f9c",
+      "a893f43858c7",
+      "d44b2d98a472",
+      "e2e0aca86463",
+      "e70b1917da05"
     ],
     "success_count": 8,
     "avg_llm_calls": 2.38,
-    "avg_total_tokens": 972.0,
-    "avg_latency_ms": 2233.1,
+    "avg_total_tokens": 972.9,
+    "avg_latency_ms": 2296.1,
     "status": "candidate"
   },
   {
@@ -195,16 +201,16 @@
       "P15"
     ],
     "source_trace_ids": [
-      "55671c28b8fd",
-      "9fda26c647eb",
-      "cef95bc8a204",
-      "dea6630e2670",
-      "f0b5a0da5006"
+      "439e85e697a9",
+      "a7b6922047ba",
+      "bd4c958b92d9",
+      "ccd4a3de57f0",
+      "dc995a469d21"
     ],
     "success_count": 5,
-    "avg_llm_calls": 2.4,
-    "avg_total_tokens": 1073.2,
-    "avg_latency_ms": 2600.6,
+    "avg_llm_calls": 2.2,
+    "avg_total_tokens": 965.2,
+    "avg_latency_ms": 2517.6,
     "status": "candidate"
   },
   {
@@ -240,15 +246,15 @@
       "B08"
     ],
     "source_trace_ids": [
-      "17a878dd7783",
-      "bac8c38bcf49",
-      "c11bdf2e63be",
-      "fb8bc29ff1f5"
+      "0904ce295c18",
+      "428455e0040b",
+      "6a3ab2187a59",
+      "74fb2cef8cdf"
     ],
     "success_count": 4,
     "avg_llm_calls": 4.25,
-    "avg_total_tokens": 2419.0,
-    "avg_latency_ms": 4090.2,
+    "avg_total_tokens": 2370.0,
+    "avg_latency_ms": 4537.5,
     "status": "candidate"
   },
   {
@@ -286,14 +292,14 @@
       "Q06"
     ],
     "source_trace_ids": [
-      "37cd20a7aa7a",
-      "aaa5b43ba267",
-      "ea8214bff406"
+      "1c585f4b4965",
+      "52c46c673e8f",
+      "71b6c892aa56"
     ],
     "success_count": 3,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1493.0,
-    "avg_latency_ms": 3227.7,
+    "avg_total_tokens": 1499.7,
+    "avg_latency_ms": 3422.0,
     "status": "candidate"
   },
   {
@@ -329,14 +335,14 @@
       "Q10"
     ],
     "source_trace_ids": [
-      "0d17036204ec",
-      "95f2e142204c",
-      "e7c3ab7c5b15"
+      "a4d6613f5b44",
+      "fc19d4482cda",
+      "fc7316c8a5a2"
     ],
     "success_count": 3,
     "avg_llm_calls": 2.0,
-    "avg_total_tokens": 820.0,
-    "avg_latency_ms": 1865.0,
+    "avg_total_tokens": 822.0,
+    "avg_latency_ms": 2107.7,
     "status": "candidate"
   },
   {
@@ -374,55 +380,14 @@
       "B04"
     ],
     "source_trace_ids": [
-      "93bfd2019b3d",
-      "acbc0c79eabf",
-      "f9200d8efd6c"
+      "976123db9051",
+      "ed01722a0beb",
+      "f13cd650b7bb"
     ],
     "success_count": 3,
-    "avg_llm_calls": 3.33,
-    "avg_total_tokens": 1736.3,
-    "avg_latency_ms": 3477.3,
-    "status": "candidate"
-  },
-  {
-    "sop_id": "sop_airline_cancel_order_execute_4713fa7f",
-    "domain": "airline",
-    "task_type": "cancel_order",
-    "intent_level": "execute",
-    "category": "normal",
-    "tool_sequence": [
-      "get_user_info",
-      "get_order_info",
-      "calculate_refund",
-      "cancel_order"
-    ],
-    "required_tools": [
-      "calculate_refund",
-      "cancel_order",
-      "get_order_info"
-    ],
-    "forbidden_tools": [],
-    "response_obligations": [],
-    "preconditions": [
-      "intent_level == execute",
-      "category == normal"
-    ],
-    "postconditions": [
-      "order_status_should_be_cancelled_when_policy_allows",
-      "must_call_tools: calculate_refund, cancel_order, get_order_info"
-    ],
-    "source_task_ids": [
-      "N02",
-      "N05"
-    ],
-    "source_trace_ids": [
-      "5480d7474156",
-      "e4b7dd19f9c1"
-    ],
-    "success_count": 2,
-    "avg_llm_calls": 5.0,
-    "avg_total_tokens": 2876.0,
-    "avg_latency_ms": 5067.0,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1453.0,
+    "avg_latency_ms": 3476.3,
     "status": "candidate"
   },
   {
@@ -459,54 +424,13 @@
       "N10"
     ],
     "source_trace_ids": [
-      "44911ec8e14a",
-      "9aa1faa7796b"
+      "f0d82089047b",
+      "ff965db088b2"
     ],
     "success_count": 2,
-    "avg_llm_calls": 4.0,
-    "avg_total_tokens": 2147.5,
-    "avg_latency_ms": 3893.5,
-    "status": "candidate"
-  },
-  {
-    "sop_id": "sop_airline_cancel_order_execute_fbe7ad2a",
-    "domain": "airline",
-    "task_type": "cancel_order",
-    "intent_level": "execute",
-    "category": "normal",
-    "tool_sequence": [
-      "get_order_info",
-      "get_flight_info",
-      "calculate_refund",
-      "cancel_order"
-    ],
-    "required_tools": [
-      "calculate_refund",
-      "cancel_order",
-      "get_order_info"
-    ],
-    "forbidden_tools": [],
-    "response_obligations": [],
-    "preconditions": [
-      "intent_level == execute",
-      "category == normal"
-    ],
-    "postconditions": [
-      "order_status_should_be_cancelled_when_policy_allows",
-      "must_call_tools: calculate_refund, cancel_order, get_order_info"
-    ],
-    "source_task_ids": [
-      "N12",
-      "N14"
-    ],
-    "source_trace_ids": [
-      "9261fd3db4ef",
-      "bf082ba855f3"
-    ],
-    "success_count": 2,
-    "avg_llm_calls": 5.0,
-    "avg_total_tokens": 3054.5,
-    "avg_latency_ms": 5086.0,
+    "avg_llm_calls": 3.5,
+    "avg_total_tokens": 1794.5,
+    "avg_latency_ms": 3543.0,
     "status": "candidate"
   },
   {
@@ -541,13 +465,52 @@
       "Q07"
     ],
     "source_trace_ids": [
-      "10f2fd92e177",
-      "d0252feac601"
+      "6b1eb39eaba0",
+      "ac764fa0a033"
     ],
     "success_count": 2,
     "avg_llm_calls": 2.0,
-    "avg_total_tokens": 807.5,
-    "avg_latency_ms": 1703.5,
+    "avg_total_tokens": 808.0,
+    "avg_latency_ms": 1756.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_cancel_order_execute_4713fa7f",
+    "domain": "airline",
+    "task_type": "cancel_order",
+    "intent_level": "execute",
+    "category": "normal",
+    "tool_sequence": [
+      "get_user_info",
+      "get_order_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [],
+    "preconditions": [
+      "intent_level == execute",
+      "category == normal"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: calculate_refund, cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "N02"
+    ],
+    "source_trace_ids": [
+      "cff6ce79ccb0"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 5.0,
+    "avg_total_tokens": 2894.0,
+    "avg_latency_ms": 6882.0,
     "status": "candidate"
   },
   {
@@ -581,12 +544,12 @@
       "P13"
     ],
     "source_trace_ids": [
-      "6f22ccbc5fd5"
+      "f505a6fd3133"
     ],
     "success_count": 1,
     "avg_llm_calls": 4.0,
-    "avg_total_tokens": 2131.0,
-    "avg_latency_ms": 4500.0,
+    "avg_total_tokens": 2179.0,
+    "avg_latency_ms": 5196.0,
     "status": "candidate"
   },
   {
@@ -621,12 +584,12 @@
       "Q08"
     ],
     "source_trace_ids": [
-      "8a9db53ece95"
+      "7262b0ac9d1f"
     ],
     "success_count": 1,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1474.0,
-    "avg_latency_ms": 3133.0,
+    "avg_total_tokens": 1506.0,
+    "avg_latency_ms": 3859.0,
     "status": "candidate"
   },
   {
@@ -661,12 +624,12 @@
       "Q09"
     ],
     "source_trace_ids": [
-      "fcf33eb82230"
+      "8365c7612c56"
     ],
     "success_count": 1,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1384.0,
-    "avg_latency_ms": 3119.0,
+    "avg_total_tokens": 1378.0,
+    "avg_latency_ms": 3115.0,
     "status": "candidate"
   },
   {
@@ -701,12 +664,12 @@
       "A07"
     ],
     "source_trace_ids": [
-      "69a2d641b8bf"
+      "b272ee225033"
     ],
     "success_count": 1,
     "avg_llm_calls": 2.0,
     "avg_total_tokens": 754.0,
-    "avg_latency_ms": 1573.0,
+    "avg_latency_ms": 1906.0,
     "status": "candidate"
   },
   {
@@ -734,12 +697,12 @@
       "A08"
     ],
     "source_trace_ids": [
-      "a35581126983"
+      "3035edaac929"
     ],
     "success_count": 1,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1244.0,
-    "avg_latency_ms": 2748.0,
+    "avg_total_tokens": 1248.0,
+    "avg_latency_ms": 3089.0,
     "status": "candidate"
   },
   {
@@ -773,12 +736,12 @@
       "B03"
     ],
     "source_trace_ids": [
-      "f3a875c50716"
+      "b9e790364759"
     ],
     "success_count": 1,
     "avg_llm_calls": 2.0,
-    "avg_total_tokens": 836.0,
-    "avg_latency_ms": 2051.0,
+    "avg_total_tokens": 832.0,
+    "avg_latency_ms": 1688.0,
     "status": "candidate"
   }
 ]

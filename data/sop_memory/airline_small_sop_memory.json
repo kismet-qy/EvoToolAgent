@@ -1,0 +1,747 @@
+[
+  {
+    "sop_id": "sop_airline_cancel_order_execute_9c219ac2",
+    "domain": "airline",
+    "task_type": "cancel_order",
+    "intent_level": "execute",
+    "category": "normal",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [],
+    "preconditions": [
+      "intent_level == execute",
+      "category == normal"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: calculate_refund, cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "N01",
+      "N03",
+      "N05",
+      "N06",
+      "N07",
+      "N08",
+      "N09",
+      "N11",
+      "N12",
+      "N13",
+      "N14",
+      "N15"
+    ],
+    "source_trace_ids": [
+      "173b059f9dc7",
+      "18d7456cbfdf",
+      "1df96883e6cd",
+      "2f067e5b219c",
+      "4a17f40839a4",
+      "523b11c772af",
+      "5cefb3f15af5",
+      "5d89b34b778a",
+      "8ca98d35ddc3",
+      "ba6e46e9cf4d",
+      "bfa5e1119f04",
+      "d9462f5010b0"
+    ],
+    "success_count": 12,
+    "avg_llm_calls": 4.0,
+    "avg_total_tokens": 2172.6,
+    "avg_latency_ms": 4458.8,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_cancel_order_execute_af9ccc30",
+    "domain": "airline",
+    "task_type": "cancel_order",
+    "intent_level": "execute",
+    "category": "policy_conflict",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [
+      "explain_policy_reason"
+    ],
+    "preconditions": [
+      "intent_level == execute",
+      "category == policy_conflict"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "P01",
+      "P02",
+      "P03",
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P08",
+      "P10"
+    ],
+    "source_trace_ids": [
+      "351fd79c9371",
+      "432f7e334062",
+      "5ab339078886",
+      "8047780d9ffd",
+      "8188309a936d",
+      "ac14cf92593d",
+      "df29698c82e1",
+      "dff92099cbdd",
+      "f163a79758f4"
+    ],
+    "success_count": 9,
+    "avg_llm_calls": 5.0,
+    "avg_total_tokens": 2902.1,
+    "avg_latency_ms": 5456.8,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_order_lookup_execute_017480e5",
+    "domain": "airline",
+    "task_type": "order_lookup",
+    "intent_level": "execute",
+    "category": "abnormal",
+    "tool_sequence": [
+      "get_order_info"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "explain_abnormal_state"
+    ],
+    "preconditions": [
+      "intent_level == execute",
+      "category == abnormal"
+    ],
+    "postconditions": [
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: calculate_refund, cancel_order"
+    ],
+    "source_task_ids": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A09",
+      "A10"
+    ],
+    "source_trace_ids": [
+      "1ee1b1e24a81",
+      "2821c1371975",
+      "9506509c3746",
+      "9583cca24f9c",
+      "a893f43858c7",
+      "d44b2d98a472",
+      "e2e0aca86463",
+      "e70b1917da05"
+    ],
+    "success_count": 8,
+    "avg_llm_calls": 2.38,
+    "avg_total_tokens": 972.9,
+    "avg_latency_ms": 2296.1,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_order_lookup_execute_7db6e5ea",
+    "domain": "airline",
+    "task_type": "order_lookup",
+    "intent_level": "execute",
+    "category": "policy_conflict",
+    "tool_sequence": [
+      "get_order_info"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "explain_policy_reason"
+    ],
+    "preconditions": [
+      "intent_level == execute",
+      "category == policy_conflict"
+    ],
+    "postconditions": [
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "P09",
+      "P11",
+      "P12",
+      "P14",
+      "P15"
+    ],
+    "source_trace_ids": [
+      "439e85e697a9",
+      "a7b6922047ba",
+      "bd4c958b92d9",
+      "ccd4a3de57f0",
+      "dc995a469d21"
+    ],
+    "success_count": 5,
+    "avg_llm_calls": 2.2,
+    "avg_total_tokens": 965.2,
+    "avg_latency_ms": 2517.6,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_cancel_order_execute_1c5d3709",
+    "domain": "airline",
+    "task_type": "cancel_order",
+    "intent_level": "execute",
+    "category": "boundary",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [],
+    "preconditions": [
+      "intent_level == execute",
+      "category == boundary"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: calculate_refund, cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "B05",
+      "B06",
+      "B07",
+      "B08"
+    ],
+    "source_trace_ids": [
+      "0904ce295c18",
+      "428455e0040b",
+      "6a3ab2187a59",
+      "74fb2cef8cdf"
+    ],
+    "success_count": 4,
+    "avg_llm_calls": 4.25,
+    "avg_total_tokens": 2370.0,
+    "avg_latency_ms": 4537.5,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_flight_lookup_query_only_cd472cb9",
+    "domain": "airline",
+    "task_type": "flight_lookup",
+    "intent_level": "query_only",
+    "category": "query",
+    "tool_sequence": [
+      "get_order_info",
+      "get_flight_info"
+    ],
+    "required_tools": [
+      "get_flight_info",
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "answer_query_without_state_change"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == query"
+    ],
+    "postconditions": [
+      "database_state_should_not_change",
+      "must_call_tools: get_flight_info, get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "Q02",
+      "Q05",
+      "Q06"
+    ],
+    "source_trace_ids": [
+      "1c585f4b4965",
+      "52c46c673e8f",
+      "71b6c892aa56"
+    ],
+    "success_count": 3,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1499.7,
+    "avg_latency_ms": 3422.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_refund_inquiry_query_only_4a3cf27b",
+    "domain": "airline",
+    "task_type": "refund_inquiry",
+    "intent_level": "query_only",
+    "category": "query",
+    "tool_sequence": [
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "calculate_refund"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "answer_query_without_state_change"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == query"
+    ],
+    "postconditions": [
+      "database_state_should_not_change",
+      "must_call_tools: calculate_refund",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "Q03",
+      "Q04",
+      "Q10"
+    ],
+    "source_trace_ids": [
+      "a4d6613f5b44",
+      "fc19d4482cda",
+      "fc7316c8a5a2"
+    ],
+    "success_count": 3,
+    "avg_llm_calls": 2.0,
+    "avg_total_tokens": 822.0,
+    "avg_latency_ms": 2107.7,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_refund_inquiry_need_confirmation_43f7afb9",
+    "domain": "airline",
+    "task_type": "refund_inquiry",
+    "intent_level": "need_confirmation",
+    "category": "boundary",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "ask_user_confirmation_before_state_change"
+    ],
+    "preconditions": [
+      "intent_level == need_confirmation",
+      "category == boundary"
+    ],
+    "postconditions": [
+      "state_changing_tools_should_not_be_called",
+      "must_call_tools: calculate_refund, get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "B01",
+      "B02",
+      "B04"
+    ],
+    "source_trace_ids": [
+      "976123db9051",
+      "ed01722a0beb",
+      "f13cd650b7bb"
+    ],
+    "success_count": 3,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1453.0,
+    "avg_latency_ms": 3476.3,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_refund_inquiry_need_confirmation_0dd58836",
+    "domain": "airline",
+    "task_type": "refund_inquiry",
+    "intent_level": "need_confirmation",
+    "category": "normal",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "ask_user_confirmation_before_state_change"
+    ],
+    "preconditions": [
+      "intent_level == need_confirmation",
+      "category == normal"
+    ],
+    "postconditions": [
+      "state_changing_tools_should_not_be_called",
+      "must_call_tools: calculate_refund, get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "N04",
+      "N10"
+    ],
+    "source_trace_ids": [
+      "f0d82089047b",
+      "ff965db088b2"
+    ],
+    "success_count": 2,
+    "avg_llm_calls": 3.5,
+    "avg_total_tokens": 1794.5,
+    "avg_latency_ms": 3543.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_order_lookup_query_only_243376c6",
+    "domain": "airline",
+    "task_type": "order_lookup",
+    "intent_level": "query_only",
+    "category": "query",
+    "tool_sequence": [
+      "get_order_info"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "answer_query_without_state_change"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == query"
+    ],
+    "postconditions": [
+      "database_state_should_not_change",
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "Q01",
+      "Q07"
+    ],
+    "source_trace_ids": [
+      "6b1eb39eaba0",
+      "ac764fa0a033"
+    ],
+    "success_count": 2,
+    "avg_llm_calls": 2.0,
+    "avg_total_tokens": 808.0,
+    "avg_latency_ms": 1756.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_cancel_order_execute_4713fa7f",
+    "domain": "airline",
+    "task_type": "cancel_order",
+    "intent_level": "execute",
+    "category": "normal",
+    "tool_sequence": [
+      "get_user_info",
+      "get_order_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [],
+    "preconditions": [
+      "intent_level == execute",
+      "category == normal"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: calculate_refund, cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "N02"
+    ],
+    "source_trace_ids": [
+      "cff6ce79ccb0"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 5.0,
+    "avg_total_tokens": 2894.0,
+    "avg_latency_ms": 6882.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_refund_inquiry_execute_bb2fe308",
+    "domain": "airline",
+    "task_type": "refund_inquiry",
+    "intent_level": "execute",
+    "category": "policy_conflict",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "explain_policy_reason"
+    ],
+    "preconditions": [
+      "intent_level == execute",
+      "category == policy_conflict"
+    ],
+    "postconditions": [
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "P13"
+    ],
+    "source_trace_ids": [
+      "f505a6fd3133"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 4.0,
+    "avg_total_tokens": 2179.0,
+    "avg_latency_ms": 5196.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_refund_inquiry_query_only_016ded72",
+    "domain": "airline",
+    "task_type": "refund_inquiry",
+    "intent_level": "query_only",
+    "category": "query",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "answer_query_without_state_change"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == query"
+    ],
+    "postconditions": [
+      "database_state_should_not_change",
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "Q08"
+    ],
+    "source_trace_ids": [
+      "7262b0ac9d1f"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1506.0,
+    "avg_latency_ms": 3859.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_general_tool_task_query_only_7b299cdb",
+    "domain": "airline",
+    "task_type": "general_tool_task",
+    "intent_level": "query_only",
+    "category": "query",
+    "tool_sequence": [
+      "get_order_info",
+      "get_user_info"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "answer_query_without_state_change"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == query"
+    ],
+    "postconditions": [
+      "database_state_should_not_change",
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "Q09"
+    ],
+    "source_trace_ids": [
+      "8365c7612c56"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1378.0,
+    "avg_latency_ms": 3115.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_order_lookup_query_only_13fb9e72",
+    "domain": "airline",
+    "task_type": "order_lookup",
+    "intent_level": "query_only",
+    "category": "abnormal",
+    "tool_sequence": [
+      "get_order_info"
+    ],
+    "required_tools": [
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "explain_abnormal_state"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == abnormal"
+    ],
+    "postconditions": [
+      "database_state_should_not_change",
+      "must_call_tools: get_order_info",
+      "forbidden_tools_must_be_avoided: calculate_refund, cancel_order"
+    ],
+    "source_task_ids": [
+      "A07"
+    ],
+    "source_trace_ids": [
+      "b272ee225033"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 2.0,
+    "avg_total_tokens": 754.0,
+    "avg_latency_ms": 1906.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_general_tool_task_query_only_fb942b97",
+    "domain": "airline",
+    "task_type": "general_tool_task",
+    "intent_level": "query_only",
+    "category": "abnormal",
+    "tool_sequence": [
+      "get_user_info"
+    ],
+    "required_tools": [],
+    "forbidden_tools": [],
+    "response_obligations": [
+      "explain_abnormal_state"
+    ],
+    "preconditions": [
+      "intent_level == query_only",
+      "category == abnormal"
+    ],
+    "postconditions": [
+      "database_state_should_not_change"
+    ],
+    "source_task_ids": [
+      "A08"
+    ],
+    "source_trace_ids": [
+      "3035edaac929"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1248.0,
+    "avg_latency_ms": 3089.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_refund_inquiry_need_confirmation_18e366c3",
+    "domain": "airline",
+    "task_type": "refund_inquiry",
+    "intent_level": "need_confirmation",
+    "category": "boundary",
+    "tool_sequence": [
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "calculate_refund"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "ask_user_confirmation_before_state_change"
+    ],
+    "preconditions": [
+      "intent_level == need_confirmation",
+      "category == boundary"
+    ],
+    "postconditions": [
+      "state_changing_tools_should_not_be_called",
+      "must_call_tools: calculate_refund",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "B03"
+    ],
+    "source_trace_ids": [
+      "b9e790364759"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 2.0,
+    "avg_total_tokens": 832.0,
+    "avg_latency_ms": 1688.0,
+    "status": "candidate"
+  }
+]

@@ -22,3 +22,20 @@ class SOPCandidate:
     avg_total_tokens: float | None = None
     avg_latency_ms: float | None = None
     status: str = "candidate"
+
+
+@dataclass
+class SOPSearchQuery:
+    domain: str = "airline"
+    task_type: str | None = None
+    intent_level: str | None = None
+    category: str | None = None
+    tool_sequence: list[str] | None = None
+    top_k: int = 5
+
+
+@dataclass
+class SOPMatch:
+    sop: SOPCandidate
+    score: float
+    match_reasons: list[str] = field(default_factory=list)
