@@ -35,6 +35,9 @@ class TaskScore:
     tool_sequence: list[str] = field(default_factory=list)
     trace_id: str | None = None
 
+    # V1.2.2-C 新增：repeat evaluation
+    run_index: int = 1
+
     # V1.2.2-A 新增：performance instrumentation
     llm_call_count: int = 0
     total_prompt_tokens: int | None = None
@@ -57,7 +60,8 @@ def score_task(task: dict, verification, trace, steps: list,
                reset_seed_latency_ms: int = 0,
                agent_run_latency_ms: int = 0,
                verifier_latency_ms: int = 0,
-               total_latency_ms: int = 0) -> TaskScore:
+               total_latency_ms: int = 0,
+               run_index: int = 1) -> TaskScore:
     """将验证结果转为 TaskScore。"""
     details = verification.details
 
@@ -159,4 +163,5 @@ def score_task(task: dict, verification, trace, steps: list,
         agent_run_latency_ms=agent_run_latency_ms,
         verifier_latency_ms=verifier_latency_ms,
         total_latency_ms=total_latency_ms,
+        run_index=run_index,
     )

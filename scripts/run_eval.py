@@ -15,11 +15,13 @@ from app.eval.report import generate_report, save_json_report, save_markdown_rep
 from app.core.config import settings
 
 
-async def main(tasks_path: str, strict: bool = False):
+async def main(tasks_path: str, strict: bool = False, repeat: int = 1):
     print(f"加载任务文件: {tasks_path}")
     tasks = load_tasks(tasks_path)
     dataset_name = os.path.splitext(os.path.basename(tasks_path))[0]
     print(f"已加载 {len(tasks)} 条评测任务 (数据集: {dataset_name})")
+    if repeat > 1:
+        print(f"重复次数: {repeat}")
 
     # 初始化数据库
     await init_db()
@@ -39,22 +41,28 @@ async def main(tasks_path: str, strict: bool = False):
         temperature=temperature,
         top_p=settings.EVAL_TOP_P,
         max_tokens=settings.EVAL_MAX_TOKENS,
+        repeat=repeat,
     )
     elapsed = time.perf_counter() - t0
     print(f"总耗时: {elapsed:.1f}s")
 
     # 计算指标
-    metrics = compute_metrics(scores, tasks)
+    metrics = compute_metrics(scores, tasks, repeat=repeat)
 
     # 生成报告
-    report = generate_report(scores, metrics, tasks, dataset_name)
+    report = generate_report(scores, metrics, tasks, dataset_name, repeat=repeat)
 
     # 输出路径
     report_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                               "data", "eval_reports")
     os.makedirs(report_dir, exist_ok=True)
-    json_path = os.path.join(report_dir, f"{dataset_name}_report.json")
-    md_path = os.path.join(report_dir, f"{dataset_name}_report.md")
+
+    if repeat > 1:
+        json_path = os.path.join(report_dir, f"{dataset_name}_repeat{repeat}_report.json")
+        md_path = os.path.join(report_dir, f"{dataset_name}_repeat{repeat}_report.md")
+    else:
+        json_path = os.path.join(report_dir, f"{dataset_name}_report.json")
+        md_path = os.path.join(report_dir, f"{dataset_name}_report.md")
 
     save_json_report(report, json_path)
     save_markdown_report(report, md_path)
@@ -80,5 +88,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="EvoToolAgent 评测运行器")
     parser.add_argument("--tasks", required=True, help="评测任务 JSON 文件路径")
     parser.add_argument("--strict", action="store_true", help="启用严格评测模式 (temperature=0.0)")
+    parser.add_argument("--repeat", type=int, default=1, help="重复运行次数 (默认 1)")
     args = parser.parse_args()
-    asyncio.run(main(args.tasks, strict=args.strict))
+    asyncio.run(main(args.tasks, strict=args.strict, repeat=args.repeat))

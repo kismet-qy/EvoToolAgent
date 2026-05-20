@@ -1,4 +1,5 @@
 """汇总指标计算。"""
+import statistics
 from dataclasses import dataclass, field
 
 
@@ -46,14 +47,30 @@ class EvalMetrics:
     tokens_per_success: float | None = None
     latency_per_success_ms: float = 0.0
 
+    # V1.2.2-C: stability metrics
+    repeat: int = 1
+    mean_success_rate: float = 0.0
+    std_success_rate: float | None = None
+    flaky_task_count: int = 0
+    stable_pass_count: int = 0
+    stable_fail_count: int = 0
+    per_task_pass_rate: dict = field(default_factory=dict)
+    per_task_failure_reasons: dict = field(default_factory=dict)
 
-def compute_metrics(scores: list, tasks: list[dict]) -> EvalMetrics:
+
+def _build_task_map(tasks: list[dict]) -> dict:
+    return {t["task_id"]: t for t in tasks}
+
+
+def compute_metrics(scores: list, tasks: list[dict], repeat: int = 1) -> EvalMetrics:
     """从 TaskScore 列表计算汇总指标。"""
     m = EvalMetrics()
+    m.repeat = repeat
     if not scores:
         return m
 
     m.total_tasks = len(scores)
+    task_map = _build_task_map(tasks)
 
     # task_success_rate
     passed = sum(1 for s in scores if s.passed)
@@ -72,8 +89,8 @@ def compute_metrics(scores: list, tasks: list[dict]) -> EvalMetrics:
     total_called = 0
     total_precision_correct = 0
     total_recall_correct = 0
-    for i, s in enumerate(scores):
-        task = tasks[i] if i < len(tasks) else {}
+    for s in scores:
+        task = task_map.get(s.task_id, {})
         must_call = set(task.get("must_call_tools", []))
         allowed_extra = set(task.get("allowed_extra_tools", []))
         valid_set = must_call | allowed_extra
@@ -93,8 +110,7 @@ def compute_metrics(scores: list, tasks: list[dict]) -> EvalMetrics:
     # argument_accuracy
     arg_correct = 0
     arg_total = 0
-    for i, s in enumerate(scores):
-        task = tasks[i] if i < len(tasks) else {}
+    for s in scores:
         details = s.verification_details
         if len(details.get("must_call_tools", {}).get("missing", [])) == 0:
             arg_correct += 1
@@ -219,5 +235,60 @@ def compute_metrics(scores: list, tasks: list[dict]) -> EvalMetrics:
         v["success_rate"] = v["passed"] / v["total"] if v["total"] > 0 else 0.0
         v["avg_latency_ms"] = v["latency_ms"] / v["total"] if v["total"] > 0 else 0.0
     m.per_intent_level = ils
+
+    # ── V1.2.2-C: stability metrics ──
+    if repeat > 1:
+        # Per-round success rates
+        rounds: dict[int, list] = {}
+        for s in scores:
+            rounds.setdefault(s.run_index, []).append(s)
+        round_rates = []
+        for run_idx in sorted(rounds.keys()):
+            rs = rounds[run_idx]
+            rate = sum(1 for s in rs if s.passed) / len(rs) if rs else 0.0
+            round_rates.append(rate)
+        m.mean_success_rate = statistics.mean(round_rates) if round_rates else 0.0
+        m.std_success_rate = statistics.stdev(round_rates) if len(round_rates) > 1 else 0.0
+
+        # Group scores by task_id
+        per_task: dict[str, list] = {}
+        for s in scores:
+            per_task.setdefault(s.task_id, []).append(s)
+
+        # Per-task pass rate
+        ptpr = {}
+        ptrf = {}
+        for tid, ts in per_task.items():
+            pass_count = sum(1 for s in ts if s.passed)
+            rate = pass_count / len(ts) if ts else 0.0
+            task_info = task_map.get(tid, {})
+            ptpr[tid] = {
+                "task_id": tid,
+                "category": next((s.category for s in ts if s.category), "unknown"),
+                "intent_level": task_info.get("intent_level", "execute"),
+                "pass_count": pass_count,
+                "repeat": len(ts),
+                "pass_rate": round(rate, 4),
+            }
+            # Aggregate unique failure reasons
+            all_reasons: list[str] = []
+            for s in ts:
+                if s.failure_reasons:
+                    all_reasons.extend(s.failure_reasons)
+            # Deduplicate while preserving order
+            seen: set[str] = set()
+            unique_reasons: list[str] = []
+            for r in all_reasons:
+                if r not in seen:
+                    seen.add(r)
+                    unique_reasons.append(r)
+            ptrf[tid] = unique_reasons
+
+        m.per_task_pass_rate = ptpr
+        m.per_task_failure_reasons = ptrf
+
+        m.flaky_task_count = sum(1 for v in ptpr.values() if 0 < v["pass_rate"] < 1)
+        m.stable_pass_count = sum(1 for v in ptpr.values() if v["pass_rate"] == 1)
+        m.stable_fail_count = sum(1 for v in ptpr.values() if v["pass_rate"] == 0)
 
     return m

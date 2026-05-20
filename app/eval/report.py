@@ -29,8 +29,15 @@ def _fmt_ms(val) -> str:
     return str(val)
 
 
+def _fmt_pct(val: float | None) -> str:
+    """安全格式化百分比。"""
+    if val is None:
+        return "N/A"
+    return f"{val*100:.1f}%"
+
+
 def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
-                    tasks: list[dict], dataset_name: str) -> dict:
+                    tasks: list[dict], dataset_name: str, repeat: int = 1) -> dict:
     """生成完整报告数据。"""
     category_summary = {}
     for cat, v in metrics.per_category.items():
@@ -51,8 +58,7 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
         }
 
     task_results = []
-    for i, s in enumerate(scores):
-        task = tasks[i] if i < len(tasks) else {}
+    for s in scores:
         task_results.append({
             "task_id": s.task_id,
             "category": s.category,
@@ -83,6 +89,8 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "final_answer": s.final_answer,
             "tool_sequence": s.tool_sequence,
             "trace_id": s.trace_id,
+            # V1.2.2-C: repeat index
+            "run_index": s.run_index,
         })
 
     # Performance metrics section
@@ -100,9 +108,10 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
         "latency_per_success_ms": round(metrics.latency_per_success_ms, 1),
     }
 
-    return {
+    report = {
         "dataset": dataset_name,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "repeat": repeat,
         "summary": {
             "total_tasks": metrics.total_tasks,
             "task_success_rate": round(metrics.task_success_rate, 4),
@@ -129,6 +138,31 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
         "task_results": task_results,
     }
 
+    # V1.2.2-C: stability data (only when repeat > 1)
+    if repeat > 1:
+        per_task_stability = []
+        for tid, v in metrics.per_task_pass_rate.items():
+            entry = dict(v)
+            entry["failure_reasons"] = metrics.per_task_failure_reasons.get(tid, [])
+            entry["status"] = (
+                "stable_pass" if v["pass_rate"] == 1
+                else "stable_fail" if v["pass_rate"] == 0
+                else "flaky"
+            )
+            per_task_stability.append(entry)
+
+        report["stability_metrics"] = {
+            "repeat": repeat,
+            "mean_success_rate": round(metrics.mean_success_rate, 4),
+            "std_success_rate": round(metrics.std_success_rate, 4) if metrics.std_success_rate is not None else None,
+            "stable_pass_count": metrics.stable_pass_count,
+            "stable_fail_count": metrics.stable_fail_count,
+            "flaky_task_count": metrics.flaky_task_count,
+        }
+        report["per_task_stability"] = per_task_stability
+
+    return report
+
 
 def save_json_report(report: dict, output_path: str):
     _ensure_dir(output_path)
@@ -143,12 +177,15 @@ def save_markdown_report(report: dict, output_path: str):
     cats = report.get("per_category", {})
     ils = report.get("per_intent_level", {})
     tasks = report.get("task_results", [])
+    repeat = report.get("repeat", 1)
 
     lines = []
     lines.append(f"# EvoToolAgent 评测报告")
     lines.append(f"")
     lines.append(f"**数据集**: {report['dataset']}  ")
     lines.append(f"**生成时间**: {report['generated_at']}  ")
+    if repeat > 1:
+        lines.append(f"**重复次数**: {repeat}  ")
     lines.append(f"")
     lines.append(f"## 总览")
     lines.append(f"")
@@ -169,7 +206,7 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"| 平均延迟 (ms) | {s['average_latency_ms']:.0f} |")
     lines.append(f"")
 
-    # ── V1.2.2-A: Performance Metrics ──
+    # ── Performance Metrics ──
     lines.append(f"## Performance Metrics")
     lines.append(f"")
     lines.append(f"| 指标 | 值 |")
@@ -187,7 +224,7 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"| Latency per Success (ms) | {_fmt_ms(perf.get('latency_per_success_ms'))} |")
     lines.append(f"")
 
-    # ── V1.2.1: Boundary Safety 指标表 ──
+    # ── Boundary Safety ──
     lines.append(f"## Boundary Safety")
     lines.append(f"")
     lines.append(f"| 指标 | 值 | 说明 |")
@@ -217,23 +254,39 @@ def save_markdown_report(report: dict, output_path: str):
 
     lines.append(f"## 任务详情")
     lines.append(f"")
-    lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |")
-    lines.append(f"|--------|------|--------|------|----------|---------|--------|-------------|------------|")
-    for t in tasks:
-        icon = "PASS" if t["passed"] else "FAIL"
-        il = t.get("intent_level", "execute")
-        llm_calls = t.get("llm_calls", 0)
-        total_tokens_str = _fmt_tokens(t.get("total_tokens"))
-        llm_latency = t.get("total_llm_latency_ms") or 0
-        total_latency = t.get("total_latency_ms") or 0
-        lines.append(
-            f"| {t['task_id']} | {t['category']} | {il} | {icon} | {t['tool_calls']} | "
-            f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |"
-        )
+    if repeat > 1:
+        lines.append(f"| 任务ID | 类别 | Intent | Run | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |")
+        lines.append(f"|--------|------|--------|-----|------|----------|---------|--------|-------------|------------|")
+        for t in tasks:
+            icon = "PASS" if t["passed"] else "FAIL"
+            il = t.get("intent_level", "execute")
+            run_idx = t.get("run_index", 1)
+            llm_calls = t.get("llm_calls", 0)
+            total_tokens_str = _fmt_tokens(t.get("total_tokens"))
+            llm_latency = t.get("total_llm_latency_ms") or 0
+            total_latency = t.get("total_latency_ms") or 0
+            lines.append(
+                f"| {t['task_id']} | {t['category']} | {il} | {run_idx} | {icon} | {t['tool_calls']} | "
+                f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |"
+            )
+    else:
+        lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |")
+        lines.append(f"|--------|------|--------|------|----------|---------|--------|-------------|------------|")
+        for t in tasks:
+            icon = "PASS" if t["passed"] else "FAIL"
+            il = t.get("intent_level", "execute")
+            llm_calls = t.get("llm_calls", 0)
+            total_tokens_str = _fmt_tokens(t.get("total_tokens"))
+            llm_latency = t.get("total_llm_latency_ms") or 0
+            total_latency = t.get("total_latency_ms") or 0
+            lines.append(
+                f"| {t['task_id']} | {t['category']} | {il} | {icon} | {t['tool_calls']} | "
+                f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |"
+            )
 
     lines.append(f"")
 
-    # ── V1.2.2-A: Failed Tasks Detail ──
+    # ── Failed Tasks Detail ──
     failed_tasks = [t for t in tasks if not t["passed"]]
     if failed_tasks:
         lines.append(f"## Failed Tasks Detail")
@@ -255,6 +308,56 @@ def save_markdown_report(report: dict, output_path: str):
                 f"{reason_str} | {tool_seq_str} | {answer_summary} | {trace_id} | {total_latency} |"
             )
         lines.append(f"")
+
+    # ── V1.2.2-C: Stability Report (only when repeat > 1) ──
+    if repeat > 1:
+        stab = report.get("stability_metrics", {})
+        per_task = report.get("per_task_stability", [])
+
+        lines.append(f"## Stability Report (repeat={repeat})")
+        lines.append(f"")
+
+        # Stability Summary
+        lines.append(f"### Stability Summary")
+        lines.append(f"")
+        lines.append(f"| 指标 | 值 |")
+        lines.append(f"|------|----|")
+        lines.append(f"| Repeat | {stab.get('repeat', repeat)} |")
+        lines.append(f"| Mean Success Rate | {_fmt_pct(stab.get('mean_success_rate'))} |")
+        lines.append(f"| Std Success Rate | {_fmt_pct(stab.get('std_success_rate'))} |")
+        lines.append(f"| Stable Pass | {stab.get('stable_pass_count', 0)} |")
+        lines.append(f"| Stable Fail | {stab.get('stable_fail_count', 0)} |")
+        lines.append(f"| Flaky | {stab.get('flaky_task_count', 0)} |")
+        lines.append(f"")
+
+        # Per-task Stability
+        lines.append(f"### Per-task Stability")
+        lines.append(f"")
+        lines.append(f"| 任务ID | 类别 | Intent | Pass Count | Repeat | Pass Rate | Status |")
+        lines.append(f"|--------|------|--------|------------|--------|-----------|--------|")
+        for pt in sorted(per_task, key=lambda x: x["task_id"]):
+            status = pt.get("status", "stable_pass")
+            lines.append(
+                f"| {pt['task_id']} | {pt.get('category', '?')} | {pt.get('intent_level', 'execute')} | "
+                f"{pt['pass_count']} | {pt['repeat']} | {_fmt_pct(pt['pass_rate'])} | {status} |"
+            )
+        lines.append(f"")
+
+        # Flaky Tasks Detail
+        flaky_tasks = [pt for pt in per_task if pt.get("status") == "flaky"]
+        if flaky_tasks:
+            lines.append(f"### Flaky Tasks Detail")
+            lines.append(f"")
+            lines.append(f"| 任务ID | 类别 | Intent | Pass Count | Repeat | Pass Rate | Failure Reasons |")
+            lines.append(f"|--------|------|--------|------------|--------|-----------|-----------------|")
+            for pt in sorted(flaky_tasks, key=lambda x: x["task_id"]):
+                reasons = pt.get("failure_reasons", [])
+                reason_str = "; ".join(reasons[:3]) if reasons else "N/A"
+                lines.append(
+                    f"| {pt['task_id']} | {pt.get('category', '?')} | {pt.get('intent_level', 'execute')} | "
+                    f"{pt['pass_count']} | {pt['repeat']} | {_fmt_pct(pt['pass_rate'])} | {reason_str} |"
+                )
+            lines.append(f"")
 
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
