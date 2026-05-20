@@ -12,9 +12,10 @@ from app.eval.task_loader import load_tasks
 from app.eval.runner import run_eval
 from app.eval.metrics import compute_metrics
 from app.eval.report import generate_report, save_json_report, save_markdown_report
+from app.core.config import settings
 
 
-async def main(tasks_path: str):
+async def main(tasks_path: str, strict: bool = False):
     print(f"加载任务文件: {tasks_path}")
     tasks = load_tasks(tasks_path)
     dataset_name = os.path.splitext(os.path.basename(tasks_path))[0]
@@ -23,9 +24,22 @@ async def main(tasks_path: str):
     # 初始化数据库
     await init_db()
 
+    # 确定 LLM 参数
+    if strict:
+        temperature = settings.STRICT_EVAL_TEMPERATURE
+        print(f"评测模式: strict (temperature={temperature})")
+    else:
+        temperature = settings.EVAL_TEMPERATURE
+        print(f"评测模式: eval (temperature={temperature})")
+
     # 运行评测
     t0 = time.perf_counter()
-    scores = await run_eval(tasks)
+    scores = await run_eval(
+        tasks,
+        temperature=temperature,
+        top_p=settings.EVAL_TOP_P,
+        max_tokens=settings.EVAL_MAX_TOKENS,
+    )
     elapsed = time.perf_counter() - t0
     print(f"总耗时: {elapsed:.1f}s")
 
@@ -65,5 +79,6 @@ async def main(tasks_path: str):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="EvoToolAgent 评测运行器")
     parser.add_argument("--tasks", required=True, help="评测任务 JSON 文件路径")
+    parser.add_argument("--strict", action="store_true", help="启用严格评测模式 (temperature=0.0)")
     args = parser.parse_args()
-    asyncio.run(main(args.tasks))
+    asyncio.run(main(args.tasks, strict=args.strict))

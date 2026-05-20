@@ -21,7 +21,12 @@ async def _get_steps(db: AsyncSession, trace_id: str) -> list[TraceStep]:
     return list(result.scalars().all())
 
 
-async def run_single_task(task: dict, db: AsyncSession) -> tuple[TaskScore, dict]:
+async def run_single_task(
+    task: dict, db: AsyncSession,
+    temperature: float | None = None,
+    top_p: float | None = None,
+    max_tokens: int | None = None,
+) -> tuple[TaskScore, dict]:
     """执行单个评测任务，返回 TaskScore 和原始验证结果。"""
     await reset_database(db)
     initial_state = task.get("initial_state_id", "success_active_refundable")
@@ -32,7 +37,8 @@ async def run_single_task(task: dict, db: AsyncSession) -> tuple[TaskScore, dict
     start = time.perf_counter()
     try:
         final_answer = await run_agent_loop(
-            db, task["user_id"], task["message"], trace_mgr
+            db, task["user_id"], task["message"], trace_mgr,
+            temperature=temperature, top_p=top_p, max_tokens=max_tokens,
         )
     except Exception as exc:
         final_answer = f"eval error: {exc}"
@@ -52,7 +58,13 @@ async def run_single_task(task: dict, db: AsyncSession) -> tuple[TaskScore, dict
                    "trace_status": trace.status}
 
 
-async def run_eval(tasks: list[dict], task_timeout_s: float = 120.0) -> list[TaskScore]:
+async def run_eval(
+    tasks: list[dict],
+    task_timeout_s: float = 120.0,
+    temperature: float | None = None,
+    top_p: float | None = None,
+    max_tokens: int | None = None,
+) -> list[TaskScore]:
     """顺序运行全部评测任务，返回 TaskScore 列表。"""
     scores: list[TaskScore] = []
     total = len(tasks)
@@ -67,7 +79,9 @@ async def run_eval(tasks: list[dict], task_timeout_s: float = 120.0) -> list[Tas
         try:
             async with async_session() as db:
                 score, raw = await asyncio.wait_for(
-                    run_single_task(task, db), timeout=task_timeout_s
+                    run_single_task(task, db,
+                                    temperature=temperature, top_p=top_p, max_tokens=max_tokens),
+                    timeout=task_timeout_s
                 )
             scores.append(score)
             status = "PASS" if score.passed else "FAIL"

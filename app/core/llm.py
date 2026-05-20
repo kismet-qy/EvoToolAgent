@@ -8,11 +8,21 @@ client = AsyncOpenAI(
 )
 
 
-async def chat_completion(messages: list[dict]) -> str:
+async def chat_completion(
+    messages: list[dict],
+    temperature: float | None = None,
+    top_p: float | None = None,
+    max_tokens: int | None = None,
+) -> str:
     """发送消息到 LLM 并返回响应文本。"""
-    response = await client.chat.completions.create(
-        model=settings.LLM_MODEL,
-        messages=messages,
-        temperature=0.1,
-    )
+    kwargs: dict = {
+        "model": settings.LLM_MODEL,
+        "messages": messages,
+        "temperature": temperature if temperature is not None else settings.LLM_TEMPERATURE,
+    }
+    if top_p is not None:
+        kwargs["top_p"] = top_p
+    if max_tokens is not None:
+        kwargs["max_tokens"] = max_tokens
+    response = await client.chat.completions.create(**kwargs)
     return response.choices[0].message.content

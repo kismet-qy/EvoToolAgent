@@ -52,7 +52,10 @@ def parse_llm_response(content: str) -> dict | None:
 
 
 async def run_agent_loop(
-    db: AsyncSession, user_id: str, user_message: str, trace_manager: TraceManager
+    db: AsyncSession, user_id: str, user_message: str, trace_manager: TraceManager,
+    temperature: float | None = None,
+    top_p: float | None = None,
+    max_tokens: int | None = None,
 ) -> str:
     messages = [
         {"role": "system", "content": build_system_prompt()},
@@ -62,14 +65,18 @@ async def run_agent_loop(
     await trace_manager.save_trace()
 
     for step in range(settings.MAX_AGENT_STEPS):
-        llm_output = await chat_completion(messages)
+        llm_output = await chat_completion(
+            messages, temperature=temperature, top_p=top_p, max_tokens=max_tokens
+        )
         parsed = parse_llm_response(llm_output)
 
         # 第一次解析失败，重试一次
         if not parsed:
             messages.append({"role": "assistant", "content": llm_output})
             messages.append({"role": "user", "content": "你的回复不是合法 JSON，请严格按照格式重新输出。"})
-            llm_output = await chat_completion(messages)
+            llm_output = await chat_completion(
+                messages, temperature=temperature, top_p=top_p, max_tokens=max_tokens
+            )
             parsed = parse_llm_response(llm_output)
 
         if not parsed:

@@ -18,8 +18,11 @@ python scripts/run_demo.py
 ## 评测
 
 ```bash
-# 运行完整评测（58 条任务，覆盖正常/冲突/查询/异常/边界意图五类场景）
+# 普通评测（temperature=0.05）
 python scripts/run_eval.py --tasks data/eval_tasks/airline_small.json
+
+# 严格评测（temperature=0.0）
+python scripts/run_eval.py --tasks data/eval_tasks/airline_small.json --strict
 ```
 
 输出：

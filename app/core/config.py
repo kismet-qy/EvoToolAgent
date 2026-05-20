@@ -6,6 +6,13 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = "https://api.deepseek.com/v1"
     LLM_API_KEY: str = ""
     LLM_MODEL: str = "deepseek-chat"
+    LLM_TEMPERATURE: float = 0.1
+    LLM_TOP_P: float = 1.0
+    LLM_MAX_TOKENS: int = 1024
+    EVAL_TEMPERATURE: float = 0.05
+    EVAL_TOP_P: float = 1.0
+    EVAL_MAX_TOKENS: int = 1024
+    STRICT_EVAL_TEMPERATURE: float = 0.0
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/evotoolagent.db"
     MAX_AGENT_STEPS: int = 5
 
