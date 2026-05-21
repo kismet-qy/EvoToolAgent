@@ -100,6 +100,17 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "complexity": s.complexity,
             "sop_eligible": s.sop_eligible,
             "complexity_reasons": s.complexity_reasons,
+            # V1.6: fastpath
+            "fastpath_used": s.fastpath_used,
+            # V1.7: workflow routing
+            "workflow_name": s.workflow_name,
+            "workflow_route_reason": s.workflow_route_reason,
+            "allowed_tool_names": s.allowed_tool_names,
+            "requested_tools": s.requested_tools,
+            "executed_tools": s.executed_tools,
+            "policy_blocked_tools": s.policy_blocked_tools,
+            # V1.7
+            "failure_type": s.failure_type,
         })
 
     # Performance metrics section

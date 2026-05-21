@@ -11,7 +11,7 @@ from app.agent.loop import run_agent_loop, AgentRunResult
 from app.agent.trace import TraceManager
 from app.agent.verifier import verify_task_result
 from app.agent.response_postprocessor import ensure_confirmation_prompt
-from app.agent.tool_router import select_tools_for_task, STATE_CHANGING_TOOLS
+from app.agent.workflow_router import select_workflow, WorkflowRoute, STATE_CHANGING_TOOLS
 from app.agent.simple_executor import try_simple_direct_execute, SimpleExecuteResult
 from app.eval.scorer import score_task, TaskScore
 from app.eval.complexity import classify_task_complexity
@@ -53,6 +53,14 @@ async def run_single_task(
     intent_level = task.get("intent_level", "execute")
     task_type = task.get("task_type", "")
 
+    # Phase 1.25: workflow routing
+    route = select_workflow(
+        message=task.get("message", ""),
+        task_type=task_type or None,
+        intent_level=intent_level,
+        category=task.get("category"),
+    )
+
     # Phase 1.5: fast path attempt
     fastpath_result: SimpleExecuteResult | None = None
     agent_start = time.perf_counter()
@@ -79,7 +87,7 @@ async def run_single_task(
         await trace_mgr.save_trace()
         await trace_mgr.finish(fastpath_result.final_answer, "success")
     else:
-        allowed_tool_names = select_tools_for_task(intent_level=intent_level, task_type=task_type)
+        allowed_tool_names = route.allowed_tool_names
         try:
             agent_result = await run_agent_loop(
                 db, task["user_id"], task["message"], trace_mgr,
@@ -141,6 +149,23 @@ async def run_single_task(
 
     total_latency_ms = int((time.perf_counter() - t0) * 1000)
 
+    # Classify failure type from verification details
+    ft = ""
+    if not verification.passed:
+        details = verification.details
+        if any(t in STATE_CHANGING_TOOLS for t in (details.get("forbidden_tools", {}).get("violated", []))):
+            ft = "dangerous_execution"
+        elif details.get("must_call_tools", {}).get("missing"):
+            ft = "llm_tool_planning_error"
+        elif not details.get("final_state_check", {}).get("passed", True):
+            ft = "final_state_mismatch"
+        elif details.get("keywords", {}).get("missing"):
+            ft = "answer_keyword_mismatch"
+        elif not details.get("policy_check", {}).get("passed", True) if "policy_check" in details else True:
+            pass  # handled below
+        else:
+            ft = "other"
+
     score = score_task(
         task, verification, trace, steps,
         latency_ms=agent_run_latency_ms,
@@ -158,6 +183,10 @@ async def run_single_task(
         sop_eligible=sop_eligible,
         complexity_reasons=complexity_reasons or [],
         fastpath_used=fastpath_result is not None,
+        workflow_name=route.workflow_name,
+        workflow_route_reason=route.route_reason,
+        allowed_tool_names=route.allowed_tool_names,
+        failure_type=ft,
         requested_tools=requested_tools,
         executed_tools=executed_tools,
         policy_blocked_tools=policy_blocked_tools,

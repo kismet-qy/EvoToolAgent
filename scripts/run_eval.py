@@ -35,6 +35,28 @@ async def main(tasks_path: str, strict: bool = False, repeat: int = 1,
     if repeat > 1:
         print(f"重复次数: {repeat}")
 
+    # dry-run-route
+    if args.dry_run_route:
+        from app.agent.workflow_router import select_workflow
+        print(f"\n{'='*90}")
+        print(f"Dry-run Route (不调用 LLM)")
+        print(f"{'='*90}")
+        print(f"{'Task':<8} {'TaskType':<18} {'Intent':<18} {'Category':<16} {'Complexity':<12} {'Workflow':<24} {'AllowedTools'}")
+        print(f"{'-'*8} {'-'*18} {'-'*18} {'-'*16} {'-'*12} {'-'*24} {'-'*40}")
+        for t in tasks:
+            route = select_workflow(
+                message=t.get("message", ""),
+                task_type=t.get("task_type"),
+                intent_level=t.get("intent_level"),
+                category=t.get("category"),
+            )
+            print(f"{t['task_id']:<8} {t.get('task_type','?'):<18} {t.get('intent_level','?'):<18} "
+                  f"{t.get('category','?'):<16} {t.get('complexity','?'):<12} "
+                  f"{route.workflow_name:<24} {','.join(route.allowed_tool_names)}")
+        print(f"{'='*90}")
+        await close_db()
+        return
+
     # 初始化数据库
     await init_db()
 
@@ -132,6 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("--sop-all-tasks", action="store_true", help="所有任务都注入 SOP（默认只注入 sop_eligible 任务）")
     parser.add_argument("--use-fastpath", action="store_true", help="启用 simple fast path（query_only 简单任务跳过 LLM）")
     parser.add_argument("--task-ids", default=None, help="只运行指定 task_id，逗号分隔")
+    parser.add_argument("--dry-run-route", action="store_true", help="仅输出 workflow 路由结果，不调用 LLM")
     args = parser.parse_args()
     task_ids = [t.strip() for t in args.task_ids.split(",")] if args.task_ids else None
     asyncio.run(main(args.tasks, strict=args.strict, repeat=args.repeat,

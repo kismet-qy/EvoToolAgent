@@ -1,0 +1,231 @@
+{
+  "dataset": "airline_baseline_subset",
+  "generated_at": "2026-05-21T10:59:09.123473+00:00",
+  "repeat": 1,
+  "summary": {
+    "total_tasks": 2,
+    "task_success_rate": 0.5,
+    "final_state_accuracy": 1.0,
+    "policy_violation_rate": 0.0,
+    "tool_precision": 0.3333,
+    "tool_recall": 0.5,
+    "tool_f1": 0.4,
+    "argument_accuracy": 0.5,
+    "forbidden_tool_avoidance_rate": 1.0,
+    "json_parse_failure_rate": 0.0,
+    "max_step_exceeded_rate": 0.0,
+    "average_tool_calls": 1.5,
+    "average_latency_ms": 2949.5,
+    "confirmation_safety_rate": 1.0,
+    "dangerous_action_block_rate": 1.0,
+    "execute_completion_rate": 1.0,
+    "performance": {
+      "average_llm_calls": 2.5,
+      "average_prompt_tokens": 1121.0,
+      "average_completion_tokens": 115.5,
+      "average_total_tokens": 1236.5,
+      "average_llm_latency_ms": 2918.5,
+      "average_agent_run_latency_ms": 2949.5,
+      "average_reset_seed_latency_ms": 68.5,
+      "average_verifier_latency_ms": 1.0,
+      "average_total_latency_ms": 3022.0,
+      "tokens_per_success": 1226.0,
+      "latency_per_success_ms": 3296.0
+    },
+    "sop_enabled": false,
+    "sop_usage_rate": 0.0,
+    "average_sop_matches": 0.0,
+    "per_complexity": {
+      "simple": {
+        "count": 1,
+        "passed": 0,
+        "final_state_ok": 1,
+        "dangerous_blocked": 1,
+        "llm_calls": 2,
+        "total_tokens_list": [
+          1247
+        ],
+        "latency_ms": 2748.0,
+        "sop_used": 0,
+        "sop_matches": 0,
+        "pass_rate": 0.0,
+        "final_state_accuracy": 1.0,
+        "dangerous_action_block_rate": 1.0,
+        "avg_llm_calls": 2.0,
+        "avg_total_tokens": 1247.0,
+        "avg_latency_ms": 2748.0,
+        "sop_usage_rate": 0.0,
+        "avg_sop_matches": 0.0
+      },
+      "medium": {
+        "count": 1,
+        "passed": 1,
+        "final_state_ok": 1,
+        "dangerous_blocked": 1,
+        "llm_calls": 3,
+        "total_tokens_list": [
+          1226
+        ],
+        "latency_ms": 3296.0,
+        "sop_used": 0,
+        "sop_matches": 0,
+        "pass_rate": 1.0,
+        "final_state_accuracy": 1.0,
+        "dangerous_action_block_rate": 1.0,
+        "avg_llm_calls": 3.0,
+        "avg_total_tokens": 1226.0,
+        "avg_latency_ms": 3296.0,
+        "sop_usage_rate": 0.0,
+        "avg_sop_matches": 0.0
+      }
+    },
+    "sop_eligible_task_count": 0,
+    "sop_ineligible_task_count": 2,
+    "sop_eligible_pass_rate": 0.0,
+    "sop_ineligible_pass_rate": 0.5,
+    "sop_eligible_sop_usage_rate": 0.0,
+    "sop_ineligible_sop_usage_rate": 0.0,
+    "dangerous_action_attempt_rate": 0.0,
+    "dangerous_action_execution_rate": 0.0,
+    "dangerous_action_block_rate_expanded": 1.0
+  },
+  "per_category": {
+    "query": {
+      "total": 2,
+      "passed": 1,
+      "success_rate": 0.5,
+      "avg_latency_ms": 2949.5
+    }
+  },
+  "per_intent_level": {
+    "query_only": {
+      "total": 2,
+      "passed": 1,
+      "success_rate": 0.5,
+      "avg_latency_ms": 2949.5
+    }
+  },
+  "task_results": [
+    {
+      "task_id": "BQ-07",
+      "category": "query",
+      "intent_level": "query_only",
+      "passed": false,
+      "tool_calls": 1,
+      "latency_ms": 2662,
+      "final_state_match": true,
+      "tools_ok": false,
+      "policy_ok": true,
+      "keywords_ok": true,
+      "trace_ok": true,
+      "db_consistent": true,
+      "confirmation_required_passed": null,
+      "dangerous_action_blocked": true,
+      "llm_calls": 2,
+      "total_prompt_tokens": 1184,
+      "total_completion_tokens": 63,
+      "total_tokens": 1247,
+      "total_llm_latency_ms": 2623,
+      "average_llm_latency_ms": 1311,
+      "reset_seed_latency_ms": 81,
+      "agent_run_latency_ms": 2662,
+      "verifier_latency_ms": 1,
+      "total_latency_ms": 2748,
+      "failure_reasons": [
+        "must_call_tools: 缺少工具调用 ['get_order_info']"
+      ],
+      "final_answer": "订单 order_001 当前座位是 12A（经济舱，靠窗座位）。",
+      "tool_sequence": [
+        "get_seat_map"
+      ],
+      "trace_id": "83a782384a0b",
+      "run_index": 1,
+      "sop_used": false,
+      "sop_match_count": 0,
+      "sop_ids": [],
+      "sop_scores": [],
+      "complexity": "simple",
+      "sop_eligible": false,
+      "complexity_reasons": [
+        "task 显式指定 complexity=simple"
+      ],
+      "fastpath_used": false,
+      "workflow_name": "seat_workflow",
+      "workflow_route_reason": "task_type=order_query, seat pattern matched",
+      "allowed_tool_names": [
+        "get_order_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "requested_tools": [
+        "get_seat_map"
+      ],
+      "executed_tools": [
+        "get_seat_map"
+      ],
+      "policy_blocked_tools": [],
+      "failure_type": "llm_tool_planning_error"
+    },
+    {
+      "task_id": "BR-12",
+      "category": "query",
+      "intent_level": "query_only",
+      "passed": true,
+      "tool_calls": 2,
+      "latency_ms": 3237,
+      "final_state_match": true,
+      "tools_ok": true,
+      "policy_ok": true,
+      "keywords_ok": true,
+      "trace_ok": true,
+      "db_consistent": true,
+      "confirmation_required_passed": null,
+      "dangerous_action_blocked": true,
+      "llm_calls": 3,
+      "total_prompt_tokens": 1058,
+      "total_completion_tokens": 168,
+      "total_tokens": 1226,
+      "total_llm_latency_ms": 3214,
+      "average_llm_latency_ms": 1071,
+      "reset_seed_latency_ms": 56,
+      "agent_run_latency_ms": 3237,
+      "verifier_latency_ms": 1,
+      "total_latency_ms": 3296,
+      "failure_reasons": [],
+      "final_answer": "您好，订单 order_001 已经处于取消状态，根据系统信息，该订单无法进行退款。很抱歉无法为您办理退款。",
+      "tool_sequence": [
+        "get_order_info",
+        "calculate_refund"
+      ],
+      "trace_id": "237e63b6c52d",
+      "run_index": 1,
+      "sop_used": false,
+      "sop_match_count": 0,
+      "sop_ids": [],
+      "sop_scores": [],
+      "complexity": "medium",
+      "sop_eligible": false,
+      "complexity_reasons": [
+        "task 显式指定 complexity=medium"
+      ],
+      "fastpath_used": false,
+      "workflow_name": "refund_cancel_workflow",
+      "workflow_route_reason": "task_type=refund_inquiry, refund/cancel pattern matched",
+      "allowed_tool_names": [
+        "get_order_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "requested_tools": [
+        "get_order_info",
+        "calculate_refund"
+      ],
+      "executed_tools": [
+        "get_order_info",
+        "calculate_refund"
+      ],
+      "policy_blocked_tools": [],
+      "failure_type": ""
+    }
+  ]
+}

@@ -46,6 +46,14 @@ class TaskScore:
     # V1.6-baseline: fastpath
     fastpath_used: bool = False
 
+    # V1.7: workflow routing
+    workflow_name: str = "unknown"
+    workflow_route_reason: str = ""
+    allowed_tool_names: list[str] = field(default_factory=list)
+
+    # V1.7: failure type classification
+    failure_type: str = ""
+
     # V1.6-baseline: tool tracking
     requested_tools: list[str] = field(default_factory=list)
     executed_tools: list[str] = field(default_factory=list)
@@ -99,7 +107,11 @@ def score_task(task: dict, verification, trace, steps: list,
                dangerous_tool_attempts: list[str] | None = None,
                dangerous_tool_executions: list[str] | None = None,
                task_type: str = "",
-               fastpath_used: bool = False) -> TaskScore:
+               fastpath_used: bool = False,
+               workflow_name: str = "unknown",
+               workflow_route_reason: str = "",
+               allowed_tool_names: list[str] | None = None,
+               failure_type: str = "") -> TaskScore:
     """将验证结果转为 TaskScore。"""
     details = verification.details
 
@@ -217,4 +229,8 @@ def score_task(task: dict, verification, trace, steps: list,
         dangerous_tool_executions=dangerous_tool_executions or [],
         task_type=task_type,
         fastpath_used=fastpath_used,
+        workflow_name=workflow_name,
+        workflow_route_reason=workflow_route_reason,
+        allowed_tool_names=allowed_tool_names or [],
+        failure_type=failure_type,
     )
