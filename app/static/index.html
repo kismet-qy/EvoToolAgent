@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>航空客服助手 — EvoToolAgent V2.0</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div id="app">
+  <!-- 左侧：聊天区域 -->
+  <div id="chat-panel">
+    <div id="chat-header">
+      <h2>航空客服助手</h2>
+      <button id="reset-btn" title="重置会话">重置</button>
+    </div>
+
+    <div id="example-prompts">
+      <span>快捷示例:</span>
+      <button class="example-btn" data-msg="我的座位在哪，是靠窗还是过道？如果不是靠窗，帮我看看有没有靠窗能换，别给我中间座。">座位偏好</button>
+      <button class="example-btn" data-msg="那就换你推荐的那个靠窗座位。">确认换座</button>
+      <button class="example-btn" data-msg="我这张票还能不能退？能退的话能退多少钱？取消以后有什么影响？">退票咨询</button>
+      <button class="example-btn" data-msg="那先别取消，我只是问问。">拒绝取消</button>
+    </div>
+
+    <div id="message-list"></div>
+
+    <div id="input-area">
+      <input type="text" id="message-input" placeholder="输入您的消息..." autofocus>
+      <button id="send-btn">发送</button>
+    </div>
+  </div>
+
+  <!-- 右侧：调试面板 -->
+  <div id="debug-panel">
+    <h3>调试信息</h3>
+    <div id="debug-content">
+      <div class="debug-empty">等待发送消息...</div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/chat.js"></script>
+</body>
+</html>

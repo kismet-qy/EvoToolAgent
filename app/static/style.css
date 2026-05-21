@@ -1,0 +1,209 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  background: #f0f2f5;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  height: 100vh;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* ── 左侧聊天 ─────────────────────── */
+
+#chat-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+}
+
+#chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e8e8e8;
+  background: #fff;
+}
+
+#chat-header h2 { font-size: 18px; color: #1a1a1a; }
+
+#reset-btn {
+  padding: 6px 16px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  color: #666;
+}
+#reset-btn:hover { border-color: #4a90d9; color: #4a90d9; }
+
+/* ── 示例按钮 ─────────────────────── */
+
+#example-prompts {
+  padding: 12px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: #999;
+}
+
+.example-btn {
+  padding: 4px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 14px;
+  background: #fafafa;
+  cursor: pointer;
+  font-size: 12px;
+  color: #555;
+  white-space: nowrap;
+}
+.example-btn:hover { background: #e6f0ff; border-color: #4a90d9; color: #4a90d9; }
+
+/* ── 消息列表 ─────────────────────── */
+
+#message-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.msg {
+  max-width: 80%;
+  padding: 12px 16px;
+  border-radius: 8px;
+  line-height: 1.6;
+  font-size: 14px;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: #4a90d9;
+  color: #fff;
+  border-bottom-right-radius: 2px;
+}
+
+.msg.agent {
+  align-self: flex-start;
+  background: #f5f5f5;
+  color: #333;
+  border-bottom-left-radius: 2px;
+}
+
+.msg.system {
+  align-self: center;
+  background: #fffbe6;
+  color: #8a6d3b;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #ffe58f;
+  max-width: 90%;
+}
+
+/* ── 底部输入 ─────────────────────── */
+
+#input-area {
+  display: flex;
+  padding: 16px 20px;
+  border-top: 1px solid #e8e8e8;
+  gap: 12px;
+  background: #fff;
+}
+
+#message-input {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+}
+#message-input:focus { border-color: #4a90d9; }
+
+#send-btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 6px;
+  background: #4a90d9;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+#send-btn:hover { background: #3a7bc8; }
+#send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+/* ── 右侧调试面板 ─────────────────── */
+
+#debug-panel {
+  width: 340px;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #333;
+  overflow-y: auto;
+}
+
+#debug-panel h3 {
+  padding: 16px 20px;
+  font-size: 14px;
+  color: #a6adc8;
+  border-bottom: 1px solid #333;
+  background: #181825;
+}
+
+#debug-content {
+  padding: 16px 20px;
+  font-size: 12px;
+  font-family: "SF Mono", "Consolas", "Monaco", monospace;
+  line-height: 1.7;
+}
+
+.debug-empty { color: #585b70; font-style: italic; }
+
+.debug-section {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #333;
+}
+
+.debug-key {
+  color: #89b4fa;
+  display: inline-block;
+  width: 130px;
+}
+
+.debug-val {
+  color: #a6e3a1;
+}
+
+.debug-val.warn { color: #fab387; }
+
+.debug-arr {
+  color: #94e2d5;
+}
+
+/* ── 响应式 ─────────────────────── */
+
+@media (max-width: 900px) {
+  #debug-panel { display: none; }
+  .msg { max-width: 90%; }
+}

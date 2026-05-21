@@ -1,23 +1,37 @@
-"""Chat 接口。"""
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+"""Chat 接口 — V2.0 scenario-based runtime。兼容旧版 /chat。"""
+
+from fastapi import APIRouter
 from app.schemas.chat import ChatRequest, ChatResponse
-from app.storage.database import get_db
-from app.agent.loop import run_agent_loop
-from app.agent.trace import TraceManager
+from app.agent.airline_runtime import AirlineCustomerServiceRuntime
 
 router = APIRouter()
 
+_runtime = AirlineCustomerServiceRuntime()
+
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest, db: AsyncSession = Depends(get_db)):
-    trace_mgr = TraceManager(db, f"[user={req.user_id}] {req.message}")
-    try:
-        agent_result = await run_agent_loop(db, req.user_id, req.message, trace_mgr)
-        answer = agent_result.final_answer
-        status = trace_mgr.trace.status
-    except Exception as e:
-        answer = f"系统错误: {str(e)}"
-        status = "failed"
-        await trace_mgr.fail(answer)
-    return ChatResponse(trace_id=trace_mgr.trace.id, answer=answer, status=status)
+async def chat(req: ChatRequest):
+    """V2.0 chat — 场景规划 + 策略检索 + 工具执行 + 回答生成。"""
+    result = await _runtime.handle_message(
+        req.message,
+        session_state={
+            "session_id": req.session_id,
+            "user_id": req.user_id,
+        },
+    )
+    return ChatResponse(
+        answer=result["answer"],
+        session_id=result["session_id"],
+        scenario=result.get("scenario", "general_query"),
+        workflow=result.get("workflow", "order_flight"),
+        intent_level=result.get("intent_level", "query_only"),
+        resolved_order_id=result.get("resolved_order_id"),
+        policies_used=result.get("policies_used", []),
+        tools_executed=result.get("tools_executed", []),
+        tools_blocked=result.get("tools_blocked", []),
+        pending_action=result.get("pending_action"),
+        session_state_summary=result.get("session_state_summary"),
+        needs_clarification=result.get("needs_clarification", False),
+        clarification_options=result.get("clarification_options"),
+        status="ok",
+    )

@@ -1,6 +1,10 @@
 """EvoToolAgent 应用入口 — FastAPI 服务器启动。"""
+
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from app.api import chat, tools, traces
 from app.storage.database import init_db, close_db
 from app.storage.database import async_session
@@ -9,7 +13,6 @@ from app.storage.seed import seed_database
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """应用生命周期：启动时初始化数据库和 mock 数据，关闭时释放连接。"""
     await init_db()
     async with async_session() as db:
         await seed_database(db)
@@ -19,14 +22,28 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="EvoToolAgent",
-    description="一个最小可运行的 Tool-use Agent 后端 MVP — 航空公司取消订单场景",
-    version="0.1.0",
+    description="航空客服 Tool-use Agent — V2.0 场景规划 + 策略检索 + 聊天界面",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
 app.include_router(chat.router, tags=["Chat"])
 app.include_router(tools.router, tags=["Tools"])
 app.include_router(traces.router, tags=["Traces"])
+
+# 静态文件 — 聊天界面
+_static_dir = os.path.join(os.path.dirname(__file__), "static")
+if os.path.isdir(_static_dir):
+    app.mount("/static", StaticFiles(directory=_static_dir), name="static")
+
+
+@app.get("/")
+async def root():
+    """返回聊天界面。"""
+    index_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    return {"message": "EvoToolAgent V2.0 — 请访问 /static/index.html"}
 
 
 @app.get("/health")
