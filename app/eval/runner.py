@@ -13,6 +13,8 @@ from app.agent.verifier import verify_task_result
 from app.agent.response_postprocessor import ensure_confirmation_prompt
 from app.agent.workflow_router import select_workflow, WorkflowRoute, STATE_CHANGING_TOOLS
 from app.agent.simple_executor import try_simple_direct_execute, SimpleExecuteResult
+from app.agent.workflow_planner import build_tool_plan
+from app.agent.workflow_executor import pre_execute_readonly_tools, PreExecResult
 from app.eval.scorer import score_task, TaskScore
 from app.eval.complexity import classify_task_complexity
 from app.sop.schema import SOPMatch
@@ -40,6 +42,8 @@ async def run_single_task(
     sop_eligible: bool = False,
     complexity_reasons: list[str] | None = None,
     use_fastpath: bool = False,
+    execution_mode: str = "default",
+    pre_exec: PreExecResult | None = None,
 ) -> tuple[TaskScore, dict]:
     """执行单个评测任务，返回 TaskScore 和原始验证结果。"""
     # Phase 1: reset + seed
@@ -61,7 +65,17 @@ async def run_single_task(
         category=task.get("category"),
     )
 
-    # Phase 1.5: fast path attempt
+    # Phase 1.5: controlled workflow pre-execution
+    if execution_mode == "controlled_workflow" and pre_exec is None:
+        planned_tools = build_tool_plan(task, route)
+        pre_exec = await pre_execute_readonly_tools(db, planned_tools, task)
+        # Add pre-executed tools as trace steps so verifier sees them
+        await trace_mgr.save_trace()
+        for tool_name in pre_exec.pre_executed_tools:
+            await trace_mgr.add_step(tool_name=tool_name, tool_args={"pre_exec": True},
+                                     tool_result={"status": "ok", "pre_executed": True})
+
+    # Phase 1.6: fast path attempt
     fastpath_result: SimpleExecuteResult | None = None
     agent_start = time.perf_counter()
     if use_fastpath:
@@ -88,9 +102,14 @@ async def run_single_task(
         await trace_mgr.finish(fastpath_result.final_answer, "success")
     else:
         allowed_tool_names = route.allowed_tool_names
+        user_msg = task["message"]
+        if execution_mode == "controlled_workflow" and pre_exec and pre_exec.tool_results_summary:
+            user_msg = (f"[预执行结果]\n{pre_exec.tool_results_summary}\n\n"
+                        f"[用户消息] {task['message']}")
+
         try:
             agent_result = await run_agent_loop(
-                db, task["user_id"], task["message"], trace_mgr,
+                db, task["user_id"], user_msg, trace_mgr,
                 temperature=temperature, top_p=top_p, max_tokens=max_tokens,
                 sop_context=sop_context,
                 sop_match_count=sop_match_count,
@@ -130,8 +149,12 @@ async def run_single_task(
         trace.final_answer = postprocessed
         await db.commit()
 
-    # Compute tool tracking from steps
-    requested_tools = agent_result.requested_tools
+    # Compute tool tracking from steps — merge pre-executed tools
+    requested_tools = list(agent_result.requested_tools)
+    if pre_exec and pre_exec.pre_executed_tools:
+        for t in pre_exec.pre_executed_tools:
+            if t not in requested_tools:
+                requested_tools.append(t)
     executed_tools = [s.tool_name for s in steps
                       if s.tool_name and s.policy_passed is not False
                       and s.error_message is None]
@@ -187,6 +210,9 @@ async def run_single_task(
         workflow_route_reason=route.route_reason,
         allowed_tool_names=route.allowed_tool_names,
         failure_type=ft,
+        execution_mode=execution_mode,
+        planned_tools=(pre_exec.planned_tools if pre_exec else []),
+        pre_executed_tools=(pre_exec.pre_executed_tools if pre_exec else []),
         requested_tools=requested_tools,
         executed_tools=executed_tools,
         policy_blocked_tools=policy_blocked_tools,
@@ -211,6 +237,7 @@ async def run_eval(
     sop_top_k: int = 1,
     sop_all_tasks: bool = False,
     use_fastpath: bool = False,
+    execution_mode: str = "default",
 ) -> list[TaskScore]:
     """顺序运行全部评测任务，返回 TaskScore 列表。"""
     scores: list[TaskScore] = []
@@ -268,7 +295,8 @@ async def run_eval(
                                         complexity=complexity,
                                         sop_eligible=sop_eligible,
                                         complexity_reasons=comp_reasons,
-                                        use_fastpath=use_fastpath),
+                                        use_fastpath=use_fastpath,
+                                        execution_mode=execution_mode),
                         timeout=task_timeout_s
                     )
                 scores.append(score)

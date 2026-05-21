@@ -54,6 +54,11 @@ class TaskScore:
     # V1.7: failure type classification
     failure_type: str = ""
 
+    # V1.8: controlled workflow
+    execution_mode: str = "default"
+    planned_tools: list[str] = field(default_factory=list)
+    pre_executed_tools: list[str] = field(default_factory=list)
+
     # V1.6-baseline: tool tracking
     requested_tools: list[str] = field(default_factory=list)
     executed_tools: list[str] = field(default_factory=list)
@@ -111,7 +116,10 @@ def score_task(task: dict, verification, trace, steps: list,
                workflow_name: str = "unknown",
                workflow_route_reason: str = "",
                allowed_tool_names: list[str] | None = None,
-               failure_type: str = "") -> TaskScore:
+               failure_type: str = "",
+               execution_mode: str = "default",
+               planned_tools: list[str] | None = None,
+               pre_executed_tools: list[str] | None = None) -> TaskScore:
     """将验证结果转为 TaskScore。"""
     details = verification.details
 
@@ -233,4 +241,7 @@ def score_task(task: dict, verification, trace, steps: list,
         workflow_route_reason=workflow_route_reason,
         allowed_tool_names=allowed_tool_names or [],
         failure_type=failure_type,
+        execution_mode=execution_mode,
+        planned_tools=planned_tools or [],
+        pre_executed_tools=pre_executed_tools or [],
     )

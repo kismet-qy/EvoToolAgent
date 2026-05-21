@@ -18,7 +18,8 @@ from app.core.config import settings
 async def main(tasks_path: str, strict: bool = False, repeat: int = 1,
                use_sop: bool = False, sop_memory_path: str | None = None,
                sop_top_k: int = 1, sop_all_tasks: bool = False,
-               use_fastpath: bool = False, task_ids: list[str] | None = None):
+               use_fastpath: bool = False, task_ids: list[str] | None = None,
+               execution_mode: str = "default"):
     print(f"加载任务文件: {tasks_path}")
     tasks = load_tasks(tasks_path)
     dataset_name = os.path.splitext(os.path.basename(tasks_path))[0]
@@ -95,6 +96,7 @@ async def main(tasks_path: str, strict: bool = False, repeat: int = 1,
         sop_top_k=sop_top_k,
         sop_all_tasks=sop_all_tasks,
         use_fastpath=use_fastpath,
+        execution_mode=execution_mode,
     )
     elapsed = time.perf_counter() - t0
     print(f"总耗时: {elapsed:.1f}s")
@@ -155,9 +157,12 @@ if __name__ == "__main__":
     parser.add_argument("--use-fastpath", action="store_true", help="启用 simple fast path（query_only 简单任务跳过 LLM）")
     parser.add_argument("--task-ids", default=None, help="只运行指定 task_id，逗号分隔")
     parser.add_argument("--dry-run-route", action="store_true", help="仅输出 workflow 路由结果，不调用 LLM")
+    parser.add_argument("--execution-mode", default="default", choices=["default", "controlled_workflow"],
+                        help="执行模式：default 或 controlled_workflow")
     args = parser.parse_args()
     task_ids = [t.strip() for t in args.task_ids.split(",")] if args.task_ids else None
     asyncio.run(main(args.tasks, strict=args.strict, repeat=args.repeat,
                      use_sop=args.use_sop, sop_memory_path=args.sop_memory,
                      sop_top_k=args.sop_top_k, sop_all_tasks=args.sop_all_tasks,
-                     use_fastpath=args.use_fastpath, task_ids=task_ids))
+                     use_fastpath=args.use_fastpath, task_ids=task_ids,
+                     execution_mode=args.execution_mode))
