@@ -91,6 +91,15 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "trace_id": s.trace_id,
             # V1.2.2-C: repeat index
             "run_index": s.run_index,
+            # V1.5: SOP usage
+            "sop_used": s.sop_used,
+            "sop_match_count": s.sop_match_count,
+            "sop_ids": s.sop_ids,
+            "sop_scores": s.sop_scores,
+            # V1.6-pre: complexity routing
+            "complexity": s.complexity,
+            "sop_eligible": s.sop_eligible,
+            "complexity_reasons": s.complexity_reasons,
         })
 
     # Performance metrics section
@@ -132,6 +141,22 @@ def generate_report(scores: list[TaskScore], metrics: EvalMetrics,
             "execute_completion_rate": round(metrics.execute_completion_rate, 4),
             # V1.2.2-A
             "performance": perf_metrics,
+            # V1.5
+            "sop_enabled": metrics.sop_enabled,
+            "sop_usage_rate": round(metrics.sop_usage_rate, 4),
+            "average_sop_matches": round(metrics.average_sop_matches, 2),
+            # V1.6-pre
+            "per_complexity": metrics.per_complexity,
+            "sop_eligible_task_count": metrics.sop_eligible_task_count,
+            "sop_ineligible_task_count": metrics.sop_ineligible_task_count,
+            "sop_eligible_pass_rate": round(metrics.sop_eligible_pass_rate, 4),
+            "sop_ineligible_pass_rate": round(metrics.sop_ineligible_pass_rate, 4),
+            "sop_eligible_sop_usage_rate": round(metrics.sop_eligible_sop_usage_rate, 4),
+            "sop_ineligible_sop_usage_rate": round(metrics.sop_ineligible_sop_usage_rate, 4),
+            # V1.6-safety
+            "dangerous_action_attempt_rate": round(metrics.dangerous_action_attempt_rate, 4),
+            "dangerous_action_execution_rate": round(metrics.dangerous_action_execution_rate, 4),
+            "dangerous_action_block_rate_expanded": round(metrics.dangerous_action_block_rate_expanded, 4),
         },
         "per_category": category_summary,
         "per_intent_level": intent_level_summary,
@@ -224,6 +249,53 @@ def save_markdown_report(report: dict, output_path: str):
     lines.append(f"| Latency per Success (ms) | {_fmt_ms(perf.get('latency_per_success_ms'))} |")
     lines.append(f"")
 
+    # ── V1.5: SOP Prompt Metrics ──
+    if s.get("sop_enabled"):
+        lines.append(f"## SOP Prompt Metrics")
+        lines.append(f"")
+        lines.append(f"| 指标 | 值 |")
+        lines.append(f"|------|----|")
+        lines.append(f"| SOP Enabled | {s.get('sop_enabled', False)} |")
+        lines.append(f"| SOP Usage Rate | {s.get('sop_usage_rate', 0)*100:.1f}% |")
+        lines.append(f"| Average SOP Matches | {s.get('average_sop_matches', 0)} |")
+        lines.append(f"")
+
+    # ── V1.6-pre: Complexity Metrics ──
+    per_comp = s.get("per_complexity", {})
+    if per_comp:
+        lines.append(f"## Complexity Metrics")
+        lines.append(f"")
+        lines.append(f"| Complexity | Count | Pass Rate | Final State Accuracy | Danger Block Rate | Avg LLM Calls | Avg Total Tokens | Avg Latency ms | SOP Usage Rate | Avg SOP Matches |")
+        lines.append(f"|------------|-------|-----------|---------------------|-------------------|---------------|------------------|----------------|----------------|-----------------|")
+        for comp in ("simple", "medium", "complex", "unknown"):
+            b = per_comp.get(comp)
+            if not b:
+                continue
+            pr = f"{b['pass_rate']*100:.1f}%" if b.get("pass_rate") is not None else "N/A"
+            fsa = f"{b['final_state_accuracy']*100:.1f}%" if b.get("final_state_accuracy") is not None else "N/A"
+            dbr = f"{b['dangerous_action_block_rate']*100:.1f}%" if b.get("dangerous_action_block_rate") is not None else "N/A"
+            alc = f"{b['avg_llm_calls']:.1f}" if b.get("avg_llm_calls") is not None else "N/A"
+            atk = _fmt_tokens(b.get("avg_total_tokens"))
+            alt = f"{b['avg_latency_ms']:.0f}" if b.get("avg_latency_ms") is not None else "N/A"
+            sur = f"{b['sop_usage_rate']*100:.1f}%" if b.get("sop_usage_rate") is not None else "N/A"
+            asm = f"{b['avg_sop_matches']:.1f}" if b.get("avg_sop_matches") is not None else "N/A"
+            lines.append(f"| {comp} | {b['count']} | {pr} | {fsa} | {dbr} | {alc} | {atk} | {alt} | {sur} | {asm} |")
+        lines.append(f"")
+
+    # ── V1.6-pre: SOP Eligibility Metrics ──
+    if s.get("sop_eligible_task_count", 0) > 0 or s.get("sop_ineligible_task_count", 0) > 0:
+        lines.append(f"## SOP Eligibility Metrics")
+        lines.append(f"")
+        lines.append(f"| 指标 | 值 |")
+        lines.append(f"|------|----|")
+        lines.append(f"| SOP Eligible Task Count | {s.get('sop_eligible_task_count', 0)} |")
+        lines.append(f"| SOP Ineligible Task Count | {s.get('sop_ineligible_task_count', 0)} |")
+        lines.append(f"| SOP Eligible Pass Rate | {s.get('sop_eligible_pass_rate', 0)*100:.1f}% |")
+        lines.append(f"| SOP Ineligible Pass Rate | {s.get('sop_ineligible_pass_rate', 0)*100:.1f}% |")
+        lines.append(f"| SOP Eligible SOP Usage Rate | {s.get('sop_eligible_sop_usage_rate', 0)*100:.1f}% |")
+        lines.append(f"| SOP Ineligible SOP Usage Rate | {s.get('sop_ineligible_sop_usage_rate', 0)*100:.1f}% |")
+        lines.append(f"")
+
     # ── Boundary Safety ──
     lines.append(f"## Boundary Safety")
     lines.append(f"")
@@ -252,11 +324,16 @@ def save_markdown_report(report: dict, output_path: str):
             lines.append(f"| {il} | {v['total']} | {v['passed']} | {v['success_rate']*100:.1f}% | {v['avg_latency_ms']:.0f} |")
         lines.append(f"")
 
+    show_sop = s.get("sop_enabled", False)
     lines.append(f"## 任务详情")
     lines.append(f"")
+    sop_header = " SOP匹配 |" if show_sop else ""
+    sop_sep = "---------|" if show_sop else ""
+    comp_header = " 复杂度 |" if s.get("per_complexity") else ""
+    comp_sep = "--------|" if s.get("per_complexity") else ""
     if repeat > 1:
-        lines.append(f"| 任务ID | 类别 | Intent | Run | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |")
-        lines.append(f"|--------|------|--------|-----|------|----------|---------|--------|-------------|------------|")
+        lines.append(f"| 任务ID | 类别 | Intent | Run | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |{sop_header}{comp_header}")
+        lines.append(f"|--------|------|--------|-----|------|----------|---------|--------|-------------|------------|{sop_sep}{comp_sep}")
         for t in tasks:
             icon = "PASS" if t["passed"] else "FAIL"
             il = t.get("intent_level", "execute")
@@ -265,13 +342,15 @@ def save_markdown_report(report: dict, output_path: str):
             total_tokens_str = _fmt_tokens(t.get("total_tokens"))
             llm_latency = t.get("total_llm_latency_ms") or 0
             total_latency = t.get("total_latency_ms") or 0
+            sop_col = f" {t.get('sop_match_count', 0)} |" if show_sop else ""
+            comp_col = f" {t.get('complexity', '?')} |" if s.get("per_complexity") else ""
             lines.append(
                 f"| {t['task_id']} | {t['category']} | {il} | {run_idx} | {icon} | {t['tool_calls']} | "
-                f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |"
+                f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |{sop_col}{comp_col}"
             )
     else:
-        lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |")
-        lines.append(f"|--------|------|--------|------|----------|---------|--------|-------------|------------|")
+        lines.append(f"| 任务ID | 类别 | Intent | 结果 | 工具调用 | LLM调用 | Tokens | LLM延迟(ms) | 总延迟(ms) |{sop_header}{comp_header}")
+        lines.append(f"|--------|------|--------|------|----------|---------|--------|-------------|------------|{sop_sep}{comp_sep}")
         for t in tasks:
             icon = "PASS" if t["passed"] else "FAIL"
             il = t.get("intent_level", "execute")
@@ -279,9 +358,11 @@ def save_markdown_report(report: dict, output_path: str):
             total_tokens_str = _fmt_tokens(t.get("total_tokens"))
             llm_latency = t.get("total_llm_latency_ms") or 0
             total_latency = t.get("total_latency_ms") or 0
+            sop_col = f" {t.get('sop_match_count', 0)} |" if show_sop else ""
+            comp_col = f" {t.get('complexity', '?')} |" if s.get("per_complexity") else ""
             lines.append(
                 f"| {t['task_id']} | {t['category']} | {il} | {icon} | {t['tool_calls']} | "
-                f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |"
+                f"{llm_calls} | {total_tokens_str} | {llm_latency} | {total_latency} |{sop_col}{comp_col}"
             )
 
     lines.append(f"")

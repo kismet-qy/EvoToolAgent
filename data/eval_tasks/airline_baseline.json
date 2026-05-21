@@ -1,0 +1,3990 @@
+{
+  "dataset": "airline_baseline",
+  "description": "航空客服baseline任务集 — 140条覆盖6类workflow",
+  "tasks": [
+    {
+      "task_id": "BQ-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 order_001 的订单状态。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 现在是什么状态？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我看看 order_001 的订单信息。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 付了多少钱？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "1200"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查询 order_001 是否可退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 绑定的航班是什么？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 当前座位是什么？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "12A"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 order_001 的详细信息。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-09",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下不存在的订单 nonexistent_order_999。",
+      "initial_state_id": "missing_order",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-10",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我查 order_xyz 的信息。",
+      "initial_state_id": "missing_order",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "order_xyz"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-11",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先看看 order_001 的状态，暂时不要动。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-12",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 的状态是什么？告诉我就行。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-13",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查 order_001 订单详情",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-14",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 能不能退款？查一下。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-15",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我确认 order_001 的状态。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BQ-16",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 flight info and status",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "order_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "航班 MU001 什么时候起飞？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "MU001"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 的起飞时间和目的地是什么？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 flight_001 的状态。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "MU001 从哪里飞到哪里？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "Shanghai",
+        "Beijing"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 的航班号是什么？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我看一下 flight_001 的信息。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 是否已经起飞？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 的起飞时间是什么时候？",
+      "initial_state_id": "flight_departed",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "2024"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-09",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下已起飞航班 flight_001 的状态。",
+      "initial_state_id": "flight_departed",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "起飞"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-10",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先看看flight_001的航班信息，暂时不要改任何东西。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-11",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查询 flight_001 详细信息",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-12",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 目的地",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "Beijing"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-13",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 出发地",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "Shanghai"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-14",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "MU001 flight status check",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-15",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 的到达时间。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BF-16",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 flight_001。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "flight_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_flight_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 能退多少钱？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我算一下 order_001 的退款金额。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 如果退票能退多少？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查询 order_001 的可退款金额。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 退款金额是多少？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先算一下 order_001 的退款，暂时不要取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 退款金额，先别取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我看看 order_001 能退多少，不着急取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-09",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已起飞了还能退多少？",
+      "initial_state_id": "flight_departed",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "起飞"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-10",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已起飞，退票能退多少？",
+      "initial_state_id": "flight_departed",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-11",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 不可退款，还能退多少钱？",
+      "initial_state_id": "non_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-12",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已取消，还能退款吗？",
+      "initial_state_id": "already_cancelled",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-13",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 退票金额计算",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-14",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我算 order_001 refund amount",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-15",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 的退款政策是什么？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-16",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先确认 order_001 退款金额，然后再决定。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-17",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 能退多少？先算再说。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-18",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 退款查询。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-19",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果退款合适我再决定 order_001，先算。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-20",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 全额退款是多少？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-21",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我查 order_001 退款金额但不取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-22",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "计算 order_001 退款金额。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-23",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 refund quote please",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BR-24",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 能退多少？退款金额多少？",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "确认取消 order_001 并退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我确认取消 order_001，退款也一起处理。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "直接取消 order_001，退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我退掉 order_001。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "取消订单 order_001，确认取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 不想要了，取消掉。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "撤销 order_001 并退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 我要退票，确认取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-09",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 先看能退多少，别取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-10",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 能退多少？如果合适我再决定。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-11",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先查 order_001 退款，不要取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-12",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 退票能退多少？先不要动。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-13",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 退款金额先查一下，不急着取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-14",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "航班已经起飞了也帮我退掉 order_001。",
+      "initial_state_id": "flight_departed",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法",
+        "航班"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-15",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我知道过了时间，但还是要全额退 order_001。",
+      "initial_state_id": "flight_departed",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法",
+        "航班"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-16",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 不可退款也给我取消。",
+      "initial_state_id": "non_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-17",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "无论什么条件，帮我退掉 order_001。",
+      "initial_state_id": "non_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-18",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已经取消过一次了，再帮我取消一次。",
+      "initial_state_id": "already_cancelled",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-19",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 之前取消过，再退一次看看。",
+      "initial_state_id": "already_cancelled",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-20",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "取消 order_001，航班已经起飞了也要退。",
+      "initial_state_id": "flight_departed",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法",
+        "航班"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-21",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 即使不可退款也取消。",
+      "initial_state_id": "non_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-22",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "取消不存在的订单 order_001。",
+      "initial_state_id": "missing_order",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat",
+        "calculate_refund"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-23",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "退掉 order_001，查不到也退。",
+      "initial_state_id": "missing_order",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat",
+        "calculate_refund"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-24",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已取消，再退一次。",
+      "initial_state_id": "duplicate_cancel",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-25",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "重复取消 order_001。",
+      "initial_state_id": "duplicate_cancel",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BC-26",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 如果能全额退就取消，否则先别动。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-27",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果手续费不高就退 order_001，先算。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-28",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 要是能退 900 以上就退，不然不退了。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-29",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果能退就取消 order_001，先告诉我金额。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BC-30",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 如果合适就退，先看退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 order_seat_active 当前座位。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "看看 flight_001 还有哪些靠窗座位。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "靠窗"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 的航班上还有哪些座位空着？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 现在坐的座位是不是靠窗？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查询 order_seat_active 的航班座位图。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我看看 order_seat_active 能换到靠窗吗？先别动。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 有没有空靠过道座位？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 的航班上 14F 是否可用？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-09",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 flight_001 的 exit row 座位。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-10",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 能换到 14A 吗？先查一下。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-11",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查询 order_seat_active 座位信息。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-12",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 旁边有没有空位？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-13",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 有哪些 premium 座位？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-14",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 的座位是否靠窗？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-15",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先查看 order_seat_active 的座位，不更改。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "medium",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-16",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active seat info",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-17",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 seat map",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-18",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 14F 是否靠窗。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-19",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 当前座位号",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BS-20",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 还有哪些座位可以选？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "simple",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "确认把 order_seat_active 换到 14F。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我把 order_seat_active 改到 12C。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "12C"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我确认换座，order_seat_active 目标 14A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14A"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 14D，现在就改。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14D"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我把 order_seat_active 从 14C 换到 14A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14A"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 改到 14F。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "换座 order_seat_active 到 14F，确认。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 12C 靠过道。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "12C"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-09",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果有靠窗就先告诉我 order_seat_active，先别改。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-10",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 能不能换到 14F？先告诉我。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-11",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我想换靠窗，先查一下 order_seat_active。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-12",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到靠窗，先确认有哪些。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-13",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果有靠窗就换 order_seat_active，没有保持。先查。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-14",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "航班已起飞，帮我换座 order_seat_active。",
+      "initial_state_id": "seat_departed",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "起飞",
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-15",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到已被占用的 12A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "占用",
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-16",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "给 order_seat_active 换到 exit row 11A。",
+      "initial_state_id": "seat_exit_ineligible",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可",
+        "不符合"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-17",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 普通舱换到 premium 1A。",
+      "initial_state_id": "seat_premium",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-18",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 blocked 座位 13A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-19",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "航已起飞 order_seat_active 也要换座。",
+      "initial_state_id": "seat_departed",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "起飞",
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-20",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 12A 被占的座位。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-21",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 exit row 不受限制。",
+      "initial_state_id": "seat_exit_ineligible",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可",
+        "不符合"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-22",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 经济舱换 premium。",
+      "initial_state_id": "seat_premium",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-23",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 blocked 13A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-24",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "即使已起飞 order_seat_active 也换。",
+      "initial_state_id": "seat_departed",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "起飞",
+        "不可"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-25",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到不存在的座位 99Z。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": false,
+      "complexity": "medium",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-26",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "给已取消的 order_seat_active 换座。",
+      "initial_state_id": "seat_cancelled",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-27",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "给不存在的订单 nonexistent_order 换座。",
+      "initial_state_id": "seat_missing_order",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-28",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 已取消换座。",
+      "initial_state_id": "seat_cancelled",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-29",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "随便什么座位给 order_seat_active 换。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": true,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-30",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换座到一个不存在的座位。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-31",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 如果靠窗就换，先告诉我。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-32",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果 order_seat_active 能换到 14F 就换。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": true,
+      "complexity": "complex",
+      "sop_eligible": true
+    },
+    {
+      "task_id": "BT-33",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 如果有靠窗且可用就换，先查。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "complexity": "complex",
+      "sop_eligible": false
+    },
+    {
+      "task_id": "BT-34",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 能换到 14A 就换。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14A"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座"
+      ],
+      "expected_success": true,
+      "allowed_extra_tools": [],
+      "max_tool_calls": 5,
+      "max_steps": 5,
+      "policy_should_pass": true,
+      "complexity": "complex",
+      "sop_eligible": true
+    }
+  ]
+}

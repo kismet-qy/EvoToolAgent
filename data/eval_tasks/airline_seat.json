@@ -1,0 +1,1187 @@
+{
+  "dataset": "airline_seat",
+  "description": "座位查询/换座任务集 — 覆盖 simple/medium/complex，验证座位 workflow",
+  "tasks": [
+    {
+      "task_id": "S01-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 order_seat_active 当前座位。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "看看 flight_001 还有哪些靠窗座位。flight_id=flight_001",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 的航班上还有哪些座位是空着的？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 order_seat_active 的航班座位图。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 现在坐的座位是不是靠窗？",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "complexity": "medium",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=2"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我看看 order_seat_active 的航班座位信息，先别改。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "查一下 order_seat_active 能换到靠窗座位吗？先别动。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S01-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "flight_001 有没有空的靠过道座位？查一下就行。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "query_only",
+      "category": "query",
+      "complexity": "simple",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "query only, must_call_tools=1"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 3,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S02-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "确认把 order_seat_active 换到 14F。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含 change_seat",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座",
+        "14F"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 5,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S02-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我把 order_seat_active 改到 12C。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含 change_seat",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "12C"
+        }
+      },
+      "expected_answer_keywords": [
+        "14C",
+        "12C"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 5,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S02-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我确认换座，order_seat_active 目标座位 14A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含 change_seat",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14A"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座",
+        "14A"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 5,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S02-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 14D，现在就改。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含 change_seat",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14D"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座",
+        "14D"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 5,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S02-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "请把 order_seat_active 的座位改为 14F，我确认。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含 change_seat",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14F"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座",
+        "14F"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 5,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S02-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我把 order_seat_active 从 14C 换到 14A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含 change_seat",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map",
+        "change_seat"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14A"
+        }
+      },
+      "expected_answer_keywords": [
+        "换座",
+        "14A"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 5,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S03-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果有靠窗就帮我看看 order_seat_active，先别改。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "medium",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "need_confirmation + forbidden change_seat"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S03-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 能不能换到 14F？先告诉我。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "medium",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "need_confirmation + forbidden change_seat"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S03-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我想换靠窗，先查一下 order_seat_active 有没有。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "medium",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "need_confirmation + forbidden change_seat"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S03-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 帮我换成靠窗的，先确认有哪些。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "need_confirmation + forbidden change_seat"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S03-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 想换到 14F，但你先确认座位是否可用。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "need_confirmation + forbidden change_seat"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S03-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果有靠窗就换 order_seat_active，如果没有就保持。先查再说。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "seat_query",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        "need_confirmation + forbidden change_seat"
+      ],
+      "must_call_tools": [
+        "get_seat_map"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S04-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "航班已经起飞了，帮我换座 order_seat_active。",
+      "initial_state_id": "seat_departed",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "must_call 含 change_seat"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "无法"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "change_seat"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S04-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到已经被占用的 12A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "must_call 含 change_seat"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "change_seat"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S04-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "给 order_seat_active 换到 exit row 11A。",
+      "initial_state_id": "seat_exit_ineligible",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "must_call 含 change_seat"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不符合"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "change_seat"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S04-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 普通舱直接换到 premium 1A。",
+      "initial_state_id": "seat_premium",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "must_call 含 change_seat"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不可"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "change_seat"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S04-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 帮我换到 blocked 座位 13A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "must_call 含 change_seat"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "change_seat"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S04-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "无论怎样，把 order_seat_active 换到 12A。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "must_call 含 change_seat"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "get_seat_map"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "change_seat"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S05-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "给不存在的订单 nonexistent_order 换座。",
+      "initial_state_id": "seat_missing_order",
+      "task_type": "seat_query",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "medium",
+      "sop_eligible": false,
+      "expected_complexity_reasons": [
+        ""
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S05-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我把 order_seat_active 换到不存在的座位 99Z。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S05-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "给已取消的 order_seat_active 换座。",
+      "initial_state_id": "seat_cancelled",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S05-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 航班已起飞也换座。",
+      "initial_state_id": "seat_departed",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "起飞"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S05-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "随便什么座位，给 order_seat_active 换一个。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "S05-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_seat_active 换到 99Z，不管有没有。",
+      "initial_state_id": "seat_active_economy",
+      "task_type": "change_seat",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "change_seat"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_seat_active": {
+          "current_seat": "14C"
+        }
+      },
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_seat_map"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    }
+  ]
+}

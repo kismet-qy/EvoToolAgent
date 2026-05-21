@@ -1,6 +1,6 @@
 """Agent 主循环 — 驱动 LLM 多轮工具调用直到给出最终回答。"""
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.llm import chat_completion_with_usage, LLMResponse
@@ -19,9 +19,24 @@ class AgentRunResult:
     total_llm_latency_ms: int = 0
     average_llm_latency_ms: float = 0.0
 
+    # V1.6-baseline: tool tracking
+    requested_tools: list[str] = field(default_factory=list)
 
-def build_system_prompt() -> str:
-    tool_list = "\n".join(f"- {name}: {desc}" for name, desc in TOOL_DESCRIPTIONS.items())
+    # V1.5 新增：SOP usage
+    sop_used: bool = False
+    sop_match_count: int = 0
+    sop_ids: list[str] = field(default_factory=list)
+    sop_scores: list[float] = field(default_factory=list)
+
+
+def build_system_prompt(allowed_tool_names: list[str] | None = None) -> str:
+    if allowed_tool_names is not None:
+        tool_list = "\n".join(
+            f"- {name}: {desc}" for name, desc in TOOL_DESCRIPTIONS.items()
+            if name in allowed_tool_names
+        )
+    else:
+        tool_list = "\n".join(f"- {name}: {desc}" for name, desc in TOOL_DESCRIPTIONS.items())
     return f"""你是一个航空公司客服助手。你可以使用以下工具来帮助用户：
 
 {tool_list}
@@ -53,8 +68,10 @@ def _accumulate_usage(result: AgentRunResult, llm_resp: LLMResponse):
         result.total_tokens = (result.total_tokens or 0) + llm_resp.total_tokens
 
 
-def _finalize_usage(result: AgentRunResult):
+def _finalize_usage(result: AgentRunResult, requested_tools: list[str] | None = None):
     """计算平均值。"""
+    if requested_tools is not None:
+        result.requested_tools = requested_tools
     if result.llm_call_count > 0:
         result.average_llm_latency_ms = result.total_llm_latency_ms / result.llm_call_count
 
@@ -86,13 +103,31 @@ async def run_agent_loop(
     temperature: float | None = None,
     top_p: float | None = None,
     max_tokens: int | None = None,
+    sop_context: str | None = None,
+    sop_match_count: int = 0,
+    sop_ids: list[str] | None = None,
+    sop_scores: list[float] | None = None,
+    allowed_tool_names: list[str] | None = None,
+    intent_level: str = "execute",
 ) -> AgentRunResult:
+    system_content = build_system_prompt(allowed_tool_names)
+    if sop_context:
+        system_content = system_content + "\n\n" + sop_context
+
     messages = [
-        {"role": "system", "content": build_system_prompt()},
+        {"role": "system", "content": system_content},
         {"role": "user", "content": f"当前用户 user_id 是 {user_id}。用户消息：{user_message}"},
     ]
 
-    result = AgentRunResult(final_answer="")
+    result = AgentRunResult(
+        final_answer="",
+        sop_used=sop_context is not None,
+        sop_match_count=sop_match_count,
+        sop_ids=sop_ids or [],
+        sop_scores=sop_scores or [],
+    )
+
+    requested_tools: list[str] = []
 
     await trace_manager.save_trace()
 
@@ -120,20 +155,21 @@ async def run_agent_loop(
             await trace_manager.add_step(error_message=error_msg)
             await trace_manager.fail(error_msg)
             result.final_answer = error_msg
-            _finalize_usage(result)
+            _finalize_usage(result, requested_tools)
             return result
 
         if parsed.get("type") == "final_answer":
             final_answer = parsed.get("final_answer", "")
             await trace_manager.finish(final_answer, "success")
             result.final_answer = final_answer
-            _finalize_usage(result)
+            _finalize_usage(result, requested_tools)
             return result
 
         elif parsed.get("type") == "tool_call":
             tool_name = parsed.get("tool_name", "")
             tool_args = parsed.get("tool_args", {})
-            exec_result = await execute_tool(db, tool_name, tool_args)
+            requested_tools.append(tool_name)
+            exec_result = await execute_tool(db, tool_name, tool_args, intent_level=intent_level)
 
             await trace_manager.add_step(
                 tool_name=tool_name,
@@ -155,5 +191,5 @@ async def run_agent_loop(
     error_msg = "助手未能完成您的请求（达到最大执行步数），请稍后重试。"
     await trace_manager.fail(error_msg)
     result.final_answer = error_msg
-    _finalize_usage(result)
+    _finalize_usage(result, requested_tools)
     return result

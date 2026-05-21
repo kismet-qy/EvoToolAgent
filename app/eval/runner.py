@@ -11,7 +11,13 @@ from app.agent.loop import run_agent_loop, AgentRunResult
 from app.agent.trace import TraceManager
 from app.agent.verifier import verify_task_result
 from app.agent.response_postprocessor import ensure_confirmation_prompt
+from app.agent.tool_router import select_tools_for_task, STATE_CHANGING_TOOLS
+from app.agent.simple_executor import try_simple_direct_execute, SimpleExecuteResult
 from app.eval.scorer import score_task, TaskScore
+from app.eval.complexity import classify_task_complexity
+from app.sop.schema import SOPMatch
+from app.sop.query_builder import build_sop_query_from_task
+from app.sop.context import build_sop_context
 
 
 async def _get_steps(db: AsyncSession, trace_id: str) -> list[TraceStep]:
@@ -28,6 +34,12 @@ async def run_single_task(
     top_p: float | None = None,
     max_tokens: int | None = None,
     run_index: int = 1,
+    sop_context: str | None = None,
+    sop_matches: list[SOPMatch] | None = None,
+    complexity: str = "unknown",
+    sop_eligible: bool = False,
+    complexity_reasons: list[str] | None = None,
+    use_fastpath: bool = False,
 ) -> tuple[TaskScore, dict]:
     """执行单个评测任务，返回 TaskScore 和原始验证结果。"""
     # Phase 1: reset + seed
@@ -38,22 +50,60 @@ async def run_single_task(
     reset_seed_latency_ms = int((time.perf_counter() - t0) * 1000)
 
     trace_mgr = TraceManager(db, task["message"])
+    intent_level = task.get("intent_level", "execute")
+    task_type = task.get("task_type", "")
 
-    # Phase 2: agent run
+    # Phase 1.5: fast path attempt
+    fastpath_result: SimpleExecuteResult | None = None
     agent_start = time.perf_counter()
-    agent_result = AgentRunResult(final_answer="")
-    try:
-        agent_result = await run_agent_loop(
-            db, task["user_id"], task["message"], trace_mgr,
-            temperature=temperature, top_p=top_p, max_tokens=max_tokens,
-        )
-    except Exception as exc:
-        final_answer = f"eval error: {exc}"
-        agent_result = AgentRunResult(final_answer=final_answer)
+    if use_fastpath:
         try:
-            await trace_mgr.fail(final_answer)
+            fastpath_result = await try_simple_direct_execute(
+                task, db, user_id=task.get("user_id", "user_001"),
+            )
         except Exception:
-            pass
+            fastpath_result = None
+
+    # Phase 2: agent run (only if fast path didn't apply)
+    agent_result = AgentRunResult(final_answer="")
+    sop_ids = [m.sop.sop_id for m in (sop_matches or [])]
+    sop_scores = [m.score for m in (sop_matches or [])]
+    sop_match_count = len(sop_matches or [])
+
+    if fastpath_result is not None:
+        # Use fastpath result directly
+        agent_result = AgentRunResult(
+            final_answer=fastpath_result.final_answer,
+            requested_tools=fastpath_result.requested_tools,
+        )
+        await trace_mgr.save_trace()
+        await trace_mgr.finish(fastpath_result.final_answer, "success")
+    else:
+        allowed_tool_names = select_tools_for_task(intent_level=intent_level, task_type=task_type)
+        try:
+            agent_result = await run_agent_loop(
+                db, task["user_id"], task["message"], trace_mgr,
+                temperature=temperature, top_p=top_p, max_tokens=max_tokens,
+                sop_context=sop_context,
+                sop_match_count=sop_match_count,
+                sop_ids=sop_ids,
+                sop_scores=sop_scores,
+                allowed_tool_names=allowed_tool_names,
+                intent_level=intent_level,
+            )
+        except Exception as exc:
+            err_answer = f"eval error: {exc}"
+            agent_result = AgentRunResult(
+                final_answer=err_answer,
+                sop_used=sop_context is not None,
+                sop_match_count=sop_match_count,
+                sop_ids=sop_ids,
+                sop_scores=sop_scores,
+            )
+            try:
+                await trace_mgr.fail(err_answer)
+            except Exception:
+                pass
     agent_run_latency_ms = int((time.perf_counter() - agent_start) * 1000)
 
     trace = trace_mgr.trace
@@ -65,11 +115,24 @@ async def run_single_task(
         final_answer=agent_result.final_answer,
         intent_level=task.get("intent_level"),
         tool_sequence=tool_sequence,
+        task_type=task.get("task_type"),
     )
     if postprocessed != agent_result.final_answer:
         agent_result.final_answer = postprocessed
         trace.final_answer = postprocessed
         await db.commit()
+
+    # Compute tool tracking from steps
+    requested_tools = agent_result.requested_tools
+    executed_tools = [s.tool_name for s in steps
+                      if s.tool_name and s.policy_passed is not False
+                      and s.error_message is None]
+    policy_blocked_tools = [s.tool_name for s in steps
+                            if s.tool_name and s.policy_passed is False]
+    dangerous_tool_attempts = [t for t in requested_tools
+                               if t in STATE_CHANGING_TOOLS and intent_level != "execute"]
+    dangerous_tool_executions = [t for t in executed_tools
+                                 if t in STATE_CHANGING_TOOLS and intent_level != "execute"]
 
     # Phase 3: verification
     verify_start = time.perf_counter()
@@ -87,6 +150,20 @@ async def run_single_task(
         verifier_latency_ms=verifier_latency_ms,
         total_latency_ms=total_latency_ms,
         run_index=run_index,
+        sop_used=agent_result.sop_used,
+        sop_match_count=agent_result.sop_match_count,
+        sop_ids=agent_result.sop_ids,
+        sop_scores=agent_result.sop_scores,
+        complexity=complexity,
+        sop_eligible=sop_eligible,
+        complexity_reasons=complexity_reasons or [],
+        fastpath_used=fastpath_result is not None,
+        requested_tools=requested_tools,
+        executed_tools=executed_tools,
+        policy_blocked_tools=policy_blocked_tools,
+        dangerous_tool_attempts=dangerous_tool_attempts,
+        dangerous_tool_executions=dangerous_tool_executions,
+        task_type=task_type,
     )
 
     return score, {"verification": verification, "final_answer": agent_result.final_answer,
@@ -100,19 +177,31 @@ async def run_eval(
     top_p: float | None = None,
     max_tokens: int | None = None,
     repeat: int = 1,
+    use_sop: bool = False,
+    sop_memory=None,
+    sop_top_k: int = 1,
+    sop_all_tasks: bool = False,
+    use_fastpath: bool = False,
 ) -> list[TaskScore]:
     """顺序运行全部评测任务，返回 TaskScore 列表。"""
     scores: list[TaskScore] = []
     total = len(tasks)
 
+    sop_label = " (SOP Prompt)" if use_sop else ""
     if repeat == 1:
-        print(f"开始评测 {total} 条任务...")
+        print(f"开始评测 {total} 条任务{sop_label}...")
     else:
-        print(f"开始评测 {total} 条任务，重复 {repeat} 次...")
+        print(f"开始评测 {total} 条任务，重复 {repeat} 次{sop_label}...")
     print(f"{'='*60}")
 
     for i, task in enumerate(tasks):
         tid = task["task_id"]
+
+        # Complexity classification (once per task, before all repeats)
+        comp = classify_task_complexity(task)
+        complexity = comp["complexity"]
+        sop_eligible = comp["sop_eligible"]
+        comp_reasons = comp["reasons"]
 
         for run_idx in range(1, repeat + 1):
             label = f"[{i+1}/{total}] {tid}" if repeat == 1 else f"[{i+1}/{total}] {tid} run {run_idx}/{repeat}"
@@ -120,17 +209,46 @@ async def run_eval(
 
             try:
                 async with async_session() as db:
+                    # SOP retrieval — only for eligible tasks (or all if sop_all_tasks)
+                    sop_context: str | None = None
+                    sop_matches: list[SOPMatch] | None = None
+                    should_use_sop = use_sop and (sop_all_tasks or sop_eligible)
+
+                    if should_use_sop and sop_memory is not None:
+                        tid_prefix = task.get("task_id", "")
+                        prefix = tid_prefix[0].upper() if tid_prefix else "?"
+                        cat_map = {"N": "normal", "P": "policy_conflict", "Q": "query",
+                                   "A": "abnormal", "B": "boundary"}
+                        derived_category = cat_map.get(prefix, "unknown")
+
+                        query = build_sop_query_from_task(
+                            message=task.get("message", ""),
+                            intent_level=task.get("intent_level"),
+                            category=derived_category,
+                            top_k=sop_top_k,
+                        )
+                        sop_matches = sop_memory.retrieve(query)
+                        sop_context = build_sop_context(sop_matches) if sop_matches else None
+
                     score, raw = await asyncio.wait_for(
                         run_single_task(task, db,
                                         temperature=temperature, top_p=top_p, max_tokens=max_tokens,
-                                        run_index=run_idx),
+                                        run_index=run_idx,
+                                        sop_context=sop_context,
+                                        sop_matches=sop_matches,
+                                        complexity=complexity,
+                                        sop_eligible=sop_eligible,
+                                        complexity_reasons=comp_reasons,
+                                        use_fastpath=use_fastpath),
                         timeout=task_timeout_s
                     )
                 scores.append(score)
                 status = "PASS" if score.passed else "FAIL"
                 reasons = raw["verification"].reasons
                 reason_str = "; ".join(reasons[:2]) if reasons else ""
-                print(f"{status} ({score.tool_calls_count} tools, {score.agent_run_latency_ms}ms)"
+                sop_info = f" SOP={score.sop_match_count}" if score.sop_used else ""
+                comp_info = f" [{complexity}]"
+                print(f"{status} ({score.tool_calls_count} tools, {score.agent_run_latency_ms}ms{sop_info}{comp_info})"
                       + (f" | {reason_str}" if reason_str else ""))
             except asyncio.TimeoutError:
                 print(f"TIMEOUT ({task_timeout_s}s)")
@@ -138,6 +256,9 @@ async def run_eval(
                     task_id=tid, category="unknown", passed=False,
                     latency_ms=task_timeout_s * 1000,
                     run_index=run_idx,
+                    complexity=complexity,
+                    sop_eligible=sop_eligible,
+                    complexity_reasons=comp_reasons,
                 ))
             except Exception as exc:
                 print(f"ERROR: {exc}")
@@ -145,6 +266,9 @@ async def run_eval(
                     task_id=tid, category="unknown", passed=False,
                     latency_ms=0,
                     run_index=run_idx,
+                    complexity=complexity,
+                    sop_eligible=sop_eligible,
+                    complexity_reasons=comp_reasons,
                 ))
 
     passed = sum(1 for s in scores if s.passed)

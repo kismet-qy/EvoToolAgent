@@ -21,6 +21,45 @@ class User(Base):
     email = Column(String, nullable=False)
 
 
+class Passenger(Base):
+    __tablename__ = "passengers"
+    id = Column(String, primary_key=True, default=gen_id)
+    name = Column(String, nullable=False)
+    age = Column(Integer, nullable=False, default=30)
+    is_exit_row_eligible = Column(Boolean, nullable=False, default=True)
+
+
+class Aircraft(Base):
+    __tablename__ = "aircraft"
+    id = Column(String, primary_key=True, default=gen_id)
+    model = Column(String, nullable=False)
+    seat_layout = Column(String, nullable=False, default="")
+
+
+class Seat(Base):
+    __tablename__ = "seats"
+    id = Column(String, primary_key=True, default=gen_id)
+    aircraft_id = Column(String, ForeignKey("aircraft.id"), nullable=False)
+    seat_no = Column(String, nullable=False)
+    cabin_class = Column(String, nullable=False, default="economy")
+    is_window = Column(Boolean, nullable=False, default=False)
+    is_aisle = Column(Boolean, nullable=False, default=False)
+    is_exit_row = Column(Boolean, nullable=False, default=False)
+    is_premium = Column(Boolean, nullable=False, default=False)
+    is_blocked = Column(Boolean, nullable=False, default=False)
+    aircraft = relationship("Aircraft")
+
+
+class FlightSeat(Base):
+    __tablename__ = "flight_seats"
+    id = Column(String, primary_key=True, default=gen_id)
+    flight_id = Column(String, ForeignKey("flights.id"), nullable=False)
+    seat_no = Column(String, nullable=False)
+    status = Column(String, nullable=False, default="available")
+    occupied_by_order_id = Column(String, nullable=True)
+    flight = relationship("Flight")
+
+
 class Flight(Base):
     __tablename__ = "flights"
     id = Column(String, primary_key=True, default=gen_id)
@@ -29,6 +68,8 @@ class Flight(Base):
     destination = Column(String, nullable=False)
     departure_time = Column(DateTime, nullable=False)
     status = Column(String, nullable=False, default="scheduled")
+    aircraft_id = Column(String, ForeignKey("aircraft.id"), nullable=True)
+    aircraft = relationship("Aircraft")
 
 
 class Order(Base):
@@ -36,11 +77,15 @@ class Order(Base):
     id = Column(String, primary_key=True, default=gen_id)
     user_id = Column(String, ForeignKey("users.id"), nullable=False)
     flight_id = Column(String, ForeignKey("flights.id"), nullable=False)
+    passenger_id = Column(String, ForeignKey("passengers.id"), nullable=True)
     status = Column(String, nullable=False, default="active")
     paid_amount = Column(Float, nullable=False)
     refundable = Column(Boolean, nullable=False, default=True)
+    current_seat = Column(String, nullable=True)
+    cabin_class = Column(String, nullable=False, default="economy")
     user = relationship("User")
     flight = relationship("Flight")
+    passenger = relationship("Passenger")
 
 
 class Refund(Base):

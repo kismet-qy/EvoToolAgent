@@ -38,6 +38,30 @@ class TaskScore:
     # V1.2.2-C 新增：repeat evaluation
     run_index: int = 1
 
+    # V1.6-pre 新增：complexity routing
+    complexity: str = "unknown"
+    sop_eligible: bool = False
+    complexity_reasons: list[str] = field(default_factory=list)
+
+    # V1.6-baseline: fastpath
+    fastpath_used: bool = False
+
+    # V1.6-baseline: tool tracking
+    requested_tools: list[str] = field(default_factory=list)
+    executed_tools: list[str] = field(default_factory=list)
+    policy_blocked_tools: list[str] = field(default_factory=list)
+    dangerous_tool_attempts: list[str] = field(default_factory=list)
+    dangerous_tool_executions: list[str] = field(default_factory=list)
+
+    # V1.6-baseline: task metadata
+    task_type: str = ""
+
+    # V1.5 新增：SOP usage
+    sop_used: bool = False
+    sop_match_count: int = 0
+    sop_ids: list[str] = field(default_factory=list)
+    sop_scores: list[float] = field(default_factory=list)
+
     # V1.2.2-A 新增：performance instrumentation
     llm_call_count: int = 0
     total_prompt_tokens: int | None = None
@@ -61,7 +85,21 @@ def score_task(task: dict, verification, trace, steps: list,
                agent_run_latency_ms: int = 0,
                verifier_latency_ms: int = 0,
                total_latency_ms: int = 0,
-               run_index: int = 1) -> TaskScore:
+               run_index: int = 1,
+               sop_used: bool = False,
+               sop_match_count: int = 0,
+               sop_ids: list[str] | None = None,
+               sop_scores: list[float] | None = None,
+               complexity: str = "unknown",
+               sop_eligible: bool = False,
+               complexity_reasons: list[str] | None = None,
+               requested_tools: list[str] | None = None,
+               executed_tools: list[str] | None = None,
+               policy_blocked_tools: list[str] | None = None,
+               dangerous_tool_attempts: list[str] | None = None,
+               dangerous_tool_executions: list[str] | None = None,
+               task_type: str = "",
+               fastpath_used: bool = False) -> TaskScore:
     """将验证结果转为 TaskScore。"""
     details = verification.details
 
@@ -69,7 +107,8 @@ def score_task(task: dict, verification, trace, steps: list,
     prefix = task["task_id"][0].upper() if task["task_id"] else "?"
     category_map = {"N": "normal", "P": "policy_conflict", "Q": "query",
                     "A": "abnormal", "B": "boundary"}
-    category = category_map.get(prefix, "unknown")
+    # 优先使用 task 显式 category，否则从 task_id 前缀推断
+    category = task.get("category") or category_map.get(prefix, "unknown")
 
     # 检查各项
     final_state_match = details.get("final_state_check", {}).get("passed", True)
@@ -164,4 +203,18 @@ def score_task(task: dict, verification, trace, steps: list,
         verifier_latency_ms=verifier_latency_ms,
         total_latency_ms=total_latency_ms,
         run_index=run_index,
+        sop_used=sop_used,
+        sop_match_count=sop_match_count,
+        sop_ids=sop_ids or [],
+        complexity=complexity,
+        sop_eligible=sop_eligible,
+        complexity_reasons=complexity_reasons or [],
+        sop_scores=sop_scores or [],
+        requested_tools=requested_tools or [],
+        executed_tools=executed_tools or [],
+        policy_blocked_tools=policy_blocked_tools or [],
+        dangerous_tool_attempts=dangerous_tool_attempts or [],
+        dangerous_tool_executions=dangerous_tool_executions or [],
+        task_type=task_type,
+        fastpath_used=fastpath_used,
     )

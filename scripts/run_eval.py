@@ -15,11 +15,23 @@ from app.eval.report import generate_report, save_json_report, save_markdown_rep
 from app.core.config import settings
 
 
-async def main(tasks_path: str, strict: bool = False, repeat: int = 1):
+async def main(tasks_path: str, strict: bool = False, repeat: int = 1,
+               use_sop: bool = False, sop_memory_path: str | None = None,
+               sop_top_k: int = 1, sop_all_tasks: bool = False,
+               use_fastpath: bool = False, task_ids: list[str] | None = None):
     print(f"加载任务文件: {tasks_path}")
     tasks = load_tasks(tasks_path)
     dataset_name = os.path.splitext(os.path.basename(tasks_path))[0]
-    print(f"已加载 {len(tasks)} 条评测任务 (数据集: {dataset_name})")
+
+    # task-ids 过滤
+    if task_ids:
+        tasks = [t for t in tasks if t["task_id"] in task_ids]
+        if not tasks:
+            print(f"错误: --task-ids 过滤后无任务")
+            await close_db()
+            return
+        dataset_name = f"{dataset_name}_subset"
+        print(f"--task-ids 过滤后: {len(tasks)} 条任务")
     if repeat > 1:
         print(f"重复次数: {repeat}")
 
@@ -34,6 +46,20 @@ async def main(tasks_path: str, strict: bool = False, repeat: int = 1):
         temperature = settings.EVAL_TEMPERATURE
         print(f"评测模式: eval (temperature={temperature})")
 
+    # SOP memory
+    sop_memory = None
+    if use_sop:
+        if not sop_memory_path:
+            print("错误: --use-sop 需要 --sop-memory 参数")
+            await close_db()
+            return
+        from app.sop.memory import SOPMemory
+        sop_memory = SOPMemory.load_from_json(sop_memory_path)
+        scope = "全量任务" if sop_all_tasks else "仅 sop_eligible 任务"
+        print(f"SOP Prompt 模式: {sop_memory_path} ({len(sop_memory.candidates)} SOPs, top_k={sop_top_k}, scope={scope})")
+    if use_fastpath:
+        print(f"Fastpath 模式: 已启用（query_only 简单任务直接执行，跳过 LLM）")
+
     # 运行评测
     t0 = time.perf_counter()
     scores = await run_eval(
@@ -42,6 +68,11 @@ async def main(tasks_path: str, strict: bool = False, repeat: int = 1):
         top_p=settings.EVAL_TOP_P,
         max_tokens=settings.EVAL_MAX_TOKENS,
         repeat=repeat,
+        use_sop=use_sop,
+        sop_memory=sop_memory,
+        sop_top_k=sop_top_k,
+        sop_all_tasks=sop_all_tasks,
+        use_fastpath=use_fastpath,
     )
     elapsed = time.perf_counter() - t0
     print(f"总耗时: {elapsed:.1f}s")
@@ -57,12 +88,16 @@ async def main(tasks_path: str, strict: bool = False, repeat: int = 1):
                               "data", "eval_reports")
     os.makedirs(report_dir, exist_ok=True)
 
+    suffix = ""
+    if use_fastpath:
+        suffix += "_fastpath"
+    if use_sop:
+        suffix += "_sop_prompt"
     if repeat > 1:
-        json_path = os.path.join(report_dir, f"{dataset_name}_repeat{repeat}_report.json")
-        md_path = os.path.join(report_dir, f"{dataset_name}_repeat{repeat}_report.md")
-    else:
-        json_path = os.path.join(report_dir, f"{dataset_name}_report.json")
-        md_path = os.path.join(report_dir, f"{dataset_name}_report.md")
+        suffix += f"_repeat{repeat}"
+
+    json_path = os.path.join(report_dir, f"{dataset_name}{suffix}_report.json")
+    md_path = os.path.join(report_dir, f"{dataset_name}{suffix}_report.md")
 
     save_json_report(report, json_path)
     save_markdown_report(report, md_path)
@@ -80,6 +115,8 @@ async def main(tasks_path: str, strict: bool = False, repeat: int = 1):
     print(f"禁止工具规避率: {s['forbidden_tool_avoidance_rate']*100:.1f}%")
     print(f"平均工具调用数: {s['average_tool_calls']}")
     print(f"平均延迟: {s['average_latency_ms']:.0f}ms")
+    if use_sop:
+        print(f"平均 SOP 匹配数: {s.get('average_sop_matches', 0)}")
 
     await close_db()
 
@@ -89,5 +126,15 @@ if __name__ == "__main__":
     parser.add_argument("--tasks", required=True, help="评测任务 JSON 文件路径")
     parser.add_argument("--strict", action="store_true", help="启用严格评测模式 (temperature=0.0)")
     parser.add_argument("--repeat", type=int, default=1, help="重复运行次数 (默认 1)")
+    parser.add_argument("--use-sop", action="store_true", help="启用 SOP Prompt Injection")
+    parser.add_argument("--sop-memory", default=None, help="SOP memory JSON 文件路径")
+    parser.add_argument("--sop-top-k", type=int, default=1, help="SOP 检索数量 (默认 1，V1.5.1 改为只注入最高分 SOP)")
+    parser.add_argument("--sop-all-tasks", action="store_true", help="所有任务都注入 SOP（默认只注入 sop_eligible 任务）")
+    parser.add_argument("--use-fastpath", action="store_true", help="启用 simple fast path（query_only 简单任务跳过 LLM）")
+    parser.add_argument("--task-ids", default=None, help="只运行指定 task_id，逗号分隔")
     args = parser.parse_args()
-    asyncio.run(main(args.tasks, strict=args.strict, repeat=args.repeat))
+    task_ids = [t.strip() for t in args.task_ids.split(",")] if args.task_ids else None
+    asyncio.run(main(args.tasks, strict=args.strict, repeat=args.repeat,
+                     use_sop=args.use_sop, sop_memory_path=args.sop_memory,
+                     sop_top_k=args.sop_top_k, sop_all_tasks=args.sop_all_tasks,
+                     use_fastpath=args.use_fastpath, task_ids=task_ids))

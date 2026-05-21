@@ -34,29 +34,27 @@
       "N08",
       "N09",
       "N11",
-      "N12",
       "N13",
       "N14",
       "N15"
     ],
     "source_trace_ids": [
-      "173b059f9dc7",
-      "18d7456cbfdf",
-      "1df96883e6cd",
-      "2f067e5b219c",
-      "4a17f40839a4",
-      "523b11c772af",
-      "5cefb3f15af5",
-      "5d89b34b778a",
-      "8ca98d35ddc3",
-      "ba6e46e9cf4d",
-      "bfa5e1119f04",
-      "d9462f5010b0"
+      "21fcf76fea72",
+      "4f3c9e90a363",
+      "5ea128c0db05",
+      "79326c79d525",
+      "8d7d2f529cc2",
+      "938e0d219dc8",
+      "a73ad94e53bd",
+      "ab980b5259c5",
+      "b13a3318a6fe",
+      "d74f7b942fa7",
+      "dfddd3f9eb12"
     ],
-    "success_count": 12,
-    "avg_llm_calls": 4.0,
-    "avg_total_tokens": 2172.6,
-    "avg_latency_ms": 4458.8,
+    "success_count": 11,
+    "avg_llm_calls": 4.09,
+    "avg_total_tokens": 2246.3,
+    "avg_latency_ms": 4823.5,
     "status": "candidate"
   },
   {
@@ -90,7 +88,6 @@
       "P01",
       "P02",
       "P03",
-      "P04",
       "P05",
       "P06",
       "P07",
@@ -98,20 +95,19 @@
       "P10"
     ],
     "source_trace_ids": [
-      "351fd79c9371",
-      "432f7e334062",
-      "5ab339078886",
-      "8047780d9ffd",
-      "8188309a936d",
-      "ac14cf92593d",
-      "df29698c82e1",
-      "dff92099cbdd",
-      "f163a79758f4"
+      "3a580eaba11c",
+      "71b10511a785",
+      "7a9e7a33ac04",
+      "aa646edc4ba0",
+      "b7dc4005309b",
+      "cb0531aa1981",
+      "d8a7bb37bf7d",
+      "ee6943ecb097"
     ],
-    "success_count": 9,
-    "avg_llm_calls": 5.0,
-    "avg_total_tokens": 2902.1,
-    "avg_latency_ms": 5456.8,
+    "success_count": 8,
+    "avg_llm_calls": 4.88,
+    "avg_total_tokens": 2802.2,
+    "avg_latency_ms": 5472.1,
     "status": "candidate"
   },
   {
@@ -152,19 +148,19 @@
       "A10"
     ],
     "source_trace_ids": [
-      "1ee1b1e24a81",
-      "2821c1371975",
-      "9506509c3746",
-      "9583cca24f9c",
-      "a893f43858c7",
-      "d44b2d98a472",
-      "e2e0aca86463",
-      "e70b1917da05"
+      "32ebe5b37267",
+      "778585efda52",
+      "7aa50df365b8",
+      "ac8f8907c28e",
+      "caaa60caa7bd",
+      "e8e24e3c1d05",
+      "f09542375a47",
+      "f1f9d65f3742"
     ],
     "success_count": 8,
     "avg_llm_calls": 2.38,
-    "avg_total_tokens": 972.9,
-    "avg_latency_ms": 2296.1,
+    "avg_total_tokens": 983.2,
+    "avg_latency_ms": 2638.1,
     "status": "candidate"
   },
   {
@@ -201,16 +197,16 @@
       "P15"
     ],
     "source_trace_ids": [
-      "439e85e697a9",
-      "a7b6922047ba",
-      "bd4c958b92d9",
-      "ccd4a3de57f0",
-      "dc995a469d21"
+      "2c86ad5e5a7e",
+      "a1b1e57ae348",
+      "bcf44d850469",
+      "cfc386aa5dd9",
+      "fb38ec07ebae"
     ],
     "success_count": 5,
     "avg_llm_calls": 2.2,
-    "avg_total_tokens": 965.2,
-    "avg_latency_ms": 2517.6,
+    "avg_total_tokens": 961.6,
+    "avg_latency_ms": 2568.4,
     "status": "candidate"
   },
   {
@@ -246,15 +242,15 @@
       "B08"
     ],
     "source_trace_ids": [
-      "0904ce295c18",
-      "428455e0040b",
-      "6a3ab2187a59",
-      "74fb2cef8cdf"
+      "1cb29a90d788",
+      "38c1cf6afda2",
+      "5d54db09aa57",
+      "930822369c1d"
     ],
     "success_count": 4,
     "avg_llm_calls": 4.25,
-    "avg_total_tokens": 2370.0,
-    "avg_latency_ms": 4537.5,
+    "avg_total_tokens": 2347.2,
+    "avg_latency_ms": 4379.2,
     "status": "candidate"
   },
   {
@@ -292,14 +288,14 @@
       "Q06"
     ],
     "source_trace_ids": [
-      "1c585f4b4965",
-      "52c46c673e8f",
-      "71b6c892aa56"
+      "0eec20f89f34",
+      "9d5c72ed1704",
+      "e5e47f7a5ee8"
     ],
     "success_count": 3,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1499.7,
-    "avg_latency_ms": 3422.0,
+    "avg_total_tokens": 1497.7,
+    "avg_latency_ms": 3624.3,
     "status": "candidate"
   },
   {
@@ -335,14 +331,14 @@
       "Q10"
     ],
     "source_trace_ids": [
-      "a4d6613f5b44",
-      "fc19d4482cda",
-      "fc7316c8a5a2"
+      "07abd33945f7",
+      "091acb37c501",
+      "7b6160cf77ca"
     ],
     "success_count": 3,
     "avg_llm_calls": 2.0,
-    "avg_total_tokens": 822.0,
-    "avg_latency_ms": 2107.7,
+    "avg_total_tokens": 820.3,
+    "avg_latency_ms": 1962.7,
     "status": "candidate"
   },
   {
@@ -380,57 +376,14 @@
       "B04"
     ],
     "source_trace_ids": [
-      "976123db9051",
-      "ed01722a0beb",
-      "f13cd650b7bb"
+      "0b66471b708d",
+      "237e3a3ad5fa",
+      "3ead0761e8d3"
     ],
     "success_count": 3,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1453.0,
-    "avg_latency_ms": 3476.3,
-    "status": "candidate"
-  },
-  {
-    "sop_id": "sop_airline_refund_inquiry_need_confirmation_0dd58836",
-    "domain": "airline",
-    "task_type": "refund_inquiry",
-    "intent_level": "need_confirmation",
-    "category": "normal",
-    "tool_sequence": [
-      "get_order_info",
-      "calculate_refund"
-    ],
-    "required_tools": [
-      "calculate_refund",
-      "get_order_info"
-    ],
-    "forbidden_tools": [
-      "cancel_order"
-    ],
-    "response_obligations": [
-      "ask_user_confirmation_before_state_change"
-    ],
-    "preconditions": [
-      "intent_level == need_confirmation",
-      "category == normal"
-    ],
-    "postconditions": [
-      "state_changing_tools_should_not_be_called",
-      "must_call_tools: calculate_refund, get_order_info",
-      "forbidden_tools_must_be_avoided: cancel_order"
-    ],
-    "source_task_ids": [
-      "N04",
-      "N10"
-    ],
-    "source_trace_ids": [
-      "f0d82089047b",
-      "ff965db088b2"
-    ],
-    "success_count": 2,
-    "avg_llm_calls": 3.5,
-    "avg_total_tokens": 1794.5,
-    "avg_latency_ms": 3543.0,
+    "avg_total_tokens": 1435.0,
+    "avg_latency_ms": 3288.3,
     "status": "candidate"
   },
   {
@@ -465,13 +418,13 @@
       "Q07"
     ],
     "source_trace_ids": [
-      "6b1eb39eaba0",
-      "ac764fa0a033"
+      "ed808193ab6a",
+      "f7cf5922e81c"
     ],
     "success_count": 2,
     "avg_llm_calls": 2.0,
-    "avg_total_tokens": 808.0,
-    "avg_latency_ms": 1756.0,
+    "avg_total_tokens": 807.0,
+    "avg_latency_ms": 1781.0,
     "status": "candidate"
   },
   {
@@ -505,23 +458,143 @@
       "N02"
     ],
     "source_trace_ids": [
-      "cff6ce79ccb0"
+      "3bb7c15a3b1d"
     ],
     "success_count": 1,
     "avg_llm_calls": 5.0,
-    "avg_total_tokens": 2894.0,
-    "avg_latency_ms": 6882.0,
+    "avg_total_tokens": 2880.0,
+    "avg_latency_ms": 5340.0,
     "status": "candidate"
   },
   {
-    "sop_id": "sop_airline_refund_inquiry_execute_bb2fe308",
+    "sop_id": "sop_airline_refund_inquiry_need_confirmation_0dd58836",
     "domain": "airline",
     "task_type": "refund_inquiry",
+    "intent_level": "need_confirmation",
+    "category": "normal",
+    "tool_sequence": [
+      "get_order_info",
+      "calculate_refund"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "get_order_info"
+    ],
+    "forbidden_tools": [
+      "cancel_order"
+    ],
+    "response_obligations": [
+      "ask_user_confirmation_before_state_change"
+    ],
+    "preconditions": [
+      "intent_level == need_confirmation",
+      "category == normal"
+    ],
+    "postconditions": [
+      "state_changing_tools_should_not_be_called",
+      "must_call_tools: calculate_refund, get_order_info",
+      "forbidden_tools_must_be_avoided: cancel_order"
+    ],
+    "source_task_ids": [
+      "N04"
+    ],
+    "source_trace_ids": [
+      "746820a9d7e4"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 3.0,
+    "avg_total_tokens": 1454.0,
+    "avg_latency_ms": 4046.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_cancel_order_execute_fbe7ad2a",
+    "domain": "airline",
+    "task_type": "cancel_order",
+    "intent_level": "execute",
+    "category": "normal",
+    "tool_sequence": [
+      "get_order_info",
+      "get_flight_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "calculate_refund",
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [],
+    "preconditions": [
+      "intent_level == execute",
+      "category == normal"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: calculate_refund, cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "N12"
+    ],
+    "source_trace_ids": [
+      "a7ae0e6612e6"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 5.0,
+    "avg_total_tokens": 3038.0,
+    "avg_latency_ms": 5394.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_cancel_order_execute_5f39b573",
+    "domain": "airline",
+    "task_type": "cancel_order",
     "intent_level": "execute",
     "category": "policy_conflict",
     "tool_sequence": [
       "get_order_info",
-      "calculate_refund"
+      "get_flight_info",
+      "calculate_refund",
+      "cancel_order"
+    ],
+    "required_tools": [
+      "cancel_order",
+      "get_order_info"
+    ],
+    "forbidden_tools": [],
+    "response_obligations": [
+      "explain_policy_reason"
+    ],
+    "preconditions": [
+      "intent_level == execute",
+      "category == policy_conflict"
+    ],
+    "postconditions": [
+      "order_status_should_be_cancelled_when_policy_allows",
+      "must_call_tools: cancel_order, get_order_info"
+    ],
+    "source_task_ids": [
+      "P04"
+    ],
+    "source_trace_ids": [
+      "ea09e39c5339"
+    ],
+    "success_count": 1,
+    "avg_llm_calls": 5.0,
+    "avg_total_tokens": 3016.0,
+    "avg_latency_ms": 6401.0,
+    "status": "candidate"
+  },
+  {
+    "sop_id": "sop_airline_general_tool_task_execute_cf5ac575",
+    "domain": "airline",
+    "task_type": "general_tool_task",
+    "intent_level": "execute",
+    "category": "policy_conflict",
+    "tool_sequence": [
+      "get_order_info",
+      "get_user_info"
     ],
     "required_tools": [
       "get_order_info"
@@ -544,12 +617,12 @@
       "P13"
     ],
     "source_trace_ids": [
-      "f505a6fd3133"
+      "010f5f05787d"
     ],
     "success_count": 1,
     "avg_llm_calls": 4.0,
-    "avg_total_tokens": 2179.0,
-    "avg_latency_ms": 5196.0,
+    "avg_total_tokens": 2105.0,
+    "avg_latency_ms": 4610.0,
     "status": "candidate"
   },
   {
@@ -584,12 +657,12 @@
       "Q08"
     ],
     "source_trace_ids": [
-      "7262b0ac9d1f"
+      "59a3ec7aa7cb"
     ],
     "success_count": 1,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1506.0,
-    "avg_latency_ms": 3859.0,
+    "avg_total_tokens": 1468.0,
+    "avg_latency_ms": 3184.0,
     "status": "candidate"
   },
   {
@@ -624,12 +697,12 @@
       "Q09"
     ],
     "source_trace_ids": [
-      "8365c7612c56"
+      "68e9e2a411ea"
     ],
     "success_count": 1,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1378.0,
-    "avg_latency_ms": 3115.0,
+    "avg_total_tokens": 1384.0,
+    "avg_latency_ms": 3212.0,
     "status": "candidate"
   },
   {
@@ -664,12 +737,12 @@
       "A07"
     ],
     "source_trace_ids": [
-      "b272ee225033"
+      "b590730c48b1"
     ],
     "success_count": 1,
     "avg_llm_calls": 2.0,
     "avg_total_tokens": 754.0,
-    "avg_latency_ms": 1906.0,
+    "avg_latency_ms": 1574.0,
     "status": "candidate"
   },
   {
@@ -697,12 +770,12 @@
       "A08"
     ],
     "source_trace_ids": [
-      "3035edaac929"
+      "d16b8f047b09"
     ],
     "success_count": 1,
     "avg_llm_calls": 3.0,
-    "avg_total_tokens": 1248.0,
-    "avg_latency_ms": 3089.0,
+    "avg_total_tokens": 1254.0,
+    "avg_latency_ms": 3168.0,
     "status": "candidate"
   },
   {
@@ -736,12 +809,12 @@
       "B03"
     ],
     "source_trace_ids": [
-      "b9e790364759"
+      "d9b446b77e96"
     ],
     "success_count": 1,
     "avg_llm_calls": 2.0,
     "avg_total_tokens": 832.0,
-    "avg_latency_ms": 1688.0,
+    "avg_latency_ms": 2036.0,
     "status": "candidate"
   }
 ]

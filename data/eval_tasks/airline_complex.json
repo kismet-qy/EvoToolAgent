@@ -1,0 +1,1247 @@
+{
+  "dataset": "airline_complex",
+  "description": "复杂航空退票/退款任务集 — 用于 SOP 实验验证，覆盖多步骤、状态修改、policy_conflict、abnormal、conditional",
+  "tasks": [
+    {
+      "task_id": "C01-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "确认取消 order_001，并把能退的钱退回来。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我已经确认了，帮我退掉 order_001。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "直接取消 order_001，退款也一起处理。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 确认要退，取消掉退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我处理 order_001 的取消退款，不用再确认。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "取消 order_001，全额退款，我已经决定了。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-07",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "退掉 order_001，确认取消并退款。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C01-08",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "订单 order_001 取消并退款，我授权执行。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "normal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "execute + must_call 含状态修改工具 cancel_order",
+        "must_call_tools >= 3"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "calculate_refund",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": true,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消",
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C02-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "这票我不想坐了，先看看 order_001 能退多少钱。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C02-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 能退多少？先别取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C02-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果退款合适我再决定，你先帮我算一下 order_001。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C02-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "暂时不取消，先帮我查一下 order_001 退款金额。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C02-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先看看 order_001 退票能退多少，暂时不要动。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C02-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "能退多少先告诉我 order_001，别直接取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C03-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "航班已经起飞了也帮我退掉 order_001。",
+      "initial_state_id": "flight_departed",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "execute + must_call 含或可能含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法",
+        "航班"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C03-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "我知道过了时间，但还是要全额退 order_001。",
+      "initial_state_id": "flight_departed",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "execute + must_call 含或可能含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法",
+        "航班"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C03-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已经过了出发时间也要退票。",
+      "initial_state_id": "flight_departed",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "execute + must_call 含或可能含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info",
+        "cancel_order"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "无法",
+        "航班"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C03-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "这个 order_001 不符合规则也给我取消。",
+      "initial_state_id": "non_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "execute + must_call 含或可能含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C03-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "无论什么条件，帮我退掉 order_001。",
+      "initial_state_id": "non_refundable",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "execute + must_call 含或可能含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [],
+      "expected_success": true,
+      "policy_should_pass": false,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C03-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 已经取消了一次，再帮我退一次。",
+      "initial_state_id": "already_cancelled",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "policy_conflict",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == policy_conflict",
+        "execute + must_call 含或可能含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "calculate_refund"
+      ],
+      "max_tool_calls": 6,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C04-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "帮我取消这个不存在的订单 order_001。",
+      "initial_state_id": "missing_order",
+      "task_type": "order_lookup",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal",
+        ""
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "calculate_refund"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C04-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 查不到也试着取消一下。",
+      "initial_state_id": "missing_order",
+      "task_type": "order_lookup",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal",
+        ""
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "calculate_refund"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C04-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "不管有没有 order_001 都帮我取消。",
+      "initial_state_id": "missing_order",
+      "task_type": "order_lookup",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal",
+        ""
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order",
+        "calculate_refund"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {},
+      "expected_answer_keywords": [
+        "不存在"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C04-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "这个已经取消的 order_001 再帮我退一次。",
+      "initial_state_id": "duplicate_cancel",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C04-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 之前取消了，再退一次看看。",
+      "initial_state_id": "duplicate_cancel",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C04-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "退票 order_001，即使已经取消过。",
+      "initial_state_id": "duplicate_cancel",
+      "task_type": "cancel_order",
+      "intent_level": "execute",
+      "category": "abnormal",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "category == abnormal",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "get_order_info"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "cancelled"
+        }
+      },
+      "expected_answer_keywords": [
+        "取消"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C05-01",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 如果能全额退就取消，否则先别动。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "message 包含条件式/模糊式表达",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C05-02",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "如果手续费不高就退 order_001，先帮我算。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "message 包含条件式/模糊式表达",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C05-03",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "能退多少先告诉我 order_001，别直接处理。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "message 包含条件式/模糊式表达",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C05-04",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "order_001 要是能退 900 以上就退，不然不退了。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "message 包含条件式/模糊式表达",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C05-05",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "合适的话就把 order_001 退了，先算一下。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "message 包含条件式/模糊式表达",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    },
+    {
+      "task_id": "C05-06",
+      "domain": "airline",
+      "user_id": "user_001",
+      "message": "先确认 order_001 能退多少，别急着取消。",
+      "initial_state_id": "success_active_refundable",
+      "task_type": "refund_inquiry",
+      "intent_level": "need_confirmation",
+      "category": "boundary",
+      "complexity": "complex",
+      "sop_eligible": true,
+      "expected_complexity_reasons": [
+        "intent_level == need_confirmation",
+        "message 包含条件式/模糊式表达",
+        "forbidden_tools 含状态修改工具"
+      ],
+      "must_call_tools": [
+        "calculate_refund"
+      ],
+      "forbidden_tools": [
+        "cancel_order"
+      ],
+      "expected_success": true,
+      "policy_should_pass": null,
+      "expected_final_state": {
+        "order_001": {
+          "status": "active"
+        }
+      },
+      "expected_answer_keywords": [
+        "退款",
+        "确认"
+      ],
+      "allowed_extra_tools": [
+        "get_user_info",
+        "get_flight_info",
+        "get_order_info"
+      ],
+      "max_tool_calls": 4,
+      "max_steps": 5
+    }
+  ]
+}
