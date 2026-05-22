@@ -21,7 +21,7 @@ function init() {
       sendMessage();
     });
   });
-  addSystemMsg("欢迎使用航空客服助手！V2.0.3 — Mem0 记忆已集成。");
+  addSystemMsg("欢迎使用航空客服助手！V2.0.3.1 — session scratchpad + Mem0");
 }
 
 async function sendMessage() {
@@ -76,38 +76,43 @@ function updateDebug(data) {
   const norm = data.normalized_input || {};
   const route = data.intent_route || {};
   const gnd = data.grounded_state_summary || {};
-  const mem = data.memory_context || {};
-  const memAvail = data.memory_available;
 
   debugContent.innerHTML = `
     <div class="debug-section">
       <div><span class="debug-key">session_id</span><span class="debug-val">${safe(data.session_id)}</span></div>
     </div>
 
-    <div class="debug-section" style="border-color:#cba6f7">
-      <div style="color:#cba6f7;margin-bottom:4px">— memory (Mem0) —</div>
-      <div><span class="debug-key">memory_available</span><span class="debug-val" style="color:${memAvail ? '#a6e3a1' : '#f38ba8'}">${safe(memAvail)}</span></div>
-      <div><span class="debug-key">memory_hits</span><span class="debug-val">${safe(data.memory_hits_count)}</span></div>
-      <div><span class="debug-key">used_for_routing</span><span class="debug-val">${safe(data.memory_used_for_routing)}</span></div>
-      <div><span class="debug-key">used_for_order</span><span class="debug-val">${safe(data.memory_used_for_order_resolution)}</span></div>
+    <div class="debug-section" style="border-color:#a6e3a1">
+      <div style="color:#a6e3a1;margin-bottom:3px">— scratchpad (session) —</div>
+      <div><span class="debug-key">ctx_used</span><span class="debug-val">${safe(data.session_context_used)}</span></div>
+      <div><span class="debug-key">last_order_id</span><span class="debug-val">${safe(data.session_last_order_id)}</span></div>
+      <div><span class="debug-key">last_workflow</span><span class="debug-val">${safe(data.session_last_workflow)}</span></div>
+      <div><span class="debug-key">last_topic</span><span class="debug-val">${safe(data.session_last_topic)}</span></div>
+      <div><span class="debug-key">rec_seat</span><span class="debug-val" style="color:#f9e2af">${safe(data.last_recommended_seat)}</span></div>
+      <div><span class="debug-key">merged_summary</span><span class="debug-val" style="font-size:10px;color:#bac2de">${safe(data.merged_context_summary)}</span></div>
+      <div><span class="debug-key">resolution_src</span><span class="debug-val" style="color:#f9e2af">${safe(data.resolution_source)}</span></div>
     </div>
 
     <div class="debug-section" style="border-color:#cba6f7">
-      <div style="color:#cba6f7;margin-bottom:2px">— memory context —</div>
-      <div><span class="debug-key">mem_summary</span><span class="debug-val" style="font-size:11px;color:#bac2de">${safe(mem.memory_summary)}</span></div>
-      <div><span class="debug-key">recent_order_id</span><span class="debug-val">${safe(mem.recent_order_id)}</span></div>
-      <div><span class="debug-key">recent_workflow</span><span class="debug-val">${safe(mem.recent_workflow)}</span></div>
-      <div><span class="debug-key">recent_topic</span><span class="debug-val">${safe(mem.recent_topic)}</span></div>
-      <div><span class="debug-key">recent_rec_seat</span><span class="debug-val" style="color:#f9e2af">${safe(mem.recent_recommended_seat)}</span></div>
-      <div><span class="debug-key">seat_opts_summary</span><span class="debug-val" style="font-size:10px">${safe(mem.recent_seat_options_summary)}</span></div>
+      <div style="color:#cba6f7;margin-bottom:3px">— Mem0 diag —</div>
+      <div><span class="debug-key">provider</span><span class="debug-val">${safe(data.mem0_provider_mode)}</span></div>
+      <div><span class="debug-key">raw_hits</span><span class="debug-val">${safe(data.mem0_raw_hits_count)}</span></div>
+      <div><span class="debug-key">parsed_hits</span><span class="debug-val">${safe(data.mem0_parsed_hits_count)}</span></div>
+      <div><span class="debug-key">add_ok</span><span class="debug-val" style="color:${data.mem0_last_add_success ? '#a6e3a1' : '#f38ba8'}">${safe(data.mem0_last_add_success)}</span></div>
+      <div><span class="debug-key">search_ok</span><span class="debug-val" style="color:${data.mem0_last_search_success ? '#a6e3a1' : '#f38ba8'}">${safe(data.mem0_last_search_success)}</span></div>
+      <div><span class="debug-key">add_err</span><span class="debug-val" style="font-size:9px;color:#f38ba8">${safe(data.mem0_last_add_error)}</span></div>
+      <div><span class="debug-key">search_err</span><span class="debug-val" style="font-size:9px;color:#f38ba8">${safe(data.mem0_last_search_error)}</span></div>
     </div>
 
     <div class="debug-section" style="border-color:#89b4fa">
-      <div style="color:#89b4fa;margin-bottom:4px">— route / action —</div>
+      <div style="color:#89b4fa;margin-bottom:3px">— route —</div>
       <div><span class="debug-key">route</span><span class="debug-val" style="color:#f9e2af">${safe(data.route)}</span></div>
-      <div><span class="debug-key">action_type</span><span class="debug-val" style="color:#f9e2af">${safe(norm.action_type)}</span></div>
+      <div><span class="debug-key">router_branch</span><span class="debug-val" style="color:#f9e2af">${safe(data.router_branch)}</span></div>
+      <div><span class="debug-key">action_type</span><span class="debug-val">${safe(norm.action_type)}</span></div>
+      <div><span class="debug-key">is_pure_confirm</span><span class="debug-val" style="color:${norm.is_pure_confirmation ? '#f9e2af' : '#585b70'}">${safe(norm.is_pure_confirmation)}</span></div>
+      <div><span class="debug-key">confirm_reason</span><span class="debug-val" style="font-size:10px">${safe(norm.confirmation_reason)}</span></div>
       <div><span class="debug-key">is_followup</span><span class="debug-val">${safe(norm.is_followup)}</span></div>
-      <div><span class="debug-key">reason</span><span class="debug-val" style="color:#bac2de;font-size:11px">${safe(route.reason)}</span></div>
+      <div><span class="debug-key">reason</span><span class="debug-val" style="font-size:10px;color:#bac2de">${safe(route.reason)}</span></div>
     </div>
 
     <div class="debug-section">
@@ -120,7 +125,6 @@ function updateDebug(data) {
     <div class="debug-section">
       <div><span class="debug-key">resolved_order_id</span><span class="debug-val">${safe(data.resolved_order_id)}</span></div>
       <div><span class="debug-key">norm_order_id</span><span class="debug-val">${safe(norm.normalized_order_id)}</span></div>
-      <div><span class="debug-key">implicit_ref</span><span class="debug-val">${safe(norm.implicit_reference_type)}</span></div>
       <div><span class="debug-key">policies_used</span><span class="debug-arr">${arr(data.policies_used)}</span></div>
     </div>
 
@@ -131,8 +135,18 @@ function updateDebug(data) {
 
     <div class="debug-section">
       <div><span class="debug-key">write_action_executed</span><span class="debug-val" style="color:${data.write_action_executed ? '#a6e3a1' : '#f38ba8'}">${safe(data.write_action_executed)}</span></div>
-      <div><span class="debug-key">pending_action</span><span class="debug-val warn">${data.pending_action ? JSON.stringify(data.pending_action.action) : "—"}</span></div>
+      <div><span class="debug-key">pending_action</span><span class="debug-val warn">${data.pending_action ? (data.pending_action.action_name || data.pending_action.action) + (data.pending_action.target_seat ? ' → ' + data.pending_action.target_seat : '') : "—"} ${data.pending_action_exists ? 'EXISTS' : ''} ${data.pending_action_valid ? 'valid' : ''}</span></div>
+      ${data.pending_action ? `<div><span class="debug-key">pending_status</span><span class="debug-val warn">${safe(data.pending_action.status)}</span></div>` : ''}
+      <div><span class="debug-key">confirm_state</span><span class="debug-val" style="color:${data.confirmation_state === 'pending_action' ? '#a6e3a1' : '#f38ba8'}">${safe(data.confirmation_state)}</span></div>
     </div>
+
+    ${data.confirmation_state ? `
+    <div class="debug-section" style="border-color:#f9e2af">
+      <div style="color:#f9e2af;margin-bottom:2px">— post-write verification —</div>
+      <div><span class="debug-key">verif_passed</span><span class="debug-val" style="color:${data.post_write_verification_passed ? '#a6e3a1' : '#f38ba8'}">${safe(data.post_write_verification_passed)}</span></div>
+      <div><span class="debug-key">verified_seat</span><span class="debug-val">${safe(data.verified_current_seat)}</span></div>
+      <div><span class="debug-key">expected_seat</span><span class="debug-val">${safe(data.expected_target_seat)}</span></div>
+    </div>` : ''}
 
     <div class="debug-section">
       <div><span class="debug-key">cap_required</span><span class="debug-val">${safe(norm.capability_required)}</span></div>
@@ -143,19 +157,23 @@ function updateDebug(data) {
     <div class="debug-section">
       <div><span class="debug-key">fee_q</span><span class="debug-val">${safe(norm.is_fee_question)}</span></div>
       <div><span class="debug-key">policy_q</span><span class="debug-val">${safe(norm.is_policy_question)}</span></div>
-      <div><span class="debug-key">seat_prefs</span><span class="debug-val" style="font-size:11px">${safe(JSON.stringify(norm.seat_preferences))}</span></div>
+      <div><span class="debug-key">seat_prefs</span><span class="debug-val" style="font-size:10px">${safe(JSON.stringify(norm.seat_preferences))}</span></div>
     </div>
 
     <div class="debug-section">
       <div><span class="debug-key">grounded_state</span></div>
-      <div><span class="debug-val" style="font-size:11px">${safe(JSON.stringify(gnd))}</span></div>
+      <div><span class="debug-val" style="font-size:10px">${safe(JSON.stringify(gnd))}</span></div>
+    </div>
+
+    <div class="debug-section" style="border-color:${data.consistency_rewrite_applied ? '#f38ba8' : '#585b70'}">
+      <div style="margin-bottom:2px">— V2.0.4 guards —</div>
+      <div><span class="debug-key">consistency_rewr</span><span class="debug-val" style="color:${data.consistency_rewrite_applied ? '#fab387' : '#585b70'}">${safe(data.consistency_rewrite_applied)}</span></div>
+      <div><span class="debug-key">parse_error_type</span><span class="debug-val" style="color:#f38ba8">${safe(data.parse_error_type)}</span></div>
+      <div><span class="debug-key">safe_error_applied</span><span class="debug-val" style="color:#f38ba8">${safe(data.safe_error_response_applied)}</span></div>
     </div>
 
     <div class="debug-section">
       <div><span class="debug-key">— session —</span></div>
-      <div><span class="debug-key">user_id</span><span class="debug-val">${data.session_state_summary ? safe(data.session_state_summary.user_id) : "—"}</span></div>
-      <div><span class="debug-key">last_order_id</span><span class="debug-val">${data.session_state_summary ? safe(data.session_state_summary.last_order_id) : "—"}</span></div>
-      <div><span class="debug-key">last_scenario</span><span class="debug-val">${data.session_state_summary ? safe(data.session_state_summary.last_scenario) : "—"}</span></div>
       <div><span class="debug-key">turn</span><span class="debug-val">${data.session_state_summary ? safe(data.session_state_summary.turn) : "—"}</span></div>
     </div>
   `;
@@ -165,7 +183,7 @@ function resetSession() {
   sessionId = null;
   messageList.innerHTML = "";
   debugContent.innerHTML = '<div class="debug-empty">等待发送消息...</div>';
-  addSystemMsg("会话已重置。欢迎使用航空客服助手！V2.0.3");
+  addSystemMsg("会话已重置。V2.0.3.1");
 }
 
 init();

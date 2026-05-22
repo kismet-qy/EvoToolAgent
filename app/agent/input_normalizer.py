@@ -30,6 +30,9 @@ _CONFIRMATION_PATTERNS = [
     "确认换", "确定换", "帮我换", "换到", "换座到",
     "那就换", "那换", "行换", "可以换吧", "换吧",
     "好的", "行", "可以", "对", "是",
+    "就这个", "就换这个", "就是这个", "就它",
+    "那就换你推荐的", "那就推荐的那个", "换你推荐的",
+    "确认", "确定",
 ]
 _EXECUTE_PATTERNS = [
     "帮我取消", "替我取消", "给我取消", "直接取消",
@@ -114,6 +117,9 @@ def normalize_user_input(
     if _match_any(msg, ["好的", "行", "可以", "对", "是"]) and not pending_action:
         is_confirmation = False
 
+    # ── V2.0.3.3.1: 纯确认检测（严格）──
+    is_pure_confirmation, confirmation_reason = _detect_pure_confirmation(msg, pending_action)
+
     # ── 隐式引用 & 后续检测 (V2.0.3) ──
     is_followup = _detect_followup(msg, mem)
     implicit_reference_type = _detect_implicit_reference(msg, mem)
@@ -167,6 +173,9 @@ def normalize_user_input(
         "capability_supported": capability_supported,
         "confidence": confidence,
         "normalization_notes": notes,
+        # V2.0.3.3.1
+        "is_pure_confirmation": is_pure_confirmation,
+        "confirmation_reason": confirmation_reason,
     }
 
 
@@ -174,34 +183,107 @@ def normalize_user_input(
 # Followup & implicit reference (V2.0.3)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+# 纯确认关键词（仅多字确认词或明确的确认短语，不含 "是"/"对"/"行"/"可以" 等单字）
+_PURE_CONFIRM_KW = [
+    "确认", "确定", "好的", "就这个", "就换这个", "就是这个", "就它",
+    "那就换你推荐的", "那就推荐的那个", "换你推荐的",
+    "换吧", "可以换吧", "那就换", "那换",
+    "确认取消", "确定取消", "确认退", "确定退",
+    "确认换到", "确定换到", "嗯",
+]
+
+# 单字确认词（仅当整条消息就是这一个字时才算确认）
+_SINGLE_CHAR_CONFIRM = {"可以", "行", "对", "是", "好"}
+
+# 排除词：包含以下词的肯定不是纯确认
+_NOT_PURE_CONFIRM_KW = [
+    "哪飞到哪", "从哪到哪", "从哪飞", "飞到哪", "飞哪",
+    "我的票", "我的航班", "我的订单", "我那张", "我这票",
+    "订单", "航班", "座位", "靠窗", "过道", "中间",
+    "花钱吗", "多少钱", "收费吗", "费用",
+    "能不能", "有没有", "有什么", "可以换吗",
+    "退多少钱", "取消有什么影响", "有什么影响",
+    "推荐", "order", "状态",
+]
+
+
+def _detect_pure_confirmation(msg: str, pending_action: dict | None) -> tuple[bool, str]:
+    """严格检测是否为纯确认消息。
+
+    纯确认条件:
+    1. 短消息（≤12 中文字符 或 ≤20 总字符）
+    2. 不包含任何业务查询关键词
+    3. 包含确认关键词，或整条消息就是一个确认单字
+    """
+    stripped = msg.strip().rstrip("。！？.!?…~ 　")
+    cn_chars = sum(1 for c in stripped if '一' <= c <= '鿿')
+    total_len = len(stripped)
+
+    # 长度检查
+    if cn_chars > 12 and total_len > 20:
+        return False, f"消息过长（{cn_chars}个中文字，{total_len}总字符），不是纯确认"
+
+    # 排除检查：包含业务查询词
+    for kw in _NOT_PURE_CONFIRM_KW:
+        if kw in msg:
+            return False, f"消息包含业务查询词 '{kw}'，不是纯确认"
+
+    # 单字确认：整条消息（去标点）就是一个确认字
+    if stripped in _SINGLE_CHAR_CONFIRM:
+        if pending_action:
+            return True, f"单字确认'{stripped}' + pending_action存在 → 纯确认"
+        else:
+            return False, f"单字确认'{stripped}'但无pending_action → 不视为纯确认（由router处理）"
+
+    # 多字确认：检查是否以确认关键词为主
+    for kw in _PURE_CONFIRM_KW:
+        if kw in msg:
+            if pending_action:
+                return True, f"确认词'{kw}' + pending_action存在 → 纯确认"
+            else:
+                # 包含确认词但无pending_action，仍算纯确认（router会处理为clarification）
+                return True, f"确认词'{kw}'，无pending_action → 纯确认（router转为clarification）"
+
+    # 无确认词但pending_action存在 + 短消息可能是确认
+    if pending_action and total_len <= 8 and cn_chars <= 5:
+        return True, f"极短消息({total_len}字符) + pending_action存在 → 疑似确认"
+
+    return False, "消息不包含确认关键词"
+
+
+def _get_topic_from_context(mem: dict) -> str | None:
+    """从 merged context 获取当前话题（session > mem0）。"""
+    return mem.get("session_last_topic") or mem.get("recent_topic")
+
+
+def _get_workflow_from_context(mem: dict) -> str | None:
+    return mem.get("session_last_workflow") or mem.get("recent_workflow")
+
+
 def _detect_followup(msg: str, mem: dict) -> bool:
     """检测是否为后续追问（依赖前文语境）。"""
-    # 显式 followup 词
     if _match_any(msg, _FOLLOWUP_KW):
         return True
-    # 费用/政策追问无显式主语 → 可能依赖前文
     if _match_any(msg, _FEE_PATTERNS + ["收费吗", "要钱吗", "花钱吗", "费用呢"]):
         if not _match_any(msg, ["座位", "订单", "票", "航班", "退", "换"]):
-            return bool(mem.get("recent_topic"))
-    # 升舱追问
+            return bool(_get_topic_from_context(mem)) or bool(_get_workflow_from_context(mem))
     if _match_any(msg, _UPGRADE_KW):
         return True
     return False
 
 
 def _detect_implicit_reference(msg: str, mem: dict) -> str | None:
-    """检测隐式引用类型。"""
     if _match_any(msg, _IMPLICIT_ORDER_KW):
         return "order"
     if _match_any(msg, ["我的座位", "坐哪", "坐在"]):
         return "seat"
     if _match_any(msg, _UPGRADE_KW):
         return "upgrade"
-    # 无显式主语的 followup
     if _detect_followup(msg, mem) and not _match_any(msg, ["order_", "订单号", "哪个", "哪一"]):
-        if mem.get("recent_topic") == "seat":
+        topic = _get_topic_from_context(mem)
+        if topic == "seat":
             return "seat"
-        elif mem.get("recent_topic") == "refund":
+        elif topic == "refund":
             return "refund"
     return None
 
@@ -240,10 +322,10 @@ def _detect_domain_enhanced(msg, is_booking, is_rebooking, is_followup, mem):
     if any(kw in msg for kw in order_kw):
         return "order"
 
-    # Followup without explicit domain → inherit from memory
-    if is_followup and mem.get("recent_topic"):
-        topic = mem["recent_topic"]
-        if topic in ("seat", "refund", "order_flight"):
+    # Followup without explicit domain → inherit from session or memory
+    if is_followup:
+        topic = _get_topic_from_context(mem)
+        if topic and topic in ("seat", "refund", "order_flight"):
             return topic if topic != "order_flight" else "order"
 
     return "unknown"
@@ -294,7 +376,7 @@ def _detect_action_type(msg, is_fee, is_policy, is_possibility, is_exec, is_conf
 
 def _estimate_confidence(msg, domain, action_type, is_followup, mem):
     if domain == "unknown":
-        return 0.7 if is_followup and mem.get("recent_topic") else 0.5
+        return 0.7 if is_followup and _get_topic_from_context(mem) else 0.5
     if action_type == "unknown":
         return 0.7 if is_followup else 0.6
     if action_type in ("unsupported",):

@@ -3,14 +3,12 @@ from pydantic import BaseModel
 
 
 class ChatRequest(BaseModel):
-    """V2.0.3 chat 请求。"""
     user_id: str = "user_001"
     message: str
     session_id: str | None = None
 
 
 class ChatResponse(BaseModel):
-    """V2.0.3 chat 响应 — 含 memory debug 字段。"""
     answer: str
     session_id: str
     route: str = "scenario_agent"
@@ -29,11 +27,42 @@ class ChatResponse(BaseModel):
     normalized_input: dict | None = None
     intent_route: dict | None = None
     grounded_state_summary: dict | None = None
-    # V2.0.3 memory fields
+    # Memory + scratchpad (V2.0.3.1)
     memory_available: bool = False
     memory_hits_count: int = 0
     memory_used_for_routing: bool = False
     memory_used_for_order_resolution: bool = False
     memory_context: dict | None = None
+    session_context_used: bool = False
+    session_last_order_id: str | None = None
+    session_last_workflow: str | None = None
+    session_last_topic: str | None = None
+    last_recommended_seat: str | None = None
+    merged_context_summary: str = ""
+    resolution_source: str | None = None
+    mem0_provider_mode: str = "unavailable"
+    mem0_raw_hits_count: int = 0
+    mem0_parsed_hits_count: int = 0
+    mem0_last_add_success: bool | None = None
+    mem0_last_search_success: bool | None = None
+    mem0_last_add_error: str = ""
+    mem0_last_search_error: str = ""
+    # V2.0.3.3 pending_action + verification debug
+    confirmation_state: str | None = None
+    pending_action_valid: bool | None = None
+    pending_action_expired: bool | None = None
+    post_write_verification_passed: bool | None = None
+    verified_current_seat: str | None = None
+    expected_target_seat: str | None = None
+    # V2.0.3.3.1
+    is_pure_confirmation: bool = False
+    confirmation_reason: str = ""
+    router_branch: str = ""
+    pending_action_exists: bool = False
+    session_reset_applied: bool = False
+    # V2.0.4
+    consistency_rewrite_applied: bool = False
+    parse_error_type: str | None = None
+    safe_error_response_applied: bool = False
     trace_id: str | None = None
     status: str = "ok"

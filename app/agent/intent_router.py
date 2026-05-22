@@ -1,17 +1,32 @@
-"""Intent Router — V2.0.3: 支持 memory_context 的意图路由。
+"""Intent Router — V2.0.3.3: pending_action 最高优先级路由。
 
-路由决策树（从上到下优先级）:
-1. pending_action → 确认/拒绝 pending action
-2. unsupported / unsupported_with_context → 告知暂不支持
-3. knowledge_policy → 检索策略直接回答
-4. simple_rule → 直接 DB 查询回答
-5. policy_tool_answer → 订单+策略+工具→回答（可继承 memory 上下文）
-6. clarification → 澄清缺信息
-7. scenario_agent → 完整场景规划
+路由决策树:
+0. confirmation detected → pending_action (if valid) or clarification (if no pending)
+1. unsupported / unsupported_with_context
+2. knowledge_policy
+3. simple_rule
+4. policy_tool_answer
+5. clarification
+6. scenario_agent
 """
 
 STATE_CHANGING_TOOLS = {"cancel_order", "change_seat"}
 READ_ONLY_ROUTES = {"knowledge_policy", "simple_rule", "policy_tool_answer", "clarification", "unsupported", "unsupported_with_context"}
+
+# 确认关键词（仅用多字词避免 "是"/"对"/"行" 误匹配正常句）
+_CONFIRM_KEYWORDS = [
+    "确认", "确定", "好的",
+    "就这个", "就换这个", "就是这个", "就它",
+    "那就换你推荐的", "那就推荐的那个", "换你推荐的",
+    "换吧", "可以换吧", "那就换", "那换",
+    "确认取消", "确定取消", "确认退", "确定退",
+    "确认换到", "确定换到",
+]
+
+
+def _is_any_confirm(msg: str) -> bool:
+    """检查消息是否包含确认关键词（仅多字词，不含单字 "是"/"对"/"行"/"可以"）。"""
+    return any(kw in msg for kw in _CONFIRM_KEYWORDS)
 
 
 def route_intent(
@@ -36,50 +51,95 @@ def route_intent(
     pending_action = state.get("pending_action")
     explicit_order_id = normalized.get("explicit_order_id")
     normalized_order_id = normalized.get("normalized_order_id")
+    session_order_id = mem.get("session_last_order_id") or state.get("last_order_id")
     mem_order_id = mem.get("recent_order_id")
+    session_topic = mem.get("session_last_topic") or mem.get("recent_topic")
+    session_workflow = mem.get("session_last_workflow") or mem.get("recent_workflow")
 
-    effective_order_id = normalized_order_id or explicit_order_id or state.get("last_order_id") or mem_order_id
+    effective_order_id = normalized_order_id or explicit_order_id or session_order_id or mem_order_id
 
-    # ── 1. pending action ──
-    if is_confirmation and pending_action:
-        return _route_pending_action(pending_action, state)
-    if pending_action and action_type == "confirmation":
-        return _route_pending_action(pending_action, state)
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 0. 纯确认检测 —— 仅短消息 + 确认词，排除正常业务查询
+    # ═══════════════════════════════════════════════════════════════════════════
+    is_pure_confirmation = normalized.get("is_pure_confirmation", False)
+    confirmation_reason = normalized.get("confirmation_reason", "")
 
-    if _is_confirm_word(normalized.get("raw_text", "")) and not pending_action:
-        return _route_clarification("用户使用了确认措辞，但当前没有等待确认的操作。")
+    if is_pure_confirmation:
+        if pending_action:
+            created_turn = pending_action.get("created_turn", 0)
+            current_turn = state.get("turn", 0)
+            if created_turn and current_turn - created_turn > 2:
+                return {
+                    "route": "clarification", "workflow": "unknown",
+                    "reason": "pending_action 已过期",
+                    "required_modules": [],
+                    "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
+                    "should_call_agent": False,
+                    "fixed_answer": "之前的操作已过期，请重新确认您要执行的操作。",
+                    "confirmation_state": "expired",
+                    "pending_action_valid": False, "pending_action_expired": True,
+                    "router_branch": "pure_confirmation_expired",
+                }
+            return _route_pending_action(pending_action, state)
+        else:
+            return {
+                "route": "clarification", "workflow": "unknown",
+                "reason": "确认措辞但无等待确认的操作",
+                "required_modules": [],
+                "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
+                "should_call_agent": False,
+                "fixed_answer": "请问您想执行什么操作？目前没有等待确认的操作。",
+                "confirmation_state": "none",
+                "pending_action_valid": False, "pending_action_expired": False,
+                "router_branch": "pure_confirmation_no_pending",
+            }
 
-    # ── 2. unsupported（含升舱费用等）──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 1. unsupported
+    # ═══════════════════════════════════════════════════════════════════════════
     if action_type == "unsupported" or domain in ("booking", "rebooking"):
         return _route_unsupported(domain, normalized, mem)
     if not capability_supported and capability_required:
         return _route_unsupported_with_context(capability_required, normalized, mem)
 
-    # ── 3. 纯费用/政策问句 → knowledge_policy ──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 2. 纯费用/政策问句 → knowledge_policy
+    # ═══════════════════════════════════════════════════════════════════════════
     if is_fee_question and not is_execution_request:
         return _route_knowledge_policy(normalized, mem)
     if is_policy_question and not is_execution_request and not is_complex:
         return _route_knowledge_policy(normalized, mem)
 
-    # ── 4. 简单状态查询 → simple_rule ──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 3. 简单状态查询 → simple_rule
+    # ═══════════════════════════════════════════════════════════════════════════
     if action_type == "status_query" and not is_complex:
         return _route_simple_rule(normalized, mem)
 
-    # ── 5. 可能性/偏好请求 → policy_tool_answer ──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 4. 显式敏感操作请求 → action_prepare（不执行，先创建 pending）──
+    # ═══════════════════════════════════════════════════════════════════════════
+    if is_execution_request and intent_hint == "execute":
+        target_seat = normalized.get("target_seat")
+        if target_seat or effective_order_id:
+            return _route_action_prepare(normalized, state, mem)
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 5. 可能性/偏好请求 → policy_tool_answer
+    # ═══════════════════════════════════════════════════════════════════════════
     if action_type in ("possibility_inquiry", "preference_request") and not is_execution_request:
         if effective_order_id:
             return _route_policy_tool_answer(normalized, state, mem)
-        elif is_followup and mem_order_id:
-            return _route_policy_tool_answer(normalized, state, mem)
-        elif is_followup and mem.get("recent_topic"):
+        elif is_followup and (mem_order_id or session_topic or session_workflow):
             return _route_policy_tool_answer(normalized, state, mem)
         else:
             return _route_clarification("请提供订单号或相关订单信息。")
 
-    # ── 6. followup 追问（"花钱吗"/"那推荐一个"/"升舱多少钱"）──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 6. followup 追问
+    # ═══════════════════════════════════════════════════════════════════════════
     if is_followup and not effective_order_id:
-        if mem_order_id or mem.get("recent_topic"):
-            # Memory provides context: route to policy_tool_answer or knowledge_policy
+        if session_order_id or mem_order_id or session_topic or session_workflow:
             if action_type == "fee_inquiry":
                 return _route_knowledge_policy(normalized, mem)
             return _route_policy_tool_answer(normalized, state, mem)
@@ -88,40 +148,72 @@ def route_intent(
             return _route_knowledge_policy(normalized, mem)
         return _route_policy_tool_answer(normalized, state, mem)
 
-    # ── 7. 显式执行请求 → scenario_agent ──
-    if is_execution_request and intent_hint == "execute":
-        if effective_order_id:
-            return _route_scenario_agent(normalized, state, mem)
-        else:
-            return _route_clarification("请提供订单号以便执行操作。")
-
-    # ── 8. 复杂多目标 → scenario_agent ──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 7. 复杂多目标 → scenario_agent
+    # ═══════════════════════════════════════════════════════════════════════════
     if is_complex:
         return _route_scenario_agent(normalized, state, mem)
 
-    # ── 9. fallback ──
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 8. fallback
+    # ═══════════════════════════════════════════════════════════════════════════
     if effective_order_id:
         return _route_scenario_agent(normalized, state, mem)
     return _route_clarification("请问您想查询哪个订单？可以提供订单号，如 order_001。")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 路由工厂函数 (V2.0.3: 全部增加 memory_used_for_routing)
+# 路由工厂函数
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _route_pending_action(pending, state):
-    action = pending.get("action", "none")
+    action = pending.get("action_name") or pending.get("action", "none")
     wf = "refund_cancel" if action == "cancel_order" else ("seat" if action == "change_seat" else "order_flight")
     return {
         "route": "pending_action", "workflow": wf,
-        "reason": f"用户确认 pending action: {action}",
+        "reason": f"用户确认 pending action: {action} → {pending.get('target_seat', pending.get('order_id', ''))}",
         "required_modules": ["order_resolver", "executor"],
         "forbidden_sensitive_tools": [],
-        "should_call_agent": True,
+        "should_call_agent": False,
         "force_intent_level": "execute",
         "sensitive_action": action,
         "memory_used_for_routing": False,
         "capability_required": None, "capability_supported": True,
+        "confirmation_state": "pending_action",
+        "pending_action_valid": True, "pending_action_expired": False,
+        "router_branch": "pure_confirmation_with_pending",
+        "pending_action_exists": True,
+    }
+
+
+def _route_action_prepare(normalized, state, mem):
+    """显式敏感操作请求 → action_prepare（创建 pending_action，不执行）。"""
+    domain = normalized.get("detected_domain", "unknown")
+    target_seat = normalized.get("target_seat")
+    msg = normalized.get("raw_text", "")
+    if domain == "seat" or target_seat or any(kw in msg for kw in ["换到", "换座", "座位"]):
+        wf = "seat"
+        action = "change_seat"
+    elif domain == "refund" or any(kw in msg for kw in ["取消", "退票", "退款"]):
+        wf = "refund_cancel"
+        action = "cancel_order"
+    else:
+        wf = "order_flight"
+        action = "none"
+    return {
+        "route": "action_prepare", "workflow": wf,
+        "reason": f"显式敏感操作请求 → 创建 pending_action（action={action}）",
+        "required_modules": ["order_resolver", "policy_retriever"],
+        "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
+        "should_call_agent": True,
+        "force_intent_level": "need_confirmation",
+        "sensitive_action": action,
+        "memory_used_for_routing": False,
+        "capability_required": None, "capability_supported": True,
+        "confirmation_state": "pending_action",
+        "pending_action_valid": True, "pending_action_expired": False,
+        "router_branch": "action_prepare",
+        "pending_action_exists": False,
     }
 
 
@@ -131,8 +223,7 @@ def _route_unsupported(domain, normalized, mem):
     else:
         reason = "改签功能暂未实现。当前支持订单查询、退票咨询、座位查询与换座。"
     return {
-        "route": "unsupported", "workflow": "unknown",
-        "reason": reason,
+        "route": "unsupported", "workflow": "unknown", "reason": reason,
         "required_modules": [],
         "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
         "should_call_agent": False,
@@ -140,15 +231,16 @@ def _route_unsupported(domain, normalized, mem):
         "memory_used_for_routing": False,
         "capability_required": normalized.get("capability_required"),
         "capability_supported": False,
+        "confirmation_state": "none",
+        "router_branch": "unsupported",
+        "pending_action_exists": False,
     }
 
 
 def _route_unsupported_with_context(capability, normalized, mem):
-    """不支持但携带上下文的能力请求（如升舱报价）。"""
-    reason = f"{capability} 功能暂未实现。当前不支持计算升舱费用，因为缺少升级报价工具。"
+    reason = f"{capability} 功能暂未实现。"
     return {
-        "route": "unsupported_with_context", "workflow": "seat",
-        "reason": reason,
+        "route": "unsupported_with_context", "workflow": "seat", "reason": reason,
         "required_modules": [],
         "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
         "should_call_agent": True,
@@ -162,17 +254,18 @@ def _route_unsupported_with_context(capability, normalized, mem):
 def _route_knowledge_policy(normalized, mem):
     domain = normalized.get("detected_domain", "unknown")
     wf = "seat" if domain == "seat" else ("refund_cancel" if domain == "refund" else "order_flight")
-    mem_used = bool(mem.get("recent_topic"))
     return {
         "route": "knowledge_policy", "workflow": wf,
-        "reason": f"费用/政策问句，检索策略直接回答（action_type={normalized.get('action_type')}，memory_used={mem_used}）",
+        "reason": f"费用/政策问句（action_type={normalized.get('action_type')}）",
         "required_modules": ["policy_retriever"],
         "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
         "should_call_agent": True,
         "force_intent_level": "query_only",
-        "memory_used_for_routing": mem_used,
+        "memory_used_for_routing": bool(mem.get("recent_topic")),
         "capability_required": normalized.get("capability_required"),
         "capability_supported": normalized.get("capability_supported", True),
+        "router_branch": "knowledge_policy",
+        "pending_action_exists": False,
     }
 
 
@@ -188,14 +281,14 @@ def _route_simple_rule(normalized, mem):
         "force_intent_level": "query_only",
         "memory_used_for_routing": False,
         "capability_required": None, "capability_supported": True,
+        "router_branch": "simple_rule",
+        "pending_action_exists": False,
     }
 
 
 def _route_policy_tool_answer(normalized, state, mem):
     domain = normalized.get("detected_domain", "unknown")
     action = normalized.get("action_type", "")
-    mem_used = bool(mem.get("recent_order_id") or mem.get("recent_topic"))
-
     if domain == "seat":
         wf = "seat"
     elif domain == "refund":
@@ -206,17 +299,18 @@ def _route_policy_tool_answer(normalized, state, mem):
         wf = "refund_cancel"
     else:
         wf = "order_flight"
-
     return {
         "route": "policy_tool_answer", "workflow": wf,
-        "reason": f"可能性/偏好请求，查询工具+策略→回答（action_type={action}，memory_used={mem_used}）",
+        "reason": f"可能性/偏好请求（action_type={action}）",
         "required_modules": ["order_resolver", "policy_retriever", "tool_registry"],
         "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
         "should_call_agent": True,
         "force_intent_level": "need_confirmation",
-        "memory_used_for_routing": mem_used,
+        "memory_used_for_routing": bool(mem.get("recent_order_id") or mem.get("recent_topic")),
         "capability_required": normalized.get("capability_required"),
         "capability_supported": normalized.get("capability_supported", True),
+        "router_branch": "policy_tool_answer",
+        "pending_action_exists": False,
     }
 
 
@@ -230,31 +324,30 @@ def _route_scenario_agent(normalized, state, mem):
         wf = "order_flight"
     return {
         "route": "scenario_agent", "workflow": wf,
-        "reason": f"复杂/多目标请求，完整场景规划（detected_domain={domain}）",
+        "reason": f"复杂/多目标请求（detected_domain={domain}）",
         "required_modules": ["scenario_planner", "order_resolver", "policy_retriever", "tool_registry"],
         "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
         "should_call_agent": True,
         "force_intent_level": None,
         "memory_used_for_routing": False,
         "capability_required": None, "capability_supported": True,
+        "router_branch": "scenario_agent",
+        "pending_action_exists": False,
     }
 
 
 def _route_clarification(reason):
     return {
-        "route": "clarification", "workflow": "unknown",
-        "reason": reason,
+        "route": "clarification", "workflow": "unknown", "reason": reason,
         "required_modules": [],
         "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
         "should_call_agent": False,
         "fixed_answer": reason,
         "memory_used_for_routing": False,
         "capability_required": None, "capability_supported": True,
+        "router_branch": "clarification",
+        "pending_action_exists": False,
     }
-
-
-def _is_confirm_word(msg):
-    return any(w in msg for w in ["确认", "确定", "好的", "行", "可以"])
 
 
 def _has_seat_kw(msg):
