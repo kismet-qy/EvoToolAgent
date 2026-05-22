@@ -13,11 +13,13 @@ class GetOrderInfoResult(BaseModel):
     status: str
     paid_amount: float
     refundable: bool
+    current_seat: str | None = None
+    cabin_class: str = "economy"
 
 
 class GetOrderInfoTool(ToolBase):
     name = "get_order_info"
-    description = "查询订单详细信息。参数: order_id (string)。返回: order_id, user_id, flight_id, status, paid_amount, refundable。"
+    description = "查询订单详细信息。参数: order_id (string)。返回: order_id, user_id, flight_id, status, paid_amount, refundable, current_seat, cabin_class。"
 
     async def execute(self, db: AsyncSession, **kwargs) -> ToolResult:
         order_id = kwargs.get("order_id", "")
@@ -34,6 +36,8 @@ class GetOrderInfoTool(ToolBase):
                 status=order.status,
                 paid_amount=order.paid_amount,
                 refundable=order.refundable,
+                current_seat=order.current_seat,
+                cabin_class=order.cabin_class,
             ).model_dump(),
         )
 

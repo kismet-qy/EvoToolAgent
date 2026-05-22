@@ -64,5 +64,19 @@ class ChatResponse(BaseModel):
     consistency_rewrite_applied: bool = False
     parse_error_type: str | None = None
     safe_error_response_applied: bool = False
+    # V2.0.4 seat workflow
+    db_reset_applied_this_turn: bool = False
+    seat_workflow_stage: str = "none"
+    current_user_turn: int = 0
+    ambiguous_seat_reference: bool = False
+    seat_change_requested: bool = False
+    seat_fee_inquiry: bool = False
+    session_is_new: bool = False
+    session_pending_action_exists: bool = False
+    _diag_received_session_id: str = ""
+    _diag_actual_session_id: str = ""
+    _diag_session_was_found: bool = False
+    _diag_pending_from_session: bool = False
+    _diag_pending_from_result: bool = False
     trace_id: str | None = None
     status: str = "ok"

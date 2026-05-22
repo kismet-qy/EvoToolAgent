@@ -80,6 +80,11 @@ function updateDebug(data) {
   debugContent.innerHTML = `
     <div class="debug-section">
       <div><span class="debug-key">session_id</span><span class="debug-val">${safe(data.session_id)}</span></div>
+      <div><span class="debug-key">is_new</span><span class="debug-val" style="color:${data.session_is_new ? '#fab387' : '#a6e3a1'}">${safe(data.session_is_new)}</span></div>
+      <div><span class="debug-key">was_found</span><span class="debug-val" style="color:${data._diag_session_was_found ? '#a6e3a1' : '#f38ba8'}">${safe(data._diag_session_was_found)}</span></div>
+      <div><span class="debug-key">recv_sid</span><span class="debug-val" style="font-size:10px">${safe(data._diag_received_session_id)}</span></div>
+      <div><span class="debug-key">pending_sess</span><span class="debug-val" style="color:${data._diag_pending_from_session ? '#a6e3a1' : '#f38ba8'}">${safe(data._diag_pending_from_session)}</span></div>
+      <div><span class="debug-key">pending_res</span><span class="debug-val" style="color:${data._diag_pending_from_result ? '#a6e3a1' : '#f38ba8'}">${safe(data._diag_pending_from_result)}</span></div>
     </div>
 
     <div class="debug-section" style="border-color:#a6e3a1">
@@ -167,6 +172,12 @@ function updateDebug(data) {
 
     <div class="debug-section" style="border-color:${data.consistency_rewrite_applied ? '#f38ba8' : '#585b70'}">
       <div style="margin-bottom:2px">— V2.0.4 guards —</div>
+      <div><span class="debug-key">db_reset</span><span class="debug-val" style="color:${data.db_reset_applied_this_turn ? '#fab387' : '#585b70'}">${safe(data.db_reset_applied_this_turn)}</span></div>
+      <div><span class="debug-key">seat_wf_stage</span><span class="debug-val" style="color:#f9e2af">${safe(data.seat_workflow_stage)}</span></div>
+      <div><span class="debug-key">user_turn</span><span class="debug-val">${safe(data.current_user_turn)}</span></div>
+      <div><span class="debug-key">ambig_seat</span><span class="debug-val">${safe(data.ambiguous_seat_reference)}</span></div>
+      <div><span class="debug-key">seat_change_req</span><span class="debug-val">${safe(data.seat_change_requested)}</span></div>
+      <div><span class="debug-key">seat_fee_inq</span><span class="debug-val">${safe(data.seat_fee_inquiry)}</span></div>
       <div><span class="debug-key">consistency_rewr</span><span class="debug-val" style="color:${data.consistency_rewrite_applied ? '#fab387' : '#585b70'}">${safe(data.consistency_rewrite_applied)}</span></div>
       <div><span class="debug-key">parse_error_type</span><span class="debug-val" style="color:#f38ba8">${safe(data.parse_error_type)}</span></div>
       <div><span class="debug-key">safe_error_applied</span><span class="debug-val" style="color:#f38ba8">${safe(data.safe_error_response_applied)}</span></div>

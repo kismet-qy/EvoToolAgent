@@ -64,6 +64,10 @@ def route_intent(
     is_pure_confirmation = normalized.get("is_pure_confirmation", False)
     confirmation_reason = normalized.get("confirmation_reason", "")
 
+    # 0pre: 否定/拒绝 + 有 pending → 简单确认不执行，不执行任何操作
+    if _is_any_rejection(normalized.get("raw_text", "")) and pending_action:
+        return _route_clarification("好的，不执行此操作。如有需要请重新告诉我。")
+
     if is_pure_confirmation:
         if pending_action:
             created_turn = pending_action.get("created_turn", 0)
@@ -103,12 +107,16 @@ def route_intent(
         return _route_unsupported_with_context(capability_required, normalized, mem)
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # 2. 纯费用/政策问句 → knowledge_policy
+    # 2. 纯费用/政策问句 → knowledge_policy（仅简单单目标）
+    #    复杂/多目标 → scenario_agent（LLM 拆解用户需求）
     # ═══════════════════════════════════════════════════════════════════════════
-    if is_fee_question and not is_execution_request:
+    if is_fee_question and not is_execution_request and not is_complex:
         return _route_knowledge_policy(normalized, mem)
     if is_policy_question and not is_execution_request and not is_complex:
         return _route_knowledge_policy(normalized, mem)
+    # 复杂/多目标 → 交给 LLM scenario_agent 拆解
+    if is_complex and not is_execution_request:
+        return _route_scenario_agent(normalized, state, mem)
 
     # ═══════════════════════════════════════════════════════════════════════════
     # 3. 简单状态查询 → simple_rule
@@ -117,7 +125,13 @@ def route_intent(
         return _route_simple_rule(normalized, mem)
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # 4. 显式敏感操作请求 → action_prepare（不执行，先创建 pending）──
+    # 4a. 模糊座位引用 → clarification
+    # ═══════════════════════════════════════════════════════════════════════════
+    if normalized.get("ambiguous_seat_reference"):
+        return _route_clarification("座位号不明确，请提供完整的座位号，如 11A、12C。")
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 4b. 显式敏感操作请求 → action_prepare（不执行，先创建 pending）──
     # ═══════════════════════════════════════════════════════════════════════════
     if is_execution_request and intent_hint == "execute":
         target_seat = normalized.get("target_seat")
@@ -348,6 +362,20 @@ def _route_clarification(reason):
         "router_branch": "clarification",
         "pending_action_exists": False,
     }
+
+
+def _is_any_rejection(msg: str) -> bool:
+    stripped = msg.strip().rstrip("。！？.!?…~ 　")
+    # 单字否定/无关词
+    if stripped in {"否", "不", "别", "没", "无", "no", "No", "NO", "n", "N", "non", "Non"}:
+        return True
+    return any(kw in msg for kw in [
+        "不换", "别换", "不要换", "不想换", "不用换",
+        "不取消", "别取消", "不要取消",
+        "不退", "别退", "不要退", "不想退",
+        "不退票", "不退款", "不退了",
+        "算了", "先不", "不用了", "不需要", "不要",
+    ])
 
 
 def _has_seat_kw(msg):

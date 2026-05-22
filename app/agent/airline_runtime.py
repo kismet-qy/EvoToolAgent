@@ -19,6 +19,7 @@ from app.agent.scenario_planner import plan_scenario
 from app.agent.order_resolver import resolve_order_reference
 from app.agent.input_normalizer import normalize_user_input
 from app.agent.intent_router import route_intent, READ_ONLY_ROUTES, STATE_CHANGING_TOOLS
+from app.agent.seat_change_workflow import prepare_seat_change, execute_pending_seat_change, verify_order_seat
 from app.knowledge.policy_retriever import retrieve_policies, get_policy_summary
 from app.memory.mem0_adapter import Mem0MemoryAdapter
 from app.core.config import settings as app_settings
@@ -52,6 +53,8 @@ def _get_or_create_session(session_id: str | None, user_id: str) -> tuple[str, d
             "last_action_type": None, "last_scenario": None, "last_intent_level": None,
             "pending_action": None, "confirmation_state": "none",
             "inquiry_context": None, "action_proposal": None, "turn": 0,
+            "current_user_turn": 0,
+            "seat_workflow_stage": "none",
             "last_recommended_seat": None, "last_seat_options_summary": None,
             "last_refund_summary": None, "last_unsupported_capability": None,
             "last_grounded_state_summary": {},
@@ -167,8 +170,19 @@ class AirlineCustomerServiceRuntime:
         user_id = state.get("user_id", "user_001")
         initial_state_id = state.get("initial_state_id", "success_active_refundable")
 
+        # V2.0.4: 诊断 session 连接
+        is_new_session = False
+        if not session_id or session_id not in _SESSIONS:
+            is_new_session = True
+
         sid, session = _get_or_create_session(session_id, user_id)
         session["turn"] += 1
+        session["_is_new_session"] = is_new_session
+        # 诊断：记录前后 session_id 对比
+        _diag_received_sid = session_id or "(empty)"
+        _diag_actual_sid = sid
+        _diag_session_was_found = not is_new_session
+        session["current_user_turn"] = session.get("current_user_turn", 0) + 1
 
         # ── 0a. Session scratchpad ──
         scratchpad = _build_scratchpad_context(session)
@@ -284,10 +298,21 @@ class AirlineCustomerServiceRuntime:
             "router_branch": route.get("router_branch", route_name),
             "pending_action_exists": route.get("pending_action_exists", bool(session.get("pending_action"))),
             "session_reset_applied": False,
+            "session_is_new": is_new_session,
+            "session_pending_action_exists": bool(session.get("pending_action")),
+            "_diag_received_session_id": str(_diag_received_sid)[:20],
+            "_diag_actual_session_id": str(_diag_actual_sid)[:20],
+            "_diag_session_was_found": _diag_session_was_found,
             # V2.0.4
             "consistency_rewrite_applied": result.get("consistency_rewrite_applied", False),
             "parse_error_type": result.get("parse_error_type"),
             "safe_error_response_applied": result.get("safe_error_response_applied", False),
+            "db_reset_applied_this_turn": session.get("_db_seeded_this_turn", False),
+            "seat_workflow_stage": session.get("seat_workflow_stage", "none"),
+            "current_user_turn": session.get("current_user_turn", 0),
+            # V2.0.4 diagnostics — raw values for debugging
+            "_diag_pending_from_session": bool(session.get("pending_action")),
+            "_diag_pending_from_result": bool(result.get("pending_action")),
         }
 
     # ── Scratchpad update ─────────────────────────────────────────────────────
@@ -452,7 +477,12 @@ class AirlineCustomerServiceRuntime:
         force_intent = route.get("force_intent_level")
 
         async with async_session() as db:
-            await seed_database(db, initial_state_id)
+            # V2.0.4: only seed on first turn of a session, not every message
+            if session.get("current_user_turn", 1) <= 1:
+                await seed_database(db, initial_state_id)
+                session["_db_seeded_this_turn"] = True
+            else:
+                session["_db_seeded_this_turn"] = False
 
             if route_name == "unsupported":
                 return self._dispatch_result(
@@ -522,115 +552,104 @@ class AirlineCustomerServiceRuntime:
     async def _dispatch_pending_action(self, message, normalized, route, session, db, merged_context):
         pending = session.get("pending_action", {})
         action = pending.get("action_name") or pending.get("action", "none")
-        order_id = pending.get("order_id")
-        target_seat = pending.get("target_seat")
-        # Check expiration
-        created_turn = pending.get("created_turn", 0)
-        current_turn = session.get("turn", 0)
-        if created_turn and current_turn - created_turn > 2:
+        current_user_turn = session.get("current_user_turn", 0)
+
+        # V2.0.4: delegate to seat_change_workflow for change_seat
+        if action == "change_seat":
+            wf_result = await execute_pending_seat_change(
+                session, message, current_user_turn, db)
+
+            answer = ""
+            if wf_result["stage"] == "verified_success":
+                old = pending.get("current_seat", "?")
+                new = wf_result["verified_current_seat"]
+                answer = f"已为您将座位从 {old} 更换到 {new}，并已验证当前座位为 {new}。"
+                session["last_seat"] = new
+            elif wf_result.get("pending_action_expired"):
+                answer = "之前的换座请求已过期，请重新提出换座请求。"
+            elif wf_result.get("blocked_reason"):
+                answer = f"换座操作未能完成：{wf_result['blocked_reason']}。当前没有执行任何座位变更。"
+            else:
+                answer = "换座操作未完成。当前没有执行任何座位变更。"
+
+            return self._dispatch_result(
+                answer=answer,
+                workflow="seat",
+                intent_level="execute" if wf_result["write_action_executed"] else "query_only",
+                tools_executed=wf_result.get("tools_executed", []),
+                tools_blocked=wf_result.get("tools_blocked", []),
+                scenario=session.get("last_scenario", "general_query"),
+                resolved_order_id=wf_result.get("order_id"),
+                pending_action=session.get("pending_action"),
+                write_action_executed=wf_result["write_action_executed"],
+                grounded_state_summary={
+                    "post_write_verification_passed": wf_result["post_write_verification_passed"],
+                    "verified_current_seat": wf_result.get("verified_current_seat"),
+                    "expected_target_seat": wf_result.get("expected_target_seat"),
+                },
+            )
+
+        # cancel_order path — only if action explicitly matches
+        if action != "cancel_order":
             session["pending_action"] = None
             return self._dispatch_result(
-                answer="之前的操作已过期，请重新确认您要执行的操作。",
+                answer=f"无法识别的待确认操作类型 ({action})，已清除。请重新提出请求。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=[], tools_blocked=[],
+                scenario="unknown_pending_action",
+            )
+
+        # Check expiration for cancel
+        created_turn = pending.get("created_user_turn") or pending.get("created_turn", 0)
+        expires_after = pending.get("expires_after_user_turns") or pending.get("expires_after_turns", 3)
+        if created_turn and current_user_turn - created_turn > expires_after:
+            session["pending_action"] = None
+            return self._dispatch_result(
+                answer="之前的取消请求已过期，请重新提出。",
                 workflow="order_flight", intent_level="query_only",
                 tools_executed=[], tools_blocked=[], scenario="pending_expired",
                 needs_clarification=True)
 
-        # Check seat mismatch: user mentions different seat than pending
-        user_seat = normalized.get("target_seat")
-        if action == "change_seat" and target_seat and user_seat and user_seat != target_seat:
-            session["pending_action"] = None
-            return self._dispatch_result(
-                answer=f"您之前推荐的是 {target_seat}，现在提到了 {user_seat}。请问您想换到哪个座位？",
-                workflow="seat", intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="seat_mismatch_clarification",
-                needs_clarification=True)
-
+        order_id = pending.get("order_id")
         resolution = await resolve_order_reference(message, session, db, merged_context)
         resolved_id = resolution.get("order_id") or order_id
         if resolved_id:
             session["last_order_id"] = resolved_id
 
-        wf = "refund_cancel" if action == "cancel_order" else "seat"
+        wf = "refund_cancel"
         executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
-        if flight_id:
-            session["last_flight_id"] = flight_id
-            self._capture_flight_info(session, results)
-
-        if wf == "seat" and "get_seat_map" in dict(results):
-            seat_data = results.get("get_seat_map", {}).get("data", {})
-            rec = _analyze_seat_preferences(seat_data, pending.get("seat_preferences", {}), session.get("last_seat"))
-            if rec:
-                results["_seat_recommendation"] = rec
-                if not target_seat:
-                    target_seat = rec.get("recommended_seat")
-                session["last_recommended_seat"] = target_seat
-                session["last_seat_options_summary"] = f"可用: {', '.join(rec.get('available_preferred_seats', [])[:5])}"
-
         s_exec, s_blocked, s_warnings, s_results = await self._execute_sensitive_tools(
-            db, wf, "execute", resolved_id, target_seat)
+            db, wf, "execute", resolved_id, None)
         executed.extend(s_exec)
         for k, v in s_results.items():
             results[k] = v
 
         write_executed = bool(s_exec)
-
-        # ── Post-write verification for change_seat ──
-        post_write_verified = False
-        verified_current_seat = None
-        if write_executed and action == "change_seat" and resolved_id:
-            post_write_verified, verified_current_seat = await self._verify_change_seat(
-                db, resolved_id, target_seat)
-            if not post_write_verified:
-                write_executed = False
-                s_blocked = list(s_blocked) + ["change_seat"]
-                s_warnings = list(s_warnings) + [f"换座后验证失败: 当前座位={verified_current_seat}, 目标座位={target_seat}"]
-
         if write_executed:
             session["pending_action"] = None
-            if action == "change_seat" and verified_current_seat:
-                session["last_seat"] = verified_current_seat
-                session["last_seat_options_summary"] = None
-                session["last_recommended_seat"] = None
-        else:
-            # Keep pending_action if execution was blocked or verification failed
-            pass  # already kept via session["pending_action"] not cleared
 
-        policies = retrieve_policies(message, pending.get("scenario", ""), wf)
-        policy_summary = get_policy_summary(policies)
         clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
-        seat_rec = results.pop("_seat_recommendation", None)
-
         answer = await self._generate_answer(
-            message=message, user_goal=f"执行 {action}",
-            scenario=pending.get("scenario", "general_query"),
-            intent_level="execute" if write_executed else "query_only",
-            tool_results=clean_results, policies_summary=policy_summary,
-            seat_recommendation=seat_rec,
+            message=message, user_goal="执行取消",
+            scenario="refund_advice", intent_level="execute" if write_executed else "query_only",
+            tool_results=clean_results, policies_summary="",
+            seat_recommendation=None,
             blocked=s_blocked, warnings=s_warnings,
             needs_clarification=False, clarification_options=None,
             pending_confirmed=write_executed, pending_rejected=False,
             merged_context=merged_context,
-            write_action_executed=write_executed,
-            post_write_verified=post_write_verified,
+            write_action_executed=write_executed, post_write_verified=True,
         )
 
-        session["last_scenario"] = pending.get("scenario")
         return self._dispatch_result(
             answer=answer, workflow=wf, intent_level="execute" if write_executed else "query_only",
             tools_executed=executed, tools_blocked=s_blocked,
-            scenario=pending.get("scenario", "general_query"),
-            resolved_order_id=resolved_id,
-            policies_used=[p["policy_type"] for p in policies],
+            scenario="refund_advice", resolved_order_id=resolved_id,
             pending_action=session.get("pending_action"),
             write_action_executed=write_executed,
             resolution_source=resolution.get("resolution_source"),
-            grounded_state_summary={
-                "pending_action_cleared": write_executed,
-                "post_write_verification_passed": post_write_verified,
-                "verified_current_seat": verified_current_seat,
-                "expected_target_seat": target_seat,
-            },
         )
+        
 
     async def _dispatch_knowledge_policy(self, message, normalized, route, session, db, merged_context):
         wf = route.get("workflow", "order_flight")
@@ -788,6 +807,10 @@ class AirlineCustomerServiceRuntime:
     async def _dispatch_action_prepare(self, message, normalized, route, session, db, merged_context):
         """显式敏感操作请求 → 创建 pending_action，不执行。"""
         wf = route.get("workflow", "order_flight")
+        target_seat = normalized.get("target_seat")
+        action_name = "cancel_order" if wf == "refund_cancel" else "change_seat"
+        current_user_turn = session.get("current_user_turn", 0)
+
         resolution = await resolve_order_reference(message, session, db, merged_context)
         resolved_id = resolution.get("order_id")
         if not resolved_id:
@@ -799,36 +822,71 @@ class AirlineCustomerServiceRuntime:
                 resolution_source=resolution.get("resolution_source"))
 
         session["last_order_id"] = resolved_id
+
+        # V2.0.4: delegate to seat_change_workflow.prepare for change_seat
+        if action_name == "change_seat" and not target_seat:
+            return self._dispatch_result(
+                answer=f"好的，您想换座。当前订单 {resolved_id}。请告诉我您想换到哪个座位，例如 11A、12C。",
+                workflow="seat", intent_level="query_only",
+                tools_executed=[], tools_blocked=[],
+                scenario="action_prepare_no_target",
+                resolved_order_id=resolved_id,
+                resolution_source=resolution.get("resolution_source"))
+
+        if action_name == "change_seat" and target_seat:
+            prep_result = await prepare_seat_change(
+                session, resolved_id, target_seat, current_user_turn, db)
+
+            if not prep_result["available"]:
+                return self._dispatch_result(
+                    answer=f"座位 {target_seat} 不可用：{prep_result['blocked_reason']}",
+                    workflow="seat", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[],
+                    scenario="action_prepare_unavailable",
+                    resolved_order_id=resolved_id,
+                    resolution_source=resolution.get("resolution_source"))
+
+            pending = prep_result.get("pending_action")
+            current_seat = prep_result.get("current_seat", "?")
+            answer = f"我已找到您要换到的座位 {target_seat}。您当前座位为 {current_seat}。请确认是否将座位从 {current_seat} 更换到 {target_seat}。确认后我再执行。"
+
+            # 诊断：直接把 prep_result 的关键字段写入 session，确保 response 可见
+            if pending:
+                session["pending_action"] = pending
+                session["confirmation_state"] = "pending_action"
+                session["seat_workflow_stage"] = "waiting_confirmation"
+
+            return self._dispatch_result(
+                answer=answer, workflow="seat", intent_level="need_confirmation",
+                tools_executed=[], tools_blocked=[],
+                scenario="action_prepare", resolved_order_id=resolved_id,
+                pending_action=pending, write_action_executed=False,
+                resolution_source=resolution.get("resolution_source"),
+                grounded_state_summary={
+                    "seat_workflow_stage": prep_result["stage"],
+                    "target_seat": target_seat,
+                    "current_seat": current_seat,
+                },
+            )
+
+        # cancel_order path (existing simple logic)
         executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
         if flight_id:
             session["last_flight_id"] = flight_id
             self._capture_flight_info(session, results)
 
-        target_seat = normalized.get("target_seat")
-        action_name = "cancel_order" if wf == "refund_cancel" else "change_seat"
-
-        pending = None
-        if action_name == "change_seat" and target_seat:
-            pending = self._create_pending_action_for_seat_change(
-                resolved_id, target_seat, "direct_execution_request", session.get("turn", 0))
-        elif action_name == "cancel_order":
-            pending = self._create_pending_action_for_cancel(
-                resolved_id, "direct_execution_request", session.get("turn", 0))
-
+        pending = self._create_pending_action_for_cancel(
+            resolved_id, "direct_execution_request", current_user_turn)
         if pending:
             session["pending_action"] = pending
             session["confirmation_state"] = "pending_action"
 
         clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
-        policies = retrieve_policies(message, "", wf)
-        policy_summary = get_policy_summary(policies)
-
         answer = await self._generate_answer(
             message=message, user_goal=f"请求执行 {action_name}",
             scenario="action_prepare", intent_level="need_confirmation",
-            tool_results=clean_results, policies_summary=policy_summary,
-            seat_recommendation=None,
-            blocked=[], warnings=[],
+            tool_results=clean_results, policies_summary="",
+            seat_recommendation=None, blocked=[], warnings=[],
             needs_clarification=False, clarification_options=None,
             pending_confirmed=False, pending_rejected=False,
             merged_context=merged_context,
@@ -838,7 +896,6 @@ class AirlineCustomerServiceRuntime:
             answer=answer, workflow=wf, intent_level="need_confirmation",
             tools_executed=executed, tools_blocked=[],
             scenario="action_prepare", resolved_order_id=resolved_id,
-            policies_used=[p["policy_type"] for p in policies],
             pending_action=pending, write_action_executed=False,
             resolution_source=resolution.get("resolution_source"),
         )

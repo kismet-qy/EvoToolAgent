@@ -38,6 +38,8 @@ _EXECUTE_PATTERNS = [
     "帮我取消", "替我取消", "给我取消", "直接取消",
     "帮我退", "替我退", "帮我办理退票",
     "帮我换到", "换到", "换座到", "帮我换",
+    "换座", "换座位", "我要换", "换一下",
+    "换个", "改座", "改成",
 ]
 _BOOKING_PATTERNS = [
     "帮我订", "订一张", "订票", "预订", "购买", "买票",
@@ -101,17 +103,58 @@ def normalize_user_input(
         normalized_order_id = f"order_{suffix}"
         explicit_order_id = m.group(0)
 
-    # ── target_seat ──
-    m = re.search(r'\b(\d{1,2}[A-F])\b', msg)
-    target_seat = m.group(1) if m else None
+    # ── target_seat (V2.0.4: 精确提取 + 模糊检测) ──
+    target_seat = None
+    ambiguous_seat_reference = False
+    seat_change_requested = False
+    seat_fee_inquiry = False
+
+    # 精确: 数字 + 大写字母 (11A, 12C, 14F)，支持小写、空格、中文相邻
+    # 不能用 \b — Python 3 Unicode 模式把中文当 word char，\b 在"换12C"之间不匹配
+    m = re.search(r'(?:^|[^A-Za-z0-9])(\d{1,2})\s*([A-Fa-f])(?:[^A-Za-z0-9]|$)', msg)
+    if m:
+        target_seat = f"{m.group(1)}{m.group(2).upper()}"
+        seat_change_requested = "换" in msg or any(kw in msg for kw in ["换到", "换座到", "换去", "改成"] + _EXECUTE_PATTERNS)
+
+    # 模糊: 只有数字没有字母 ("换12", "换12吧", "12")
+    if not target_seat:
+        m = re.search(r'换\s*(\d{1,2})\b', msg)
+        if m:
+            ambiguous_seat_reference = True
+            seat_change_requested = True
+
+    # 换座请求检测（无具体座位号）
+    if not seat_change_requested:
+        seat_change_requested = _match_any(msg, ["换座", "帮我换", "我要换", "换个座位", "换个位置"])
 
     # ── 检测 ──
     is_fee_question = _match_any(msg, _FEE_PATTERNS)
+
+    # 换座费用问询（依赖 is_fee_question）
+    seat_fee_inquiry = is_fee_question and _match_any(msg, _SEAT_KW + ["换座", "换到", "换座位"])
     is_policy_question = _match_any(msg, _POLICY_PATTERNS)
     is_possibility_inquiry = _match_any(msg, _POSSIBILITY_PATTERNS)
     is_booking_request = _match_any(msg, _BOOKING_PATTERNS)
     is_rebooking_request = _match_any(msg, _REBOOKING_PATTERNS)
-    is_execution_request = _match_any(msg, _EXECUTE_PATTERNS) and not is_fee_question
+    # 否定/拒绝检测
+    _NEGATION_KW = [
+        "不换", "别换", "不要换", "不想换", "不用换",
+        "不取消", "别取消", "不要取消",
+        "不退", "别退", "不要退", "不想退",
+        "不退了", "别退了", "不退票", "不退款",
+        "算了", "先不", "不用了", "不需要", "不退了",
+        "否", "不", "别", "不要", "没", "无", "没有", "不是", "不对", "没事",
+        "no", "No", "NO",
+    ]
+    # 只要消息整体表达的就是拒绝语义
+    _is_rejection = _match_any(msg, _NEGATION_KW) or (
+        msg.strip().startswith("不") and len(msg.strip()) <= 6 and seat_change_requested
+    )
+
+    # 执行请求：匹配执行模式 OR (有目标座位号 + 消息含"换")，排除否定句
+    is_execution_request = (not _is_rejection) and (
+        (_match_any(msg, _EXECUTE_PATTERNS) or (target_seat is not None and "换" in msg))
+        and not is_fee_question)
     is_confirmation = _match_any(msg, _CONFIRMATION_PATTERNS) and (pending_action is not None)
 
     if _match_any(msg, ["好的", "行", "可以", "对", "是"]) and not pending_action:
@@ -159,6 +202,9 @@ def normalize_user_input(
         "explicit_order_id": explicit_order_id,
         "normalized_order_id": normalized_order_id,
         "target_seat": target_seat,
+        "ambiguous_seat_reference": ambiguous_seat_reference,
+        "seat_change_requested": seat_change_requested,
+        "seat_fee_inquiry": seat_fee_inquiry,
         "seat_preferences": seat_preferences,
         "time_constraints": time_constraints,
         "destination_constraints": destination_constraints,
@@ -244,8 +290,18 @@ def _detect_pure_confirmation(msg: str, pending_action: dict | None) -> tuple[bo
                 # 包含确认词但无pending_action，仍算纯确认（router会处理为clarification）
                 return True, f"确认词'{kw}'，无pending_action → 纯确认（router转为clarification）"
 
-    # 无确认词但pending_action存在 + 短消息可能是确认
+    # 否定/无关单字/短词 → 绝对不视为确认
+    _NEGATION_SINGLE = {"否", "不", "别", "没", "无", "不要", "没有", "不是", "不对",
+                        "no", "n", "N", "No", "NO", "non", "Non",
+                        "别吧", "不换", "不退", "不取消", "不要了", "不换了", "没事", "没了"}
+    if stripped in _NEGATION_SINGLE or stripped.rstrip("。！？.!?…~ 　") in _NEGATION_SINGLE:
+        return False, f"否定/无关词'{stripped}' → 不是确认"
+
+    # 无确认词但pending_action存在 + 短消息
+    # 关键：单字且不在确认白名单里的，不视为确认（中文单字歧义太大）
     if pending_action and total_len <= 8 and cn_chars <= 5:
+        if cn_chars == 1 and stripped not in _SINGLE_CHAR_CONFIRM:
+            return False, f"单字'{stripped}'不在确认白名单 → 不是确认"
         return True, f"极短消息({total_len}字符) + pending_action存在 → 疑似确认"
 
     return False, "消息不包含确认关键词"

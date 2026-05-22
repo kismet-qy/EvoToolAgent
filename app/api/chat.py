@@ -1,4 +1,4 @@
-"""Chat 接口 — V2.0.3.1 session scratchpad + Mem0 memory。"""
+"""Chat 接口 — V2.0.4 safe error handling。"""
 
 from fastapi import APIRouter
 from app.schemas.chat import ChatRequest, ChatResponse
@@ -10,10 +10,53 @@ _runtime = AirlineCustomerServiceRuntime()
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(req: ChatRequest):
-    result = await _runtime.handle_message(
-        req.message,
-        session_state={"session_id": req.session_id, "user_id": req.user_id},
-    )
+    try:
+        result = await _runtime.handle_message(
+            req.message,
+            session_state={"session_id": req.session_id, "user_id": req.user_id},
+        )
+    except Exception:
+        result = {
+            "answer": "抱歉，系统处理请求时遇到内部问题。当前没有执行任何订单或座位变更。您可以重新说明要办理的内容。",
+            "session_id": req.session_id or "",
+            "route": "error", "scenario": "error", "workflow": "unknown",
+            "intent_level": "query_only",
+            "resolved_order_id": None, "policies_used": [], "tools_executed": [],
+            "tools_blocked": [], "pending_action": None, "write_action_executed": False,
+            "session_state_summary": {},
+            "needs_clarification": False, "clarification_options": None,
+            "normalized_input": {}, "intent_route": {},
+            "grounded_state_summary": {},
+            "memory_available": False, "memory_hits_count": 0,
+            "memory_used_for_routing": False, "memory_used_for_order_resolution": False,
+            "memory_context": {},
+            "session_context_used": False,
+            "session_last_order_id": None, "session_last_workflow": None,
+            "session_last_topic": None, "last_recommended_seat": None,
+            "merged_context_summary": "", "resolution_source": None,
+            "mem0_provider_mode": "unavailable",
+            "mem0_raw_hits_count": 0, "mem0_parsed_hits_count": 0,
+            "mem0_last_add_success": None, "mem0_last_search_success": None,
+            "mem0_last_add_error": "", "mem0_last_search_error": "",
+            "confirmation_state": None, "pending_action_valid": None,
+            "pending_action_expired": None,
+            "post_write_verification_passed": None,
+            "verified_current_seat": None, "expected_target_seat": None,
+            "is_pure_confirmation": False, "confirmation_reason": "",
+            "router_branch": "error", "pending_action_exists": False,
+            "session_reset_applied": False, "session_is_new": False,
+            "session_pending_action_exists": False,
+            "_diag_received_session_id": "", "_diag_actual_session_id": "",
+            "_diag_session_was_found": False,
+            "_diag_pending_from_session": False, "_diag_pending_from_result": False,
+            "consistency_rewrite_applied": False,
+            "parse_error_type": "global_handler", "safe_error_response_applied": True,
+            "db_reset_applied_this_turn": False,
+            "seat_workflow_stage": "none", "current_user_turn": 0,
+            "ambiguous_seat_reference": False, "seat_change_requested": False,
+            "seat_fee_inquiry": False,
+        }
+
     return ChatResponse(
         answer=result["answer"],
         session_id=result["session_id"],
@@ -33,7 +76,6 @@ async def chat(req: ChatRequest):
         normalized_input=result.get("normalized_input"),
         intent_route=result.get("intent_route"),
         grounded_state_summary=result.get("grounded_state_summary"),
-        # V2.0.3.1
         memory_available=result.get("memory_available", False),
         memory_hits_count=result.get("memory_hits_count", 0),
         memory_used_for_routing=result.get("memory_used_for_routing", False),
@@ -64,8 +106,21 @@ async def chat(req: ChatRequest):
         router_branch=result.get("router_branch", ""),
         pending_action_exists=result.get("pending_action_exists", False),
         session_reset_applied=result.get("session_reset_applied", False),
+        session_is_new=result.get("session_is_new", True),
+        session_pending_action_exists=result.get("session_pending_action_exists", False),
+        _diag_received_session_id=result.get("_diag_received_session_id", ""),
+        _diag_actual_session_id=result.get("_diag_actual_session_id", ""),
+        _diag_session_was_found=result.get("_diag_session_was_found", False),
+        _diag_pending_from_session=result.get("_diag_pending_from_session", False),
+        _diag_pending_from_result=result.get("_diag_pending_from_result", False),
         consistency_rewrite_applied=result.get("consistency_rewrite_applied", False),
         parse_error_type=result.get("parse_error_type"),
         safe_error_response_applied=result.get("safe_error_response_applied", False),
+        db_reset_applied_this_turn=result.get("db_reset_applied_this_turn", False),
+        seat_workflow_stage=result.get("seat_workflow_stage", "none"),
+        current_user_turn=result.get("current_user_turn", 0),
+        ambiguous_seat_reference=result.get("normalized_input", {}).get("ambiguous_seat_reference", False),
+        seat_change_requested=result.get("normalized_input", {}).get("seat_change_requested", False),
+        seat_fee_inquiry=result.get("normalized_input", {}).get("seat_fee_inquiry", False),
         status="ok",
     )
