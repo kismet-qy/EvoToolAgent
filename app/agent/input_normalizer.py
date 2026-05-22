@@ -1,6 +1,6 @@
 """Input Normalizer — 将原始用户消息归约为结构化意图描述。
 
-在进入场景规划/意图路由之前调用，纯规则驱动（不依赖 LLM）。
+V2.0.3: 支持 memory_context 用于 followup 检测和隐式引用。
 """
 
 import re
@@ -9,29 +9,21 @@ import re
 # 关键词字典
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# 费用问句
 _FEE_PATTERNS = [
     "多少钱", "费用", "收费", "价格", "补差价", "要钱吗", "收费吗",
-    "付费", "额外费用", "加钱", "收费多少", "多少钱啊",
+    "付费", "额外费用", "加钱", "收费多少", "多少钱啊", "花钱吗",
+    "费用呢", "花钱", "要钱",
 ]
-
-# 政策问句
 _POLICY_PATTERNS = [
     "规则", "政策", "规定", "条款", "条件", "什么条件",
     "什么影响", "有什么影响", "后果", "取消以后", "换了以后",
     "能退吗", "能不能退", "还能退吗", "可退吗",
     "可以换吗", "能换吗", "能不能换", "可以选吗",
 ]
-
-# 可能性问句（意愿表达）
 _POSSIBILITY_PATTERNS = [
-    "能不能", "可以吗", "可以...吗", "能...吗",
-    "可不可以", "行不行", "是否可", "是不是",
-    "我想看看", "看看有没有", "有什么", "有哪些",
-    "有没有", "有...吗",
+    "能不能", "可以吗", "可不可以", "行不行", "是否可", "是不是",
+    "我想看看", "看看有没有", "有什么", "有哪些", "有没有",
 ]
-
-# 确认信号
 _CONFIRMATION_PATTERNS = [
     "确认取消", "确定取消", "帮我取消", "直接取消", "立刻取消",
     "确认退", "确定退", "帮我退", "直接退",
@@ -39,15 +31,11 @@ _CONFIRMATION_PATTERNS = [
     "那就换", "那换", "行换", "可以换吧", "换吧",
     "好的", "行", "可以", "对", "是",
 ]
-
-# 执行请求信号（显式命令式）
 _EXECUTE_PATTERNS = [
     "帮我取消", "替我取消", "给我取消", "直接取消",
     "帮我退", "替我退", "帮我办理退票",
     "帮我换到", "换到", "换座到", "帮我换",
 ]
-
-# 预订/改签信号（暂不支持）
 _BOOKING_PATTERNS = [
     "帮我订", "订一张", "订票", "预订", "购买", "买票",
     "帮我定", "定一张", "帮我买", "我要买",
@@ -57,93 +45,104 @@ _REBOOKING_PATTERNS = [
     "变更航班", "帮改", "换航班", "换个航班",
     "赶不上了", "错过了", "误机", "晚点",
 ]
-
-# 座位偏好
 _WINDOW_KW = ["靠窗", "窗边", "窗口", "窗户", "window", "靠窗户"]
 _AISLE_KW = ["过道", "走道", "aisle", "走廊", "靠过道", "靠走道"]
 _MIDDLE_AVOID_KW = ["中间", "别给我中间", "不要中间", "不想中间", "免中间", "别中间"]
 _EXIT_ROW_KW = ["出口排", "紧急出口", "exit", "安全出口", "安全门"]
-
-# 时间约束
 _TIME_PATTERNS = [
     r'明天', r'后天', r'今天', r'下周', r'下个月',
     r'早上', r'上午', r'中午', r'下午', r'晚上',
     r'\d+点', r'\d+:\d+', r'\d+号', r'\d+日',
 ]
-
-# 目的地约束
 _DEST_PATTERNS = [
     "飞北京", "飞上海", "飞广州", "飞深圳", "飞成都",
     "去北京", "去上海", "去广州", "去深圳", "去成都",
     "飞往", "目的地",
 ]
+_IMPLICIT_ORDER_KW = ["我的航班", "我的票", "我的订单", "我那张票", "我这票",
+                      "这张票", "那趟航班", "刚才那个", "之前那个", "上个",
+                      "我这个", "我那"]
+_FOLLOWUP_KW = ["那", "那就", "那你", "那这样", "这么说", "推荐", "给我推荐",
+                "推荐一个", "给我推荐个", "换好一点的", "好一点的"]
+_UPGRADE_KW = ["升舱", "升级舱位", "升等", "升级", "upgrade"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Main API
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def normalize_user_input(message: str, session_state: dict | None = None) -> dict:
-    """将用户消息归一化为结构化意图描述。纯规则驱动。"""
+def normalize_user_input(
+    message: str,
+    session_state: dict | None = None,
+    memory_context: dict | None = None,
+) -> dict:
+    """将用户消息归一化为结构化意图描述。"""
     state = session_state or {}
+    mem = memory_context or {}
     msg = message
     pending_action = state.get("pending_action")
 
-    # ── 基础字段 ──
     clean_text = msg.strip()
 
-    # ── order_id ──
+    # ── order_id: 显式 + 变形归一化 ──
+    explicit_order_id = None
+    normalized_order_id = None
+    # 标准格式
     m = re.search(r'order_[a-zA-Z0-9_]+', msg)
-    explicit_order_id = m.group(0) if m else None
+    if m:
+        explicit_order_id = m.group(0)
+        normalized_order_id = explicit_order_id
+    # 变形: order001, order 001, order-001, ORDER001
+    m = re.search(r'order[\s\-]*(\w+)', msg, re.IGNORECASE)
+    if m and not normalized_order_id:
+        suffix = m.group(1).lower()
+        normalized_order_id = f"order_{suffix}"
+        explicit_order_id = m.group(0)
 
     # ── target_seat ──
     m = re.search(r'\b(\d{1,2}[A-F])\b', msg)
     target_seat = m.group(1) if m else None
 
-    # ── 检测检测 ──
+    # ── 检测 ──
     is_fee_question = _match_any(msg, _FEE_PATTERNS)
     is_policy_question = _match_any(msg, _POLICY_PATTERNS)
     is_possibility_inquiry = _match_any(msg, _POSSIBILITY_PATTERNS)
     is_booking_request = _match_any(msg, _BOOKING_PATTERNS)
     is_rebooking_request = _match_any(msg, _REBOOKING_PATTERNS)
-
-    # 确认 / 执行检测
     is_execution_request = _match_any(msg, _EXECUTE_PATTERNS) and not is_fee_question
     is_confirmation = _match_any(msg, _CONFIRMATION_PATTERNS) and (pending_action is not None)
 
-    # 如用户说"好的/行"但没有 pending_action，不算确认
     if _match_any(msg, ["好的", "行", "可以", "对", "是"]) and not pending_action:
         is_confirmation = False
 
-    # ── 域检测 ──
-    detected_domain = _detect_domain(msg, is_booking_request, is_rebooking_request)
+    # ── 隐式引用 & 后续检测 (V2.0.3) ──
+    is_followup = _detect_followup(msg, mem)
+    implicit_reference_type = _detect_implicit_reference(msg, mem)
+
+    # ── 域检测 (增强: 跟踪问题从 memory 继承 domain) ──
+    detected_domain = _detect_domain_enhanced(msg, is_booking_request, is_rebooking_request, is_followup, mem)
 
     # ── 动作类型 ──
     action_type = _detect_action_type(
         msg, is_fee_question, is_policy_question, is_possibility_inquiry,
         is_execution_request, is_confirmation, is_booking_request, is_rebooking_request,
-        pending_action,
+        pending_action, is_followup, mem,
     )
 
     # ── intent_level_hint ──
-    intent_level_hint = _infer_intent_level(
-        action_type, is_execution_request, is_confirmation, pending_action,
-    )
+    intent_level_hint = _infer_intent_level(action_type, is_execution_request, is_confirmation, pending_action)
+
+    # ── 能力需求检测 ──
+    capability_required, capability_supported = _detect_capability(msg, is_fee_question)
 
     # ── 座位偏好 ──
     seat_preferences = _parse_seat_preferences(msg)
 
-    # ── 时间/目的地约束 ──
+    # ── 约束 ──
     time_constraints = _parse_time_constraints(msg)
     destination_constraints = _parse_dest_constraints(msg)
-
-    # ── 复杂度 ──
     is_complex_multi_goal = _detect_multi_goal(msg, is_fee_question, is_policy_question)
-
-    # ── 置信度 ──
-    confidence = _estimate_confidence(msg, detected_domain, action_type)
-
-    # ── 归一化说明 ──
-    notes = _build_notes(msg, detected_domain, action_type, intent_level_hint, is_fee_question)
+    confidence = _estimate_confidence(msg, detected_domain, action_type, is_followup, mem)
+    notes = _build_notes(msg, detected_domain, action_type, intent_level_hint, is_fee_question, is_followup, mem)
 
     return {
         "raw_text": message,
@@ -152,6 +151,7 @@ def normalize_user_input(message: str, session_state: dict | None = None) -> dic
         "action_type": action_type,
         "intent_level_hint": intent_level_hint,
         "explicit_order_id": explicit_order_id,
+        "normalized_order_id": normalized_order_id,
         "target_seat": target_seat,
         "seat_preferences": seat_preferences,
         "time_constraints": time_constraints,
@@ -161,30 +161,77 @@ def normalize_user_input(message: str, session_state: dict | None = None) -> dic
         "is_fee_question": is_fee_question,
         "is_policy_question": is_policy_question,
         "is_complex_multi_goal": is_complex_multi_goal,
+        "is_followup": is_followup,
+        "implicit_reference_type": implicit_reference_type,
+        "capability_required": capability_required,
+        "capability_supported": capability_supported,
         "confidence": confidence,
         "normalization_notes": notes,
     }
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# helpers
+# Followup & implicit reference (V2.0.3)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _match_any(text: str, patterns: list[str]) -> bool:
-    return any(p in text for p in patterns)
+def _detect_followup(msg: str, mem: dict) -> bool:
+    """检测是否为后续追问（依赖前文语境）。"""
+    # 显式 followup 词
+    if _match_any(msg, _FOLLOWUP_KW):
+        return True
+    # 费用/政策追问无显式主语 → 可能依赖前文
+    if _match_any(msg, _FEE_PATTERNS + ["收费吗", "要钱吗", "花钱吗", "费用呢"]):
+        if not _match_any(msg, ["座位", "订单", "票", "航班", "退", "换"]):
+            return bool(mem.get("recent_topic"))
+    # 升舱追问
+    if _match_any(msg, _UPGRADE_KW):
+        return True
+    return False
 
 
-def _detect_domain(msg: str, is_booking: bool, is_rebooking: bool) -> str:
+def _detect_implicit_reference(msg: str, mem: dict) -> str | None:
+    """检测隐式引用类型。"""
+    if _match_any(msg, _IMPLICIT_ORDER_KW):
+        return "order"
+    if _match_any(msg, ["我的座位", "坐哪", "坐在"]):
+        return "seat"
+    if _match_any(msg, _UPGRADE_KW):
+        return "upgrade"
+    # 无显式主语的 followup
+    if _detect_followup(msg, mem) and not _match_any(msg, ["order_", "订单号", "哪个", "哪一"]):
+        if mem.get("recent_topic") == "seat":
+            return "seat"
+        elif mem.get("recent_topic") == "refund":
+            return "refund"
+    return None
+
+
+def _detect_capability(msg: str, is_fee: bool) -> tuple[str | None, bool]:
+    """检测所需能力及是否支持。"""
+    if _match_any(msg, _UPGRADE_KW) and is_fee:
+        return "upgrade_quote", False
+    if _match_any(msg, _UPGRADE_KW):
+        return "upgrade_quote", False
+    if _match_any(msg, ["改签", "变更航班", "补差价改签"]):
+        return "rebooking", False
+    return None, True
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Enhanced detection helpers (V2.0.3)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _detect_domain_enhanced(msg, is_booking, is_rebooking, is_followup, mem):
     if is_booking:
         return "booking"
     if is_rebooking:
         return "rebooking"
-    seat_kw = ["座位", "座", "靠窗", "过道", "中间", "出口排", "换座", "换到", "坐哪", "座位图"]
+    seat_kw = ["座位", "座", "靠窗", "过道", "中间", "出口排", "换座", "换到", "坐哪", "座位图", "升舱"]
     refund_kw = ["退款", "退票", "退", "取消", "不想要"]
     flight_kw = ["航班", "飞", "起飞", "到达", "几点", "什么时候"]
     order_kw = ["订单", "票", "order"]
 
-    if any(kw in msg for kw in seat_kw):
+    if any(kw in msg for kw in seat_kw + _UPGRADE_KW):
         return "seat"
     if any(kw in msg for kw in refund_kw):
         return "refund"
@@ -192,13 +239,18 @@ def _detect_domain(msg: str, is_booking: bool, is_rebooking: bool) -> str:
         return "flight"
     if any(kw in msg for kw in order_kw):
         return "order"
+
+    # Followup without explicit domain → inherit from memory
+    if is_followup and mem.get("recent_topic"):
+        topic = mem["recent_topic"]
+        if topic in ("seat", "refund", "order_flight"):
+            return topic if topic != "order_flight" else "order"
+
     return "unknown"
 
 
-def _detect_action_type(
-    msg, is_fee, is_policy, is_possibility,
-    is_exec, is_confirm, is_booking, is_rebooking, pending_action,
-) -> str:
+def _detect_action_type(msg, is_fee, is_policy, is_possibility, is_exec, is_confirm,
+                        is_booking, is_rebooking, pending_action, is_followup, mem):
     if is_booking:
         return "unsupported"
     if is_rebooking:
@@ -219,22 +271,69 @@ def _detect_action_type(
         return "preference_request"
     if _match_any(msg, ["换座", "换到", "换一下", "换个"]) and not is_exec:
         return "preference_request"
+    if _match_any(msg, ["换好一点的", "好一点的"]) and is_followup:
+        return "preference_request"
+
+    # 升舱费用
+    if _match_any(msg, _UPGRADE_KW):
+        return "fee_inquiry" if is_fee else "possibility_inquiry"
 
     # 状态查询
     if _match_any(msg, ["在哪", "是什么", "怎么样", "状态", "查询", "查", "是哪个", "几点飞", "什么时候飞", "哪个航班"]):
         return "status_query"
+    if _match_any(msg, ["从哪", "飞到哪", "飞哪", "几点"]):
+        return "status_query"
 
-    # 如果同时有费用和政策
     if is_fee and is_policy:
         return "policy_question"
-
     if _match_any(msg, ["取消", "退", "退款", "退票"]):
         return "possibility_inquiry"
 
     return "unknown"
 
 
-def _infer_intent_level(action_type: str, is_exec: bool, is_confirm: bool, pending_action: dict | None) -> str:
+def _estimate_confidence(msg, domain, action_type, is_followup, mem):
+    if domain == "unknown":
+        return 0.7 if is_followup and mem.get("recent_topic") else 0.5
+    if action_type == "unknown":
+        return 0.7 if is_followup else 0.6
+    if action_type in ("unsupported",):
+        return 0.95
+    if action_type in ("fee_inquiry", "policy_question", "status_query"):
+        return 0.9
+    if action_type in ("confirmation", "execute_request"):
+        return 0.85
+    return 0.75
+
+
+def _build_notes(msg, domain, action_type, intent, is_fee, is_followup, mem):
+    notes = []
+    if domain == "unknown":
+        notes.append("domain not confidently detected")
+    if action_type == "unknown":
+        notes.append("action_type not confidently detected")
+    if is_fee:
+        notes.append("fee question detected → must not execute sensitive tools")
+    if "换座位要多少钱" in msg or "换座收费" in msg:
+        notes.append("seat fee inquiry → route to knowledge_policy, forbid change_seat")
+    if "能不能" in msg or "有没有" in msg:
+        notes.append("possibility/preference inquiry → query_only or need_confirmation, not execute")
+    if is_followup:
+        notes.append(f"followup detected, recent_topic={mem.get('recent_topic', 'unknown')}")
+    if _match_any(msg, _UPGRADE_KW) and is_fee:
+        notes.append("upgrade quote requested → capability unsupported, route to unsupported_with_context")
+    return notes
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Original helpers (unchanged)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _match_any(text: str, patterns: list[str]) -> bool:
+    return any(p in text for p in patterns)
+
+
+def _infer_intent_level(action_type, is_exec, is_confirm, pending_action):
     if is_confirm and pending_action:
         return "execute"
     if is_exec:
@@ -246,7 +345,7 @@ def _infer_intent_level(action_type: str, is_exec: bool, is_confirm: bool, pendi
     return "query_only"
 
 
-def _parse_seat_preferences(msg: str) -> dict:
+def _parse_seat_preferences(msg):
     return {
         "prefer_window": _match_any(msg, _WINDOW_KW),
         "prefer_aisle": _match_any(msg, _AISLE_KW),
@@ -255,25 +354,15 @@ def _parse_seat_preferences(msg: str) -> dict:
     }
 
 
-def _parse_time_constraints(msg: str) -> list[str]:
-    result = []
-    for pat in _TIME_PATTERNS:
-        m = re.search(pat, msg)
-        if m:
-            result.append(m.group(0))
-    return result
+def _parse_time_constraints(msg):
+    return [m.group(0) for pat in _TIME_PATTERNS if (m := re.search(pat, msg))]
 
 
-def _parse_dest_constraints(msg: str) -> list[str]:
-    result = []
-    for kw in _DEST_PATTERNS:
-        if kw in msg:
-            result.append(kw)
-    return result
+def _parse_dest_constraints(msg):
+    return [kw for kw in _DEST_PATTERNS if kw in msg]
 
 
-def _detect_multi_goal(msg: str, is_fee: bool, is_policy: bool) -> bool:
-    """检测是否为多目标复杂请求。"""
+def _detect_multi_goal(msg, is_fee, is_policy):
     goals = 0
     if "取消" in msg or "退" in msg:
         goals += 1
@@ -288,33 +377,3 @@ def _detect_multi_goal(msg: str, is_fee: bool, is_policy: bool) -> bool:
     if "推荐" in msg:
         goals += 1
     return goals >= 2
-
-
-def _estimate_confidence(msg: str, domain: str, action_type: str) -> float:
-    """估算归一化置信度 (0.0-1.0)。"""
-    if domain == "unknown":
-        return 0.5
-    if action_type == "unknown":
-        return 0.6
-    if action_type in ("unsupported",):
-        return 0.95
-    if action_type in ("fee_inquiry", "policy_question", "status_query"):
-        return 0.9
-    if action_type in ("confirmation", "execute_request"):
-        return 0.85
-    return 0.75
-
-
-def _build_notes(msg: str, domain: str, action_type: str, intent: str, is_fee: bool) -> list[str]:
-    notes = []
-    if domain == "unknown":
-        notes.append("domain not confidently detected")
-    if action_type == "unknown":
-        notes.append("action_type not confidently detected")
-    if is_fee:
-        notes.append("fee question detected → must not execute sensitive tools")
-    if "换座位要多少钱" in msg or "换座收费" in msg:
-        notes.append("seat fee inquiry → route to knowledge_policy, forbid change_seat")
-    if "能不能" in msg or "有没有" in msg:
-        notes.append("possibility/preference inquiry → query_only or need_confirmation, not execute")
-    return notes

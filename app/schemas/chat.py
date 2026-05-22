@@ -3,14 +3,14 @@ from pydantic import BaseModel
 
 
 class ChatRequest(BaseModel):
-    """V2.0 chat 请求 — 兼容旧格式。"""
+    """V2.0.3 chat 请求。"""
     user_id: str = "user_001"
     message: str
     session_id: str | None = None
 
 
 class ChatResponse(BaseModel):
-    """V2.0.2 chat 响应。"""
+    """V2.0.3 chat 响应 — 含 memory debug 字段。"""
     answer: str
     session_id: str
     route: str = "scenario_agent"
@@ -29,5 +29,11 @@ class ChatResponse(BaseModel):
     normalized_input: dict | None = None
     intent_route: dict | None = None
     grounded_state_summary: dict | None = None
-    trace_id: str | None = None  # 兼容旧版
+    # V2.0.3 memory fields
+    memory_available: bool = False
+    memory_hits_count: int = 0
+    memory_used_for_routing: bool = False
+    memory_used_for_order_resolution: bool = False
+    memory_context: dict | None = None
+    trace_id: str | None = None
     status: str = "ok"
