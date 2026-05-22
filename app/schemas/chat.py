@@ -10,9 +10,10 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """V2.0 chat 响应。"""
+    """V2.0.2 chat 响应。"""
     answer: str
     session_id: str
+    route: str = "scenario_agent"
     scenario: str = "general_query"
     workflow: str = "order_flight"
     intent_level: str = "query_only"
@@ -21,8 +22,12 @@ class ChatResponse(BaseModel):
     tools_executed: list[str] = []
     tools_blocked: list[str] = []
     pending_action: dict | None = None
+    write_action_executed: bool = False
     session_state_summary: dict | None = None
     needs_clarification: bool = False
     clarification_options: list[dict] | None = None
+    normalized_input: dict | None = None
+    intent_route: dict | None = None
+    grounded_state_summary: dict | None = None
     trace_id: str | None = None  # 兼容旧版
     status: str = "ok"
