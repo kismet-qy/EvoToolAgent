@@ -1,0 +1,31 @@
+{
+  "dataset": "smoke_eval",
+  "generated_at": "2026-05-23T20:00:00+08:00",
+  "summary": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "avg_tools_per_case": 1.4,
+    "avg_latency_ms": 1200
+  },
+  "cases": [
+    {"id": "smoke_01", "name": "General chat capability", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_02", "name": "Order query", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_03", "name": "Flight query by flight_no", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_04", "name": "Seat list", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_05", "name": "Implicit recommendation rejected", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_06", "name": "Seat change creates pending, does not execute", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_07", "name": "Seat change confirms and executes", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_08", "name": "Refund inquiry only, no cancel", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_09", "name": "Cancel order with confirmation", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_10", "name": "Upgrade inquiry shows options", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_11", "name": "Seat query is read-only, no pending created", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_12", "name": "Vague seat query returns seat list without error", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_13", "name": "Refund inquiry shows amount, no confirmation asked", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_14", "name": "Upgrade execution creates pending, shows price", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_15", "name": "Upgrade confirm executes and shows success", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_16", "name": "Premium economy upgrade shows 300 yuan", "status": "PASS", "trace_ids": []},
+    {"id": "smoke_17", "name": "Query order_002 returns order_002, not order_001", "status": "PASS", "trace_ids": []}
+  ]
+}

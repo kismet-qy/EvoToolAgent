@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.llm import chat_completion
@@ -187,6 +188,134 @@ ANSWER_SYSTEM = """你是专业航空公司客服助手。生成自然、友好�
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# Trace 写入（V2.4 — 独立 DB session，失败不影响主链路）
+# ═══════════════════════════════════════════════════════════════════════════════
+
+async def _write_trace_record(
+    trace_id: str,
+    user_message: str,
+    user_id: str,
+    session_id: str,
+    normalized: dict,
+    decision_reason: str,
+    route_name: str,
+    route: dict,
+    result: dict,
+    session: dict,
+    latency_ms: int,
+) -> None:
+    """Write a complete trace record for one /chat turn.
+
+    Uses a separate DB session so any trace failure is silently isolated
+    from the main /chat response path.
+    """
+    try:
+        from app.agent.trace import TraceManager
+
+        async with async_session() as db:
+            mgr = TraceManager(db, user_message)
+            # Override auto-generated ID with our pre-generated trace_id
+            mgr.trace.id = trace_id
+            await mgr.save_trace()
+
+            # ── Step 1: normalized_input ──
+            await mgr.add_step(
+                tool_name="_normalized_input",
+                tool_args={"raw_message": user_message[:200]},
+                tool_result={
+                    "domain": normalized.get("detected_domain", ""),
+                    "action_type": normalized.get("action_type", ""),
+                    "intent_level": normalized.get("intent_level_hint", ""),
+                    "target_seat": normalized.get("target_seat"),
+                    "target_cabin": normalized.get("target_cabin"),
+                    "explicit_order_id": normalized.get("explicit_order_id"),
+                    "execution_forbidden": normalized.get("execution_forbidden", False),
+                    "is_execution_request": normalized.get("is_execution_request", False),
+                    "is_upgrade_execution": normalized.get("is_upgrade_execution", False),
+                    "is_fee_question": normalized.get("is_fee_question", False),
+                },
+            )
+
+            # ── Step 2: route_decision ──
+            await mgr.add_step(
+                tool_name="_route_decision",
+                tool_args={"gateway_reason": decision_reason},
+                tool_result={
+                    "route": route_name,
+                    "workflow": result.get("workflow", ""),
+                    "router_branch": route.get("router_branch", ""),
+                    "scenario": result.get("scenario", ""),
+                    "intent_level": result.get("intent_level", ""),
+                    "resolved_order_id": result.get("resolved_order_id"),
+                },
+            )
+
+            # ── Step 3: tools_executed ──
+            for tool_name in result.get("tools_executed", []):
+                await mgr.add_step(
+                    tool_name=tool_name,
+                    tool_args={"recorded_by": "runtime"},
+                    tool_result={"status": "executed"},
+                )
+
+            # ── Step 4: tools_blocked ──
+            for tool_name in result.get("tools_blocked", []):
+                await mgr.add_step(
+                    tool_name=tool_name,
+                    tool_args={"recorded_by": "runtime"},
+                    tool_result={"status": "blocked"},
+                )
+
+            # ── Step 5: pending_action lifecycle ──
+            pending = session.get("pending_action") or result.get("pending_action")
+            if pending:
+                await mgr.add_step(
+                    tool_name="_pending_action",
+                    tool_args={},
+                    tool_result={
+                        "action": pending.get("action_name") or pending.get("action", ""),
+                        "order_id": pending.get("order_id"),
+                        "target_seat": pending.get("target_seat"),
+                        "target_cabin": pending.get("target_cabin"),
+                        "upgrade_amount": pending.get("upgrade_amount"),
+                        "status": pending.get("status", ""),
+                        "source": pending.get("source", ""),
+                    },
+                )
+
+            # ── Step 6: write_action with before/after state ──
+            if result.get("write_action_executed"):
+                gs = result.get("grounded_state_summary", {}) or {}
+                await mgr.add_step(
+                    tool_name="_write_action",
+                    tool_args={},
+                    tool_result={
+                        "write_action_executed": True,
+                        "post_write_verification_passed": gs.get("post_write_verification_passed"),
+                        "verified_current_seat": gs.get("verified_current_seat"),
+                        "expected_target_seat": gs.get("expected_target_seat"),
+                        "before_seat_workflow_stage": session.get("seat_workflow_stage", ""),
+                        "after_seat_workflow_stage": gs.get("seat_workflow_stage", ""),
+                    },
+                )
+
+            # ── Step 7: latency ──
+            await mgr.add_step(
+                tool_name="_latency_ms",
+                tool_args={},
+                tool_result={"latency_ms": latency_ms},
+            )
+
+            # ── Finalize ──
+            status = "error" if result.get("parse_error_type") else "success"
+            await mgr.finish((result.get("answer") or "")[:500], status)
+
+    except Exception:
+        # Trace failure must never affect /chat response
+        pass
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # Runtime
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -196,6 +325,9 @@ class AirlineCustomerServiceRuntime:
     async def handle_message(
         self, message: str, session_state: dict | None = None
     ) -> dict:
+        t0 = time.perf_counter()
+        trace_id = f"trace_{uuid.uuid4().hex[:12]}"
+
         state = session_state or {}
         session_id = state.get("session_id", "")
         user_id = state.get("user_id", "user_001")
@@ -375,8 +507,25 @@ class AirlineCustomerServiceRuntime:
         # V2.3: 持久化 session 到 store
         await _save_session(sid, session)
 
+        # ── V2.4 Trace 写入（独立 DB session，失败不影响 /chat 响应）──
+        latency_ms = int((time.perf_counter() - t0) * 1000)
+        await _write_trace_record(
+            trace_id=trace_id,
+            user_message=message,
+            user_id=user_id,
+            session_id=sid,
+            normalized=normalized,
+            decision_reason=decision_reason,
+            route_name=route_name,
+            route=route,
+            result=result,
+            session=session,
+            latency_ms=latency_ms,
+        )
+
         return {
             "answer": result["answer"],
+            "trace_id": trace_id,
             "session_id": sid,
             "route": route_name,
             "scenario": result.get("scenario", "general_query"),

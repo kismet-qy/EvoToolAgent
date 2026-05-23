@@ -69,6 +69,7 @@ async def run_smoke(cases_path: str, reset_db: bool = False):
     for case in cases:
         session_id = f"smoke_{case['id']}"
         case_failures = []
+        case_trace_ids = []
         t0 = time.perf_counter()
 
         for i, msg in enumerate(case["messages"]):
@@ -79,6 +80,9 @@ async def run_smoke(cases_path: str, reset_db: bool = False):
                     session_state={"session_id": session_id, "user_id": "user_001",
                                    "_skip_auto_seed": True},
                 )
+                tid = result.get("trace_id", "")
+                if tid:
+                    case_trace_ids.append(tid)
             except Exception as e:
                 result = {"answer": "", "parse_error_type": str(e)}
                 case_failures.append(f"exception on '{msg}': {e}")
@@ -94,12 +98,13 @@ async def run_smoke(cases_path: str, reset_db: bool = False):
         else:
             failed += 1
 
+        trace_ids_str = ", ".join(case_trace_ids) if case_trace_ids else "—"
         results.append({
             "id": case["id"], "name": case["name"],
             "status": status, "failures": case_failures,
-            "latency_ms": elapsed,
+            "latency_ms": elapsed, "trace_ids": case_trace_ids,
         })
-        print(f"  [{status}] {case['name']} ({elapsed}ms)")
+        print(f"  [{status}] {case['name']} ({elapsed}ms)  trace={trace_ids_str}")
         for f in case_failures:
             print(f"         {f}")
 
