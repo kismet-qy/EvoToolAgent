@@ -32,7 +32,7 @@
   {
     "id": "smoke_04_seat_list",
     "name": "Seat list",
-    "messages": ["座位有哪些"],
+    "messages": ["查一下 order_001", "座位有哪些"],
     "checks": [
       {"type": "json_valid"},
       {"type": "no_exception"},
@@ -84,7 +84,7 @@
   {
     "id": "smoke_09_cancel_confirm",
     "name": "Cancel order with confirmation",
-    "messages": ["帮我把票退了吧", "确认"],
+    "messages": ["查一下 order_001", "帮我把票退了吧", "确认"],
     "checks": [
       {"type": "json_valid"},
       {"type": "no_exception"},

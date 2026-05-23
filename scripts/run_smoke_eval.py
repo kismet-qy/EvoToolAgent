@@ -11,12 +11,18 @@ import os
 import sys
 import time
 
+# 强制 UTF-8，避免 Windows 终端编码导致中文乱码
+if sys.stdout.encoding != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if sys.stderr.encoding != "utf-8":
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.agent.airline_runtime import AirlineCustomerServiceRuntime
 
 
-async def load_cases(path: str) -> list[dict]:
+def load_cases_sync(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
@@ -48,7 +54,7 @@ def check_case(result: dict, checks: list[dict], is_last: bool = False) -> list[
 
 
 async def run_smoke(cases_path: str, reset_db: bool = False):
-    cases = await load_cases(cases_path)
+    cases = load_cases_sync(cases_path)
     runtime = AirlineCustomerServiceRuntime()
 
     passed, failed = 0, 0
