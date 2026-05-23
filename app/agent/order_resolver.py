@@ -40,6 +40,8 @@ async def resolve_order_reference(
         order = result.scalar_one_or_none()
         if order:
             return _resolved(normalized_id, order, f"normalized_order_id={normalized_id}", "normalized_order_id")
+        # V2.3: explicit ID not found → return "not found" instead of falling through
+        return _unresolved(f"订单 {normalized_id} 不存在或不属于您的账户")
 
     # ── P2. explicit order_id ──
     m = re.search(r'order_[a-zA-Z0-9_]+', message)
@@ -50,6 +52,8 @@ async def resolve_order_reference(
         order = result.scalar_one_or_none()
         if order:
             return _resolved(order_id, order, f"explicit {order_id}", "explicit_order_id")
+        # V2.3: explicit ID not found → return "not found"
+        return _unresolved(f"订单 {order_id} 不存在或不属于您的账户")
 
     # ── P3. 指示代词 + session scratchpad ──
     demonstrative = ["这", "那", "刚才", "刚刚", "之前"]
@@ -84,6 +88,16 @@ async def resolve_order_reference(
             return _resolved(mem_order_id, order,
                              f"mem0_recent_order_id={mem_order_id} DB验证通过",
                              "mem0_recent_order")
+
+    # ── P5.5. Session context fallback（会话中有活跃订单，继承上下文）──
+    if session_last_order_id:
+        result = await db_session.execute(
+            select(Order).where(Order.id == session_last_order_id, Order.user_id == user_id))
+        order = result.scalar_one_or_none()
+        if order and order.status == "active":
+            return _resolved(session_last_order_id, order,
+                             f"session_last_order_id={session_last_order_id} (context fallback)",
+                             "session_context_fallback")
 
     # ── P6. 用户候选订单查询 ──
     result = await db_session.execute(

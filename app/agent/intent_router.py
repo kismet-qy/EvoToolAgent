@@ -10,7 +10,7 @@
 6. scenario_agent
 """
 
-STATE_CHANGING_TOOLS = {"cancel_order", "change_seat"}
+STATE_CHANGING_TOOLS = {"cancel_order", "change_seat", "execute_upgrade"}
 READ_ONLY_ROUTES = {"knowledge_policy", "simple_rule", "policy_tool_answer", "clarification", "unsupported", "unsupported_with_context"}
 
 # 确认关键词（仅用多字词避免 "是"/"对"/"行" 误匹配正常句）
@@ -260,7 +260,12 @@ def _route_action_prepare(normalized, state, mem):
     domain = normalized.get("detected_domain", "unknown")
     target_seat = normalized.get("target_seat")
     msg = normalized.get("raw_text", "")
-    if domain == "seat" or target_seat or any(kw in msg for kw in ["换到", "换座", "座位"]):
+    is_upgrade = normalized.get("is_upgrade_execution", False) or any(
+        kw in msg for kw in ["升舱", "升级", "升到", "升成", "upgrade"])
+    if is_upgrade:
+        wf = "upgrade"
+        action = "execute_upgrade"
+    elif domain == "seat" or target_seat or any(kw in msg for kw in ["换到", "换座", "座位"]):
         wf = "seat"
         action = "change_seat"
     elif domain == "refund" or any(kw in msg for kw in ["取消", "退票", "退款"]):

@@ -37,10 +37,16 @@ _CONFIRMATION_PATTERNS = [
 _EXECUTE_PATTERNS = [
     "帮我取消", "替我取消", "给我取消", "直接取消",
     "帮我退", "替我退", "帮我办理退票",
+    "帮我把票退了", "把票退了", "把票退了吧",
+    "帮我把票取消", "我要退票", "我要取消",
     "帮我换到", "换到", "换座到", "帮我换",
     "换座", "换座位", "我要换", "换一下",
     "换个", "改座", "改成",
+    # V2.3: upgrade execution patterns
+    "帮我升到", "我要升到", "帮我升级到", "我要升级到",
+    "升到", "升级到",
 ]
+_UPGRADE_EXECUTE_PREFIX = ["帮我", "我要", "给我", "替我把"]
 _BOOKING_PATTERNS = [
     "帮我订", "订一张", "订票", "预订", "购买", "买票",
     "帮我定", "定一张", "帮我买", "我要买",
@@ -72,6 +78,19 @@ _FOLLOWUP_KW = ["那", "那就", "那你", "那这样", "这么说", "推荐", "
                 "推荐一个", "给我推荐个", "换好一点的", "好一点的"]
 _UPGRADE_KW = ["升舱", "升级舱位", "升等", "升级", "upgrade",
                "升商务舱", "升到商务", "升成商务", "升到", "升成"]
+
+# V2.3: cabin class synonyms → canonical name
+_CABIN_SYNONYMS: dict[str, str] = {
+    "高级经济舱": "premium_economy",
+    "超级经济舱": "premium_economy",
+    "优选经济舱": "premium_economy",
+    "premium economy": "premium_economy",
+    "premium_economy": "premium_economy",
+    "商务舱": "business",
+    "business": "business",
+    "经济舱": "economy",
+    "economy": "economy",
+}
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Main API
@@ -150,8 +169,24 @@ def normalize_user_input(
     if not seat_change_requested and not is_order_context_switch:
         seat_change_requested = _match_any(msg, ["换座", "帮我换", "我要换", "换个座位", "换个位置"])
 
+    # ── target_cabin (V2.3: cabin class extraction for upgrade) ──
+    target_cabin = None
+    _msg_lower = msg.lower()
+    for _synonym, _canonical in _CABIN_SYNONYMS.items():
+        if _synonym in msg or _synonym in _msg_lower:
+            target_cabin = _canonical
+            break
+
     # ── 检测 ──
     is_fee_question = _match_any(msg, _FEE_PATTERNS)
+
+    # ── upgrade execution detection (V2.3) ──
+    is_upgrade_execution = False
+    if _match_any(msg, _UPGRADE_KW) and not is_fee_question:
+        # "帮我升到商务舱" → execution; "升舱多少钱" → fee inquiry
+        has_exec_prefix = any(msg.startswith(p) or p in msg for p in _UPGRADE_EXECUTE_PREFIX)
+        if has_exec_prefix or target_cabin:
+            is_upgrade_execution = True
 
     # 换座费用问询（依赖 is_fee_question）
     seat_fee_inquiry = is_fee_question and _match_any(msg, _SEAT_KW + ["换座", "换到", "换座位"])
@@ -189,7 +224,7 @@ def normalize_user_input(
     is_execution_request = (
         (not _is_rejection) and (not is_order_context_switch) and
         (not execution_forbidden) and
-        (_match_any(msg, _EXECUTE_PATTERNS) or (target_seat is not None and "换" in msg))
+        (_match_any(msg, _EXECUTE_PATTERNS) or (target_seat is not None and "换" in msg) or is_upgrade_execution)
         and not is_fee_question)
     is_confirmation = _match_any(msg, _CONFIRMATION_PATTERNS) and (pending_action is not None)
 
@@ -271,6 +306,9 @@ def normalize_user_input(
         # V2.0.3.3.1
         "is_pure_confirmation": is_pure_confirmation,
         "confirmation_reason": confirmation_reason,
+        # V2.3: upgrade
+        "target_cabin": target_cabin,
+        "is_upgrade_execution": is_upgrade_execution,
     }
 
 

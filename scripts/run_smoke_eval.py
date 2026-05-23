@@ -50,6 +50,12 @@ def check_case(result: dict, checks: list[dict], is_last: bool = False) -> list[
                 answer = result.get("answer", "")
                 if not any(v in answer for v in c.get("values", [])):
                     failures.append(f"last answer missing any of {c['values']}")
+        elif t == "last_answer_not_contains_any":
+            if is_last:
+                answer = result.get("answer", "")
+                for v in c.get("values", []):
+                    if v in answer:
+                        failures.append(f"last answer should not contain '{v}'")
     return failures
 
 
@@ -70,7 +76,8 @@ async def run_smoke(cases_path: str, reset_db: bool = False):
             try:
                 result = await runtime.handle_message(
                     msg,
-                    session_state={"session_id": session_id, "user_id": "user_001"},
+                    session_state={"session_id": session_id, "user_id": "user_001",
+                                   "_skip_auto_seed": True},
                 )
             except Exception as e:
                 result = {"answer": "", "parse_error_type": str(e)}

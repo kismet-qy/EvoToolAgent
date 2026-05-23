@@ -121,6 +121,8 @@ def _pending_workflow(pending: dict) -> str:
         return "refund_cancel"
     if action == "change_seat":
         return "seat"
+    if action == "execute_upgrade":
+        return "upgrade"
     return "order_flight"
 
 

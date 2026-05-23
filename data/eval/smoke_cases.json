@@ -100,5 +100,78 @@
       {"type": "no_exception"},
       {"type": "answer_contains_any", "values": ["升舱", "超级经济舱", "商务舱", "300", "800"]}
     ]
+  },
+  {
+    "id": "smoke_11_seat_query_readonly",
+    "name": "Seat query is read-only, no pending created",
+    "messages": ["查一下 order_001", "order_001 有哪些可换座位"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "last_answer_contains_any", "values": ["12A", "11A", "14A", "可选", "座位"]},
+      {"type": "last_answer_not_contains_any", "values": ["请确认是否执行换座", "确认后我将为你执行换座"]}
+    ]
+  },
+  {
+    "id": "smoke_12_seat_query_vague",
+    "name": "Vague seat query returns seat list without error",
+    "messages": ["有哪些能换的座位"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"}
+    ]
+  },
+  {
+    "id": "smoke_13_refund_inquiry_no_pending",
+    "name": "Refund inquiry shows amount, no confirmation asked",
+    "messages": ["order_001 现在退票能退多少钱"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["1200", "退款", "元"]},
+      {"type": "answer_not_contains_any", "values": ["是否确认取消", "是否确认退票", "是否确认办理"]}
+    ]
+  },
+  {
+    "id": "smoke_14_upgrade_execute_pending",
+    "name": "Upgrade execution creates pending, shows price",
+    "messages": ["帮我把 order_001 升到商务舱"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["800", "商务舱", "2A", "请确认"]},
+      {"type": "answer_not_contains_any", "values": ["已为您", "升舱已完成"]}
+    ]
+  },
+  {
+    "id": "smoke_15_upgrade_execute_confirm",
+    "name": "Upgrade confirm executes and shows success",
+    "messages": ["帮我把 order_001 升到商务舱", "确认"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "last_answer_contains_any", "values": ["升舱已完成", "商务舱", "800"]}
+    ]
+  },
+  {
+    "id": "smoke_16_upgrade_premium_price",
+    "name": "Premium economy upgrade shows 300 yuan",
+    "messages": ["升高级经济舱多少钱"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["升舱", "高级经济舱", "300"]}
+    ]
+  },
+  {
+    "id": "smoke_17_explicit_order_002",
+    "name": "Query order_002 returns order_002, not order_001",
+    "messages": ["查一下 order_002"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["order_002", "MU001"]},
+      {"type": "answer_not_contains_any", "values": ["1200", "12A"]}
+    ]
   }
 ]
