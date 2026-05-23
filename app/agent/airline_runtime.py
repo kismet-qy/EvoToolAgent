@@ -1,7 +1,4 @@
-"""V2.1 航空客服 Runtime — task_gateway + pending_manager + recommendation_manager。
-
-flow: msg → normalize → task_gateway → pending cleanup → dispatch → store → answer
-"""
+"""V2.2 航空客服 Runtime — 单订单全能力沙箱。"""
 
 import json
 import re
@@ -12,7 +9,7 @@ from app.storage.database import async_session
 from app.storage.seed import seed_database
 from app.tools.base import TOOL_REGISTRY, ToolResult
 
-from app.tools import user_tool, flight_tool, order_tool, refund_tool, seat_tool  # noqa: F401, E402
+from app.tools import user_tool, flight_tool, order_tool, refund_tool, seat_tool, upgrade_tool  # noqa: F401, E402
 
 from app.agent.executor import execute_tool as executor_execute_tool
 from app.agent.scenario_planner import plan_scenario
@@ -26,9 +23,6 @@ from app.agent.runtime_turn import RouteType
 from app.agent.pending_manager import (
     get_pending, is_pending_expired, clear_pending,
     handle_expired_pending_for_turn, try_recover_expired_pending,
-)
-from app.agent.recommendation_manager import (
-    resolve_seat_selection, build_seat_selection_pending,
 )
 from app.knowledge.policy_retriever import retrieve_policies, get_policy_summary
 from app.memory.mem0_adapter import Mem0MemoryAdapter
@@ -249,7 +243,7 @@ class AirlineCustomerServiceRuntime:
             # ── 3e. 直接座位选择（如 "14A"）──
             route_name = "seat_selection"
             memory_used_for_routing = False
-            sel = resolve_seat_selection(session, decision.target_seat)
+            sel = self._resolve_seat_selection(session, decision.target_seat)
             if sel["resolved"]:
                 # 尝试从过期 pending 恢复
                 recovered = try_recover_expired_pending(session, normalized)
@@ -261,7 +255,7 @@ class AirlineCustomerServiceRuntime:
                         scenario="seat_preference_change", resolved_order_id=recovered["order_id"],
                         pending_action=recovered, write_action_executed=False)
                 else:
-                    pending = build_seat_selection_pending(session, sel["order_id"], decision.target_seat)
+                    pending = self._build_seat_selection_pending(session, sel["order_id"], decision.target_seat)
                     result = self._dispatch_result(
                         answer=f"我可以帮你换到 {decision.target_seat}（订单 {pending['order_id']}）。请确认是否执行换座。",
                         workflow="seat", intent_level="need_confirmation",
@@ -276,15 +270,25 @@ class AirlineCustomerServiceRuntime:
                     needs_clarification=True)
         else:
             # ── 3f. 业务路由 → 走旧 route_intent + _dispatch ──
-            route = route_intent(normalized, session, merged_context)
-            route_name = route["route"]
-            memory_used_for_routing = route.get("memory_used_for_routing", False)
+            # V2.2: 某些隐式引用可能被 followup 拉入 business_query，先检查模板
+            _template_answer = self._fast_chat_reply(message)
+            if _template_answer is not None:
+                route_name = "general_chat"
+                memory_used_for_routing = False
+                result = self._dispatch_result(
+                    answer=_template_answer, workflow="unknown", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[], scenario="general_chat",
+                    write_action_executed=False)
+            else:
+                route = route_intent(normalized, session, merged_context)
+                route_name = route["route"]
+                memory_used_for_routing = route.get("memory_used_for_routing", False)
 
-            # execution_forbidden 覆盖
-            if decision.execution_forbidden and route.get("force_intent_level") != "query_only":
-                route["force_intent_level"] = "query_only"
+                # execution_forbidden 覆盖
+                if decision.execution_forbidden and route.get("force_intent_level") != "query_only":
+                    route["force_intent_level"] = "query_only"
 
-            result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
+                result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
 
         # ── 4. 更新 session scratchpad ──
         self._update_scratchpad(session, normalized, {"route": route_name}, result)
@@ -748,10 +752,28 @@ class AirlineCustomerServiceRuntime:
         wf = route.get("workflow", "order_flight")
         policies = retrieve_policies(message, "", wf)
         policy_summary = get_policy_summary(policies)
+        tool_results = {}
+
+        # V2.2: 升级相关查询 → 尝试调升级工具
+        _upgrade_kw = ["升舱", "升级", "升到", "升成", "upgrade", "升商务舱"]
+        if any(kw in message for kw in _upgrade_kw):
+            resolution = await resolve_order_reference(message, session, db, merged_context)
+            rid = resolution.get("order_id") or session.get("last_order_id")
+            if rid:
+                for _tn in ("check_upgrade_eligibility", "get_upgrade_options"):
+                    _tool = TOOL_REGISTRY.get(_tn)
+                    if _tool:
+                        try:
+                            _r = await _tool.execute(db, order_id=rid)
+                            if _r.status == "ok":
+                                tool_results[_tn] = _tool_summary(_r)
+                        except Exception:
+                            pass
+
         answer = await self._generate_answer(
             message=message, user_goal=normalized.get("clean_text", message),
             scenario="policy_inquiry", intent_level="query_only",
-            tool_results={}, policies_summary=policy_summary,
+            tool_results=tool_results, policies_summary=policy_summary,
             seat_recommendation=None,
             blocked=[], warnings=["纯政策咨询，未执行数据库操作。"] if policies else [],
             needs_clarification=False, clarification_options=None,
@@ -771,6 +793,30 @@ class AirlineCustomerServiceRuntime:
         resolution = await resolve_order_reference(message, session, db, merged_context)
         resolved_id = resolution.get("order_id")
         if not resolved_id:
+            # V2.2: fallback — try flight_no query if no order found
+            import re as _re
+            _flight_no_match = _re.search(r'[A-Za-z]{2}\d{3,4}', message)
+            if _flight_no_match:
+                flight_no = _flight_no_match.group(0).upper()
+                tool = TOOL_REGISTRY.get("get_flight_info")
+                if tool:
+                    r = await tool.execute(db, flight_no=flight_no)
+                    if r.status == "ok":
+                        clean = {"get_flight_info": _tool_summary(r)}
+                        answer = await self._generate_answer(
+                            message=message, user_goal=normalized.get("clean_text", message),
+                            scenario="flight_query", intent_level="query_only",
+                            tool_results=clean, policies_summary="",
+                            seat_recommendation=None, blocked=[], warnings=[],
+                            needs_clarification=False, clarification_options=None,
+                            pending_confirmed=False, pending_rejected=False,
+                            merged_context=merged_context,
+                        )
+                        return self._dispatch_result(
+                            answer=answer, workflow="order_flight", intent_level="query_only",
+                            tools_executed=["get_flight_info"], tools_blocked=[],
+                            scenario="flight_query", resolved_order_id=None,
+                            write_action_executed=False)
             return self._dispatch_result(
                 answer=resolution.get("reason", "无法确定订单。请提供订单号如 order_001。"),
                 workflow=wf, intent_level="query_only",
@@ -830,6 +876,20 @@ class AirlineCustomerServiceRuntime:
         policies = retrieve_policies(message, "", wf)
         policy_summary = get_policy_summary(policies)
         clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
+        # V2.2: upgrade query → run upgrade tools
+        _upgrade_kw = ["升舱", "升级", "升到", "升成", "upgrade"]
+        if any(kw in message for kw in _upgrade_kw):
+            for _tn in ("check_upgrade_eligibility", "get_upgrade_options"):
+                _tool = TOOL_REGISTRY.get(_tn)
+                if _tool:
+                    try:
+                        _r = await _tool.execute(db, order_id=resolved_id)
+                        if _r.status == "ok":
+                            clean_results[_tn] = _tool_summary(_r)
+                            executed.append(_tn)
+                    except Exception:
+                        pass
+
         seat_prefs = normalized.get("seat_preferences", {})
         seat_rec = None
         if wf == "seat" and "get_seat_map" in dict(results):
@@ -1015,6 +1075,10 @@ class AirlineCustomerServiceRuntime:
             cls._CHAT_TEMPLATES[kw] = "不客气，有任何问题随时告诉我。"
         for kw in ["再见", "拜拜"]:
             cls._CHAT_TEMPLATES[kw] = "再见，祝你旅途愉快！"
+        # V2.2: 隐式推荐引用 → 固定拒绝，不走 LLM
+        for kw in ["换你推荐的那个", "就选刚才那个", "换那个靠窗的", "换那个过道的",
+                   "换刚才推荐的", "就换你推荐的", "那就换你推荐的"]:
+            cls._CHAT_TEMPLATES[kw] = "为了避免换错座位，请直接告诉我具体座位号，例如 14A。"
 
     @staticmethod
     def _fast_chat_reply(message: str) -> str | None:
@@ -1239,6 +1303,20 @@ class AirlineCustomerServiceRuntime:
 
         if requires_confirmation and intent_level == "need_confirmation" and not pending_confirmed:
             known_warnings.append("换座意愿" if wf == "seat" else "取消意愿" if wf == "refund_cancel" else "操作意愿")
+
+        # V2.2: upgrade query → run upgrade tools
+        _upgrade_kw = ["升舱", "升级", "升到", "升成", "upgrade"]
+        if resolved_id and any(kw in message for kw in _upgrade_kw):
+            for _tn in ("check_upgrade_eligibility", "get_upgrade_options"):
+                _tool = TOOL_REGISTRY.get(_tn)
+                if _tool:
+                    try:
+                        _r = await _tool.execute(db, order_id=resolved_id)
+                        if _r.status == "ok":
+                            tool_results[_tn] = _tool_summary(_r)
+                            tools_executed.append(_tn)
+                    except Exception:
+                        pass
 
         seat_rec = tool_results.pop("_seat_recommendation", None)
         clean_results = {k: v for k, v in tool_results.items() if not k.startswith("_")}
@@ -1546,6 +1624,20 @@ class AirlineCustomerServiceRuntime:
         if intent_level == "need_confirmation":
             body += "。请问您确认要执行此操作吗？"
         return body
+
+    @staticmethod
+    def _resolve_seat_selection(session: dict, target_seat: str) -> dict:
+        order_id = session.get("last_order_id")
+        if not order_id:
+            return {"resolved": False, "answer": f"你想换到 {target_seat}。请先提供订单号，例如 order_001。"}
+        return {"resolved": True, "order_id": order_id, "target_seat": target_seat}
+
+    @staticmethod
+    def _build_seat_selection_pending(session: dict, order_id: str, target_seat: str) -> dict:
+        from app.agent.pending_manager import create_pending
+        return create_pending(
+            session, "change_seat", order_id, target_seat,
+            source="seat_selection", expires_after=3)
 
     @staticmethod
     def _dispatch_result(

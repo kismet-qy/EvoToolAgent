@@ -18,13 +18,18 @@ SEED_STATES: dict[str, dict] = {
         ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
-             "destination": "Beijing", "departure_time": datetime(2099, 12, 31, 10, 0, 0),
-             "status": "scheduled", "aircraft_id": "aircraft_a320"},
+             "destination": "Beijing",
+             "departure_time": datetime(2099, 12, 31, 10, 0, 0),
+             "arrival_time": datetime(2099, 12, 31, 12, 30, 0),
+             "status": "scheduled", "delay_minutes": 0,
+             "terminal": "T2", "gate": "B12", "aircraft_type": "A320",
+             "aircraft_id": "aircraft_a320"},
         ],
         "orders": [
             {"id": "order_001", "user_id": "user_001", "flight_id": "flight_001",
              "status": "active", "paid_amount": 1200.0, "refundable": True,
-             "current_seat": "12A", "cabin_class": "economy", "passenger_id": "passenger_001"},
+             "current_seat": "12A", "cabin_class": "economy", "ticket_type": "flex",
+             "passenger_id": "passenger_001"},
         ],
     },
     "flight_departed": {
@@ -232,8 +237,6 @@ BASE_AIRCRAFT = [
 
 BASE_SEATS = [
     # A320 economy seats
-    {"id": "seat_01A", "aircraft_id": "aircraft_a320", "seat_no": "1A", "cabin_class": "premium",
-     "is_window": True, "is_aisle": False, "is_exit_row": False, "is_premium": True, "is_blocked": False},
     {"id": "seat_11A", "aircraft_id": "aircraft_a320", "seat_no": "11A", "cabin_class": "economy",
      "is_window": True, "is_aisle": False, "is_exit_row": True, "is_premium": False, "is_blocked": False},
     {"id": "seat_12A", "aircraft_id": "aircraft_a320", "seat_no": "12A", "cabin_class": "economy",
@@ -250,6 +253,16 @@ BASE_SEATS = [
      "is_window": False, "is_aisle": True, "is_exit_row": False, "is_premium": False, "is_blocked": False},
     {"id": "seat_14F", "aircraft_id": "aircraft_a320", "seat_no": "14F", "cabin_class": "economy",
      "is_window": True, "is_aisle": False, "is_exit_row": False, "is_premium": False, "is_blocked": False},
+    # premium_economy seats (V2.2 upgrade)
+    {"id": "seat_pe_1A", "aircraft_id": "aircraft_a320", "seat_no": "1A", "cabin_class": "premium_economy",
+     "is_window": True, "is_aisle": False, "is_exit_row": False, "is_premium": True, "is_blocked": False},
+    {"id": "seat_pe_1C", "aircraft_id": "aircraft_a320", "seat_no": "1C", "cabin_class": "premium_economy",
+     "is_window": False, "is_aisle": True, "is_exit_row": False, "is_premium": True, "is_blocked": False},
+    # business seats (V2.2 upgrade)
+    {"id": "seat_biz_2A", "aircraft_id": "aircraft_a320", "seat_no": "2A", "cabin_class": "business",
+     "is_window": True, "is_aisle": False, "is_exit_row": False, "is_premium": True, "is_blocked": False},
+    {"id": "seat_biz_2C", "aircraft_id": "aircraft_a320", "seat_no": "2C", "cabin_class": "business",
+     "is_window": False, "is_aisle": True, "is_exit_row": False, "is_premium": True, "is_blocked": False},
 ]
 
 
@@ -269,13 +282,10 @@ async def _seed_flight_seats(db: AsyncSession, flight_id: str):
         status = "available"
         occupied_by = None
         if seat.seat_no == "13A":
-            status = "blocked"
+            status = "blocked"  # 模拟被锁定座位
         elif seat.seat_no == "12A":
             status = "occupied"
             occupied_by = "order_001"
-        elif seat.seat_no == "14C":
-            status = "occupied"
-            occupied_by = "order_seat_active"
         db.add(FlightSeat(
             flight_id=flight_id, seat_no=seat.seat_no,
             status=status, occupied_by_order_id=occupied_by,

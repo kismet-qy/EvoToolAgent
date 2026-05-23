@@ -70,7 +70,8 @@ _IMPLICIT_ORDER_KW = ["我的航班", "我的票", "我的订单", "我那张票
                       "我这个", "我那"]
 _FOLLOWUP_KW = ["那", "那就", "那你", "那这样", "这么说", "推荐", "给我推荐",
                 "推荐一个", "给我推荐个", "换好一点的", "好一点的"]
-_UPGRADE_KW = ["升舱", "升级舱位", "升等", "升级", "upgrade"]
+_UPGRADE_KW = ["升舱", "升级舱位", "升等", "升级", "upgrade",
+               "升商务舱", "升到商务", "升成商务", "升到", "升成"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Main API
@@ -393,10 +394,9 @@ def _detect_implicit_reference(msg: str, mem: dict) -> str | None:
 
 def _detect_capability(msg: str, is_fee: bool) -> tuple[str | None, bool]:
     """检测所需能力及是否支持。"""
-    if _match_any(msg, _UPGRADE_KW) and is_fee:
-        return "upgrade_quote", False
+    # V2.2: 升级已支持，不再标记为 unsupported
     if _match_any(msg, _UPGRADE_KW):
-        return "upgrade_quote", False
+        return None, True
     if _match_any(msg, ["改签", "变更航班", "补差价改签"]):
         return "rebooking", False
     return None, True
@@ -413,7 +413,7 @@ def _detect_domain_enhanced(msg, is_booking, is_rebooking, is_followup, mem):
         return "rebooking"
     seat_kw = ["座位", "座", "靠窗", "过道", "中间", "出口排", "换座", "换到", "坐哪", "座位图", "升舱"]
     refund_kw = ["退款", "退票", "退", "取消", "不想要"]
-    flight_kw = ["航班", "飞", "起飞", "到达", "几点", "什么时候"]
+    flight_kw = ["航班", "飞", "起飞", "到达", "几点", "什么时候", "延误", "晚点", "准点"]
     order_kw = ["订单", "票", "order"]
 
     if any(kw in msg for kw in seat_kw + _UPGRADE_KW):
@@ -464,7 +464,8 @@ def _detect_action_type(msg, is_fee, is_policy, is_possibility, is_exec, is_conf
         return "fee_inquiry" if is_fee else "possibility_inquiry"
 
     # 状态查询
-    if _match_any(msg, ["在哪", "是什么", "怎么样", "状态", "查询", "查", "是哪个", "几点飞", "什么时候飞", "哪个航班"]):
+    if _match_any(msg, ["在哪", "是什么", "怎么样", "状态", "查询", "查", "是哪个",
+                        "几点飞", "什么时候飞", "哪个航班", "延误", "晚点", "准点"]):
         return "status_query"
     if _match_any(msg, ["从哪", "飞到哪", "飞哪", "几点"]):
         return "status_query"

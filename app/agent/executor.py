@@ -5,7 +5,7 @@ from app.tools.base import TOOL_REGISTRY, ToolResult
 from app.tools import user_tool, flight_tool, order_tool, refund_tool, seat_tool  # noqa: F401
 from app.agent.policy_checker import check_cancel_order, check_change_seat
 
-STATE_CHANGING_TOOLS = {"cancel_order", "change_seat"}
+STATE_CHANGING_TOOLS = {"cancel_order", "change_seat", "execute_upgrade"}
 
 
 class ExecutionResult:
