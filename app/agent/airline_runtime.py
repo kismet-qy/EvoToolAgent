@@ -27,13 +27,21 @@ from app.agent.pending_manager import (
 from app.knowledge.policy_retriever import retrieve_policies, get_policy_summary
 from app.memory.mem0_adapter import Mem0MemoryAdapter
 from app.core.config import settings as app_settings
+from app.session.factory import get_session_store
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Session store + Mem0
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_SESSIONS: dict[str, dict] = {}
+_SESSION_STORE = None
 _MEM0: Mem0MemoryAdapter | None = None
+
+
+def _get_store():
+    global _SESSION_STORE
+    if _SESSION_STORE is None:
+        _SESSION_STORE = get_session_store()
+    return _SESSION_STORE
 
 
 def _get_mem0() -> Mem0MemoryAdapter:
@@ -46,24 +54,36 @@ def _get_mem0() -> Mem0MemoryAdapter:
     return _MEM0
 
 
-def _get_or_create_session(session_id: str | None, user_id: str) -> tuple[str, dict]:
+_NEW_SESSION_TEMPLATE = {
+    "last_order_id": None, "last_flight_id": None, "last_seat": None,
+    "last_flight_no": None, "last_origin": None, "last_destination": None,
+    "last_workflow": None, "last_topic": None, "last_route": None,
+    "last_action_type": None, "last_scenario": None, "last_intent_level": None,
+    "pending_action": None, "confirmation_state": "none",
+    "inquiry_context": None, "action_proposal": None, "turn": 0,
+    "current_user_turn": 0,
+    "seat_workflow_stage": "none",
+    "last_recommended_seat": None, "last_seat_options_summary": None,
+    "last_refund_summary": None, "last_unsupported_capability": None,
+    "last_grounded_state_summary": {},
+}
+
+
+async def _get_or_create_session(session_id: str | None, user_id: str) -> tuple[str, dict]:
+    store = _get_store()
     sid = session_id or f"sess_{uuid.uuid4().hex[:8]}"
-    if sid not in _SESSIONS:
-        _SESSIONS[sid] = {
-            "session_id": sid, "user_id": user_id,
-            "last_order_id": None, "last_flight_id": None, "last_seat": None,
-            "last_flight_no": None, "last_origin": None, "last_destination": None,
-            "last_workflow": None, "last_topic": None, "last_route": None,
-            "last_action_type": None, "last_scenario": None, "last_intent_level": None,
-            "pending_action": None, "confirmation_state": "none",
-            "inquiry_context": None, "action_proposal": None, "turn": 0,
-            "current_user_turn": 0,
-            "seat_workflow_stage": "none",
-            "last_recommended_seat": None, "last_seat_options_summary": None,
-            "last_refund_summary": None, "last_unsupported_capability": None,
-            "last_grounded_state_summary": {},
-        }
-    return sid, _SESSIONS[sid]
+    data = await store.get(sid)
+    if data is None:
+        data = dict(_NEW_SESSION_TEMPLATE)
+        data["session_id"] = sid
+        data["user_id"] = user_id
+        await store.set(sid, data)
+    return sid, data
+
+
+async def _save_session(sid: str, data: dict) -> None:
+    store = _get_store()
+    await store.set(sid, data)
 
 
 def _session_summary(state: dict) -> dict:
@@ -174,12 +194,15 @@ class AirlineCustomerServiceRuntime:
         user_id = state.get("user_id", "user_001")
         initial_state_id = state.get("initial_state_id", "success_active_refundable")
 
-        # V2.0.4: 诊断 session 连接
-        is_new_session = False
-        if not session_id or session_id not in _SESSIONS:
+        # V2.3: 通过 session store 检查是否为新 session
+        store = _get_store()
+        if session_id:
+            existing = await store.get(session_id)
+            is_new_session = existing is None
+        else:
             is_new_session = True
 
-        sid, session = _get_or_create_session(session_id, user_id)
+        sid, session = await _get_or_create_session(session_id, user_id)
         session["turn"] += 1
         session["_is_new_session"] = is_new_session
         # 诊断：记录前后 session_id 对比
@@ -327,6 +350,9 @@ class AirlineCustomerServiceRuntime:
         post_write_verified = gs.get("post_write_verification_passed")
         verified_seat = gs.get("verified_current_seat")
         expected_seat = gs.get("expected_target_seat")
+
+        # V2.3: 持久化 session 到 store
+        await _save_session(sid, session)
 
         return {
             "answer": result["answer"],
