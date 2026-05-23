@@ -57,6 +57,26 @@ def route_intent(
     session_workflow = mem.get("session_last_workflow") or mem.get("recent_workflow")
 
     effective_order_id = normalized_order_id or explicit_order_id or session_order_id or mem_order_id
+    execution_forbidden = normalized.get("execution_forbidden", False)
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 0a. smalltalk — 直接友好回复，不调用任何工具
+    # ═══════════════════════════════════════════════════════════════════════════
+    if normalized.get("is_smalltalk"):
+        return {
+            "route": "smalltalk", "workflow": "unknown",
+            "reason": "smalltalk greeting or chitchat",
+            "required_modules": [],
+            "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
+            "should_call_agent": False,
+            "force_intent_level": "query_only",
+            "memory_used_for_routing": False,
+            "capability_required": None, "capability_supported": True,
+            "confirmation_state": "none",
+            "pending_action_valid": None, "pending_action_expired": None,
+            "router_branch": "smalltalk",
+            "pending_action_exists": False,
+        }
 
     # ═══════════════════════════════════════════════════════════════════════════
     # 0. 纯确认检测 —— 仅短消息 + 确认词，排除正常业务查询
@@ -64,8 +84,15 @@ def route_intent(
     is_pure_confirmation = normalized.get("is_pure_confirmation", False)
     confirmation_reason = normalized.get("confirmation_reason", "")
 
-    # 0pre: 否定/拒绝 + 有 pending → 简单确认不执行，不执行任何操作
-    if _is_any_rejection(normalized.get("raw_text", "")) and pending_action:
+    # 0pre: 否定/拒绝 + 有 pending → 清除 pending，不执行任何操作
+    # 同时检查 raw text 和 normalized execution_forbidden（两个来源的拒绝判断取并集）
+    is_rejection = (
+        _is_any_rejection(normalized.get("raw_text", "")) or
+        normalized.get("execution_forbidden", False)
+    )
+    if is_rejection and pending_action:
+        state["pending_action"] = None
+        state["confirmation_state"] = "none"
         return _route_clarification("好的，不执行此操作。如有需要请重新告诉我。")
 
     if is_pure_confirmation:
@@ -131,9 +158,37 @@ def route_intent(
         return _route_clarification("座位号不明确，请提供完整的座位号，如 11A、12C。")
 
     # ═══════════════════════════════════════════════════════════════════════════
+    # 4a2. order context switch → 切换当前活跃订单（非换座）──
+    # ═══════════════════════════════════════════════════════════════════════════
+    if normalized.get("is_order_context_switch"):
+        target_oid = normalized.get("switch_target_order_id") or normalized.get("normalized_order_id")
+        return {
+            "route": "order_context_switch",
+            "workflow": "order_flight",
+            "reason": f"用户要求切换到订单 {target_oid}",
+            "required_modules": [],
+            "forbidden_sensitive_tools": list(STATE_CHANGING_TOOLS),
+            "should_call_agent": False,
+            "force_intent_level": "query_only",
+            "switch_target_order_id": target_oid,
+            "memory_used_for_routing": False,
+            "capability_required": None, "capability_supported": True,
+            "confirmation_state": "none",
+            "pending_action_valid": None, "pending_action_expired": None,
+            "router_branch": "order_context_switch",
+            "pending_action_exists": False,
+        }
+
+    # ═══════════════════════════════════════════════════════════════════════════
     # 4b. 显式敏感操作请求 → action_prepare（不执行，先创建 pending）──
+    #     execution_forbidden 时强制降级为 query_only
     # ═══════════════════════════════════════════════════════════════════════════
     if is_execution_request and intent_hint == "execute":
+        if execution_forbidden:
+            # 用户明确表示只是咨询 → 降级为 query_only 路由
+            if effective_order_id:
+                return _route_scenario_agent(normalized, state, mem)
+            return _route_clarification("好的，我不会执行取消或换座操作。请提供订单号以便查询。")
         target_seat = normalized.get("target_seat")
         if target_seat or effective_order_id:
             return _route_action_prepare(normalized, state, mem)
@@ -366,15 +421,19 @@ def _route_clarification(reason):
 
 def _is_any_rejection(msg: str) -> bool:
     stripped = msg.strip().rstrip("。！？.!?…~ 　")
-    # 单字否定/无关词
-    if stripped in {"否", "不", "别", "没", "无", "no", "No", "NO", "n", "N", "non", "Non"}:
+    # 短词否定（精确匹配）
+    if stripped in {"否", "不", "别", "没", "无", "不了", "不要", "不用", "不要了",
+                    "no", "No", "NO", "n", "N", "non", "Non"}:
+        return True
+    # 以"不"开头的短消息（≤4字）在 pending 上下文中极可能是拒绝
+    if stripped.startswith("不") and len(stripped) <= 4:
         return True
     return any(kw in msg for kw in [
         "不换", "别换", "不要换", "不想换", "不用换",
         "不取消", "别取消", "不要取消",
         "不退", "别退", "不要退", "不想退",
         "不退票", "不退款", "不退了",
-        "算了", "先不", "不用了", "不需要", "不要",
+        "算了", "先不", "不用了", "不需要",
     ])
 
 

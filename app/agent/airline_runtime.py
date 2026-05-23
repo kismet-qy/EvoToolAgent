@@ -1,6 +1,6 @@
-"""V2.0.3.1 航空客服 Runtime — session scratchpad + merged_context + Mem0。
+"""V2.1 航空客服 Runtime — task_gateway + pending_manager + recommendation_manager。
 
-flow: msg → build_scratchpad → build_merged_context → normalize → route → dispatch → store → answer
+flow: msg → normalize → task_gateway → pending cleanup → dispatch → store → answer
 """
 
 import json
@@ -20,6 +20,16 @@ from app.agent.order_resolver import resolve_order_reference
 from app.agent.input_normalizer import normalize_user_input
 from app.agent.intent_router import route_intent, READ_ONLY_ROUTES, STATE_CHANGING_TOOLS
 from app.agent.seat_change_workflow import prepare_seat_change, execute_pending_seat_change, verify_order_seat
+from app.agent.plan_executor import execute_plan_subgoals, merge_plan_results_into_tool_results
+from app.agent.task_gateway import decide_turn
+from app.agent.runtime_turn import RouteType
+from app.agent.pending_manager import (
+    get_pending, is_pending_expired, clear_pending,
+    handle_expired_pending_for_turn, try_recover_expired_pending,
+)
+from app.agent.recommendation_manager import (
+    resolve_seat_selection, build_seat_selection_pending,
+)
 from app.knowledge.policy_retriever import retrieve_policies, get_policy_summary
 from app.memory.mem0_adapter import Mem0MemoryAdapter
 from app.core.config import settings as app_settings
@@ -199,16 +209,85 @@ class AirlineCustomerServiceRuntime:
         # ── 1. 输入归一化 ──
         normalized = normalize_user_input(message, session, merged_context)
 
-        # ── 2. 意图路由 ──
-        route = route_intent(normalized, session, merged_context)
-        route_name = route["route"]
-        memory_used_for_routing = route.get("memory_used_for_routing", False)
+        # ── 2. V2.1: Task Gateway 决策 ──
+        decision = decide_turn(normalized, session, merged_context)
+        decision_reason = decision.reason
+        route = {"route": "unknown"}  # default，各分支覆盖
 
-        # ── 3. 分发 ──
-        result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
+        # ── 2a. Pending 过期清理（不影响 general_chat）──
+        expired_info = handle_expired_pending_for_turn(session)
+        if expired_info["had_expired_pending"] and decision.route == RouteType.PENDING_CONFIRMATION:
+            # 纯确认到达时 pending 已过期 → 告知过期，不执行
+            route_name = "clarification"
+            memory_used_for_routing = False
+            result = self._dispatch_result(
+                answer="之前的操作已过期，请重新确认您要执行的操作。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=[], tools_blocked=[], scenario="pending_expired",
+                needs_clarification=True)
+            result["pending_action_expired"] = True
+        elif decision.route == RouteType.GENERAL_CHAT:
+            # ── 3a. 小聊 / 无业务信号 ──
+            route_name = "general_chat"
+            memory_used_for_routing = False
+            result = await self._dispatch_general_chat(message)
+        elif decision.route == RouteType.PENDING_CONFIRMATION:
+            # ── 3b. 纯确认 → 走旧 pending_action 分发 ──
+            route = route_intent(normalized, session, merged_context)
+            route_name = route["route"]
+            memory_used_for_routing = route.get("memory_used_for_routing", False)
+            result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
+        elif decision.route == RouteType.ORDER_CONTEXT_REQUEST:
+            # ── 3d. 订单上下文切换 ──
+            route_name = "order_context_switch"
+            memory_used_for_routing = False
+            result = await self._dispatch_order_context_switch(message, normalized, {
+                "route": "order_context_switch",
+                "switch_target_order_id": decision.order_id,
+            }, session, None)
+        elif decision.route == RouteType.SEAT_SELECTION:
+            # ── 3e. 直接座位选择（如 "14A"）──
+            route_name = "seat_selection"
+            memory_used_for_routing = False
+            sel = resolve_seat_selection(session, decision.target_seat)
+            if sel["resolved"]:
+                # 尝试从过期 pending 恢复
+                recovered = try_recover_expired_pending(session, normalized)
+                if recovered:
+                    result = self._dispatch_result(
+                        answer=f"已根据你之前的操作重新创建换座请求。目标座位 {recovered['target_seat']}（订单 {recovered['order_id']}）。请确认是否执行换座。",
+                        workflow="seat", intent_level="need_confirmation",
+                        tools_executed=[], tools_blocked=[],
+                        scenario="seat_preference_change", resolved_order_id=recovered["order_id"],
+                        pending_action=recovered, write_action_executed=False)
+                else:
+                    pending = build_seat_selection_pending(session, sel["order_id"], decision.target_seat)
+                    result = self._dispatch_result(
+                        answer=f"我可以帮你换到 {decision.target_seat}（订单 {pending['order_id']}）。请确认是否执行换座。",
+                        workflow="seat", intent_level="need_confirmation",
+                        tools_executed=[], tools_blocked=[],
+                        scenario="seat_preference_change", resolved_order_id=pending["order_id"],
+                        pending_action=pending, write_action_executed=False)
+            else:
+                result = self._dispatch_result(
+                    answer=sel.get("answer", f"请提供订单号以便换到 {decision.target_seat}。"),
+                    workflow="seat", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[], scenario="clarification",
+                    needs_clarification=True)
+        else:
+            # ── 3f. 业务路由 → 走旧 route_intent + _dispatch ──
+            route = route_intent(normalized, session, merged_context)
+            route_name = route["route"]
+            memory_used_for_routing = route.get("memory_used_for_routing", False)
+
+            # execution_forbidden 覆盖
+            if decision.execution_forbidden and route.get("force_intent_level") != "query_only":
+                route["force_intent_level"] = "query_only"
+
+            result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
 
         # ── 4. 更新 session scratchpad ──
-        self._update_scratchpad(session, normalized, route, result)
+        self._update_scratchpad(session, normalized, {"route": route_name}, result)
 
         # ── 5. Mem0 写入 ──
         if mem0.is_available():
@@ -515,6 +594,9 @@ class AirlineCustomerServiceRuntime:
             if route_name == "action_prepare":
                 return await self._dispatch_action_prepare(message, normalized, route, session, db, merged_context)
 
+            if route_name == "order_context_switch":
+                return await self._dispatch_order_context_switch(message, normalized, route, session, db)
+
             return await self._dispatch_scenario_agent(message, normalized, route, session, db, force_intent, merged_context)
 
     # ── Dispatch: unsupported_with_context ────────────────────────────────────
@@ -561,9 +643,12 @@ class AirlineCustomerServiceRuntime:
 
             answer = ""
             if wf_result["stage"] == "verified_success":
-                old = pending.get("current_seat", "?")
+                old = pending.get("current_seat") or session.get("last_seat")
                 new = wf_result["verified_current_seat"]
-                answer = f"已为您将座位从 {old} 更换到 {new}，并已验证当前座位为 {new}。"
+                if old:
+                    answer = f"已为您将座位从 {old} 更换到 {new}。"
+                else:
+                    answer = f"已为您成功更换到 {new}。"
                 session["last_seat"] = new
             elif wf_result.get("pending_action_expired"):
                 answer = "之前的换座请求已过期，请重新提出换座请求。"
@@ -629,17 +714,25 @@ class AirlineCustomerServiceRuntime:
             session["pending_action"] = None
 
         clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
-        answer = await self._generate_answer(
-            message=message, user_goal="执行取消",
-            scenario="refund_advice", intent_level="execute" if write_executed else "query_only",
-            tool_results=clean_results, policies_summary="",
-            seat_recommendation=None,
-            blocked=s_blocked, warnings=s_warnings,
-            needs_clarification=False, clarification_options=None,
-            pending_confirmed=write_executed, pending_rejected=False,
-            merged_context=merged_context,
-            write_action_executed=write_executed, post_write_verified=True,
-        )
+        if write_executed:
+            # Deterministic template for cancel success — no LLM, no stale contamination
+            refund_info = clean_results.get("cancel_order", {}).get("data", {})
+            refund_amount = refund_info.get("refund_amount", 0) if isinstance(refund_info, dict) else 0
+            answer = f"已为您取消订单 {resolved_id}。"
+            if refund_amount:
+                answer += f"退款金额 {refund_amount} 元。"
+        else:
+            answer = await self._generate_answer(
+                message=message, user_goal="执行取消",
+                scenario="refund_advice", intent_level="execute" if write_executed else "query_only",
+                tool_results=clean_results, policies_summary="",
+                seat_recommendation=None,
+                blocked=s_blocked, warnings=s_warnings,
+                needs_clarification=False, clarification_options=None,
+                pending_confirmed=write_executed, pending_rejected=False,
+                merged_context=merged_context,
+                write_action_executed=write_executed, post_write_verified=True,
+            )
 
         return self._dispatch_result(
             answer=answer, workflow=wf, intent_level="execute" if write_executed else "query_only",
@@ -900,6 +993,123 @@ class AirlineCustomerServiceRuntime:
             resolution_source=resolution.get("resolution_source"),
         )
 
+    # ── Dispatch: general_chat ──────────────────────────────────────────────
+
+    # ── General chat fast path ───────────────────────────────────────────────
+
+    _CHAT_TEMPLATES: dict[str, str] = {}
+
+    @classmethod
+    def _init_chat_templates(cls):
+        if cls._CHAT_TEMPLATES:
+            return
+        capability = (
+            "我是 EvoToolAgent 航空客服助手，可以帮你查询订单和航班信息、查看可用座位、"
+            "计算退票金额，并在你确认后办理换座或取消退票等操作。"
+        )
+        for kw in ["你好", "您好", "嗨", "hello", "hi", "在吗", "在不在", "早上好", "晚上好", "晚安"]:
+            cls._CHAT_TEMPLATES[kw] = "你好，我是航空客服助手，可以帮你查询订单、航班、座位、退票等业务。"
+        for kw in ["你能干啥", "你能做什么", "你可以干嘛", "有啥功能", "你会什么", "你是谁", "介绍一下你自己"]:
+            cls._CHAT_TEMPLATES[kw] = capability
+        for kw in ["谢谢", "多谢", "感谢"]:
+            cls._CHAT_TEMPLATES[kw] = "不客气，有任何问题随时告诉我。"
+        for kw in ["再见", "拜拜"]:
+            cls._CHAT_TEMPLATES[kw] = "再见，祝你旅途愉快！"
+
+    @staticmethod
+    def _fast_chat_reply(message: str) -> str | None:
+        """Returns template answer or None if LLM call is needed."""
+        msg = message.strip().rstrip("。！？.!?…~ 　")
+        templates = AirlineCustomerServiceRuntime._CHAT_TEMPLATES
+        if not templates:
+            AirlineCustomerServiceRuntime._init_chat_templates()
+            templates = AirlineCustomerServiceRuntime._CHAT_TEMPLATES
+        return templates.get(msg)
+
+    async def _dispatch_general_chat(self, message: str) -> dict:
+        """V2.1: 快速模板优先，仅开放对话调 LLM。"""
+        # Fast path: template-based
+        answer = self._fast_chat_reply(message)
+        if answer is not None:
+            return self._dispatch_result(
+                answer=answer,
+                workflow="unknown", intent_level="query_only",
+                tools_executed=[], tools_blocked=[], scenario="general_chat",
+                write_action_executed=False)
+
+        # Slow path: open-ended non-business chat → LLM
+        system_prompt = (
+            "你是 EvoToolAgent，一个航空客服助手。你可以简短回答非业务对话并说明你的能力范围。"
+            "不要声称你执行过任何业务操作。不要编造订单、航班、退款、政策或座位信息。"
+            "如果用户问业务问题，请让用户提供订单号或具体描述需求。"
+        )
+        try:
+            response = await chat_completion(
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": message},
+                ],
+                temperature=0.5, max_tokens=300,
+            )
+            answer = (response or "").strip()
+        except Exception:
+            answer = ""
+
+        if not answer:
+            answer = "我在。我是航空客服助手，可以帮你查询订单、航班、座位、退票等业务。有什么可以帮你的？"
+
+        return self._dispatch_result(
+            answer=str(answer),
+            workflow="unknown", intent_level="query_only",
+            tools_executed=[], tools_blocked=[], scenario="general_chat",
+            write_action_executed=False)
+
+    # ── Dispatch: order_context_switch ──────────────────────────────────────
+
+    async def _dispatch_order_context_switch(self, message, normalized, route, session, db):
+        """处理"切换到 order_xxx"类请求——角色感知，不是换座操作。"""
+        target_oid = route.get("switch_target_order_id") or normalized.get("switch_target_order_id") or normalized.get("normalized_order_id")
+        if not target_oid:
+            return self._dispatch_result(
+                answer="请提供要切换到的订单号，例如 order_003。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=[], tools_blocked=[], scenario="order_context_switch",
+                needs_clarification=True)
+
+        user_id = session.get("user_id", "")
+
+        # ── 普通用户：不允许切换上下文，引导直接提供订单号查询 ──
+        if user_id != "admin_001":
+            # 不改变任何 session 状态，不触发 seat_change
+            return self._dispatch_result(
+                answer="普通用户不需要切换订单上下文。你可以直接告诉我要查询或办理的订单号，例如 order_001。我会先校验该订单是否属于你的账户。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=[], tools_blocked=[],
+                scenario="order_context_switch",
+                resolved_order_id=None, write_action_executed=False)
+
+        # ── 管理员：允许切换活跃订单 ──
+        old_pending = session.get("pending_action")
+        old_order = session.get("last_order_id")
+        cleared_msg = ""
+        if old_pending and old_order and old_order != target_oid:
+            session["pending_action"] = None
+            session["confirmation_state"] = "none"
+            cleared_msg = "。之前其他订单的待确认操作不会继续执行。"
+
+        session["last_order_id"] = target_oid
+        session["last_workflow"] = "order_flight"
+        session["last_topic"] = "order_flight"
+        session["last_scenario"] = "order_context_switch"
+
+        answer = f"已切换到 {target_oid}。你现在可以继续询问这个订单的退票、航班或座位信息{cleared_msg}"
+        return self._dispatch_result(
+            answer=answer,
+            workflow="order_flight", intent_level="query_only",
+            tools_executed=[], tools_blocked=[],
+            scenario="order_context_switch", resolved_order_id=target_oid,
+            write_action_executed=False)
+
     async def _dispatch_scenario_agent(self, message, normalized, route, session, db, force_intent, merged_context):
         plan = await plan_scenario(message, session)
         scenario = plan.get("scenario", "general_query")
@@ -913,6 +1123,22 @@ class AirlineCustomerServiceRuntime:
         pending_confirmed = plan.get("_pending_confirmed", False)
         pending_rejected = plan.get("_pending_rejected", False)
         pending_action_data = plan.get("_pending_action", session.get("pending_action"))
+        # V2.1: consume LLM plan subgoals / required_policies / missing_fields
+        plan_subgoals: list[str] = plan.get("subgoals", []) or []
+        plan_required_policies: list[str] = plan.get("required_policies", []) or []
+        plan_missing_fields: list[str] = plan.get("missing_fields", []) or []
+
+        # ── Missing fields check: order_id ──
+        if "order_id" in plan_missing_fields:
+            # 尝试从归一化结果或 session 解析
+            session_order_id = merged_context.get("session_last_order_id") or session.get("last_order_id")
+            if not (normalized.get("normalized_order_id") or normalized.get("explicit_order_id")
+                    or session_order_id):
+                return self._dispatch_result(
+                    answer="请提供订单号，例如 order_001。",
+                    workflow="order_flight", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[], scenario="clarification",
+                    needs_clarification=True)
 
         # ── Safety: 显式 target_seat + 执行请求 → pending_action，不直接执行 ──
         if (normalized.get("is_execution_request") and target_seat
@@ -944,19 +1170,48 @@ class AirlineCustomerServiceRuntime:
         policies = retrieve_policies(message, scenario, wf)
         policy_summary = get_policy_summary(policies)
         tools_executed, tools_blocked, tool_results, known_warnings = [], [], {}, []
+        plan_execution_result: dict | None = None
 
         if not needs_clarification and resolved_id:
-            executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
-            tools_executed.extend(executed)
-            tool_results.update(results)
+            # V2.1: plan_executor if subgoals present; else old _execute_read_only_tools
+            if plan_subgoals:
+                plan_execution_result = await execute_plan_subgoals(
+                    db=db, subgoals=plan_subgoals,
+                    order_id=resolved_id, flight_id=session.get("last_flight_id"),
+                    required_policies=plan_required_policies,
+                )
+                # Always run old tools too — they cover get_flight_info + capture flight_id
+                executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
+                tools_executed.extend(executed)
+                # Merge: old results first, then plan_executor fills gaps
+                tool_results.update(results)
+                tool_results = merge_plan_results_into_tool_results(
+                    plan_execution_result, tool_results)
+                # Re-add internal keys from old results
+                for k, v in results.items():
+                    if k.startswith("_"):
+                        tool_results[k] = v
+                # Consume required_policies from plan_executor
+                for ptype in plan_execution_result.get("required_policies", []):
+                    if ptype not in [p.get("policy_type") for p in policies]:
+                        policies.append({"policy_type": ptype, "title": ptype,
+                                        "content": "", "source": "plan_executor"})
+                policy_summary = get_policy_summary(policies)
+            else:
+                executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
+                tools_executed.extend(executed)
+                tool_results.update(results)
+
             if flight_id:
                 session["last_flight_id"] = flight_id
                 self._capture_flight_info(session, results)
             order_info = tool_results.get("get_order_info", {})
             if order_info.get("status") == "ok" and order_info.get("data"):
                 session["last_seat"] = order_info["data"].get("current_seat")
-            if wf == "seat" and "get_seat_map" in results:
-                seat_data = results.get("get_seat_map", {}).get("data", {}) if results["get_seat_map"]["status"] == "ok" else {}
+            # Seat preference analysis — use tool_results from plan_executor or old path
+            _results_for_seat = tool_results
+            if wf == "seat" and "get_seat_map" in _results_for_seat:
+                seat_data = _results_for_seat.get("get_seat_map", {}).get("data", {}) if _results_for_seat.get("get_seat_map", {}).get("status") == "ok" else {}
                 rec = _analyze_seat_preferences(seat_data, seat_preferences, session.get("last_seat"))
                 if rec:
                     tool_results["_seat_recommendation"] = rec
@@ -1020,6 +1275,8 @@ class AirlineCustomerServiceRuntime:
             clarification_options=resolution.get("clarification_options"),
             pending_confirmed=pending_confirmed, pending_rejected=pending_rejected,
             merged_context=merged_context,
+            plan=plan, plan_execution=plan_execution_result,
+            execution_forbidden=normalized.get("execution_forbidden", False),
         )
         return self._dispatch_result(
             answer=answer, workflow=wf, intent_level=intent_level,
@@ -1030,6 +1287,13 @@ class AirlineCustomerServiceRuntime:
             needs_clarification=needs_clarification,
             clarification_options=resolution.get("clarification_options"),
             resolution_source=resolution.get("resolution_source"),
+            grounded_state_summary={
+                "plan": plan,
+                "plan_execution": plan_execution_result,
+                "plan_subgoals": plan_subgoals,
+                "plan_required_policies": plan_required_policies,
+                "plan_missing_fields": plan_missing_fields,
+            },
         )
 
     # ── Tools ─────────────────────────────────────────────────────────────────
@@ -1147,6 +1411,7 @@ class AirlineCustomerServiceRuntime:
         blocked, warnings, needs_clarification, clarification_options,
         pending_confirmed, pending_rejected, merged_context=None,
         write_action_executed=None, post_write_verified=None,
+        plan=None, plan_execution=None, execution_forbidden=False,
     ) -> str:
         results_json = json.dumps(tool_results, ensure_ascii=False, indent=2)
         rec_json = json.dumps(seat_recommendation, ensure_ascii=False) if seat_recommendation else "无"
@@ -1177,6 +1442,13 @@ class AirlineCustomerServiceRuntime:
             elif intent_level == "need_confirmation":
                 write_note = "重要: 操作尚未执行，只是推荐/咨询。"
 
+            # V2.1: execution_forbidden guard — 用户明确只是咨询，绝不问确认/建议执行
+            if execution_forbidden:
+                write_note = ("重要: 用户明确表示只是咨询，不执行任何操作。"
+                              "绝对不要问'是否确认取消'、'是否确认退票'、'是否确认换座'。"
+                              "不要建议用户执行取消、退票或换座。"
+                              "只回答用户问的事实信息（费用、规则、状态等）。")
+
             context_hint = ""
             if ctx_summary:
                 context_hint = f"对话上下文（用于连续性，不要说'根据记忆'）: {ctx_summary}\n"
@@ -1184,13 +1456,41 @@ class AirlineCustomerServiceRuntime:
             if merged_context and (merged_context.get("_scratchpad", {}).get("last_order_id") or merged_context.get("recent_order_id")):
                 context_hint += "已知当前订单号，不要再次询问用户提供订单号。\n"
 
+            # V2.1: plan_execution context (internal, not exposed to user)
+            plan_hint = ""
+            if plan_execution:
+                pe = plan_execution
+                # 只给 LLM 必要的上下文，不让它输出子目标列表
+                completed = [o.get("subgoal", o.get("canonical", ""))
+                           for o in pe.get("subgoal_observations", [])]
+                skipped = pe.get("skipped_subgoals", [])
+                skipped_reasons = []
+                for s in skipped:
+                    if "write_action" in s.get("reason", ""):
+                        skipped_reasons.append(f"{s.get('subgoal', '?')} 需要用户确认")
+                    elif "already_executed" in s.get("reason", ""):
+                        pass  # 去重
+                    elif "policy_retrieval" in s.get("reason", ""):
+                        pass  # 政策已检索
+                    else:
+                        skipped_reasons.append(f"{s.get('subgoal', '?')} 当前无法完成")
+                if completed:
+                    plan_hint += f"已获取：{', '.join(completed)}。"
+                if skipped_reasons:
+                    plan_hint += f"未完成：{'; '.join(skipped_reasons)}。"
+                if pe.get("missing_fields"):
+                    plan_hint += f"还需用户提供：{', '.join(pe['missing_fields'])}。"
+                if plan_hint:
+                    plan_hint = (f"内部上下文（不要逐条列出给用户）：{plan_hint}"
+                                "请根据已有数据直接回答用户的问题。\n")
+
             user_content = (
                 f"用户消息：{message}\n用户意图：{user_goal}\n场景：{scenario}\n"
                 f"意图级别：{intent_level}\n工具结果：\n{results_json}\n"
                 f"政策信息：\n{policies_summary}\n座位推荐：{rec_json}\n"
                 f"被阻止操作：{', '.join(blocked) if blocked else '无'}\n"
                 f"警告：{'; '.join(warnings) if warnings else '无'}\n"
-                f"{context_hint}{write_note}"
+                f"{context_hint}{plan_hint}{write_note}"
             )
 
         try:

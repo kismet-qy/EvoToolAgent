@@ -54,6 +54,7 @@ _WINDOW_KW = ["靠窗", "窗边", "窗口", "窗户", "window", "靠窗户"]
 _AISLE_KW = ["过道", "走道", "aisle", "走廊", "靠过道", "靠走道"]
 _MIDDLE_AVOID_KW = ["中间", "别给我中间", "不要中间", "不想中间", "免中间", "别中间"]
 _EXIT_ROW_KW = ["出口排", "紧急出口", "exit", "安全出口", "安全门"]
+_SEAT_KW = ["座位", "座", "坐", "座席", "seat", "换座", "改座", "换到"]
 _TIME_PATTERNS = [
     r'明天', r'后天', r'今天', r'下周', r'下个月',
     r'早上', r'上午', r'中午', r'下午', r'晚上',
@@ -88,6 +89,15 @@ def normalize_user_input(
 
     clean_text = msg.strip()
 
+    # ── V2.1: smalltalk detection（必须在业务关键词检测之前）──
+    _SMALLTALK_KW = ["你好", "您好", "嗨", "hello", "hi", "你是谁", "介绍一下你自己",
+                     "你能做什么", "你会什么", "谢谢", "多谢", "感谢", "再见", "拜拜",
+                     "早上好", "晚上好", "晚安", "在吗", "在不在"]
+    _BUSINESS_KW = ["order", "订单", "航班", "座位", "换座", "改座", "退票", "取消",
+                    "退款", "升舱", "flight", "seat", "refund", "cancel", "upgrade",
+                    "改签", "换到", "座", "票", "飞"]
+    is_smalltalk = _match_any(msg, _SMALLTALK_KW) and not _match_any(msg, _BUSINESS_KW)
+
     # ── order_id: 显式 + 变形归一化 ──
     explicit_order_id = None
     normalized_order_id = None
@@ -103,6 +113,17 @@ def normalize_user_input(
         normalized_order_id = f"order_{suffix}"
         explicit_order_id = m.group(0)
 
+    # ── V2.1: order context switch detection（必须在 seat-change 检测之前）──
+    is_order_context_switch = False
+    if explicit_order_id:
+        _ORDER_SWITCH_KW = ["切换", "切到", "改查", "再查", "现在看"]
+        if _match_any(msg, _ORDER_SWITCH_KW):
+            is_order_context_switch = True
+        elif ("换成" in msg or "换到" in msg) and not (
+            re.search(r'(?:^|[^A-Za-z0-9])\d{1,2}\s*[A-Fa-f](?:[^A-Za-z0-9]|$)', msg)):
+            if _match_any(msg, ["查", "看", "问", "退", "航班", "信息", "详情", "状态"]):
+                is_order_context_switch = True
+
     # ── target_seat (V2.0.4: 精确提取 + 模糊检测) ──
     target_seat = None
     ambiguous_seat_reference = False
@@ -114,17 +135,18 @@ def normalize_user_input(
     m = re.search(r'(?:^|[^A-Za-z0-9])(\d{1,2})\s*([A-Fa-f])(?:[^A-Za-z0-9]|$)', msg)
     if m:
         target_seat = f"{m.group(1)}{m.group(2).upper()}"
-        seat_change_requested = "换" in msg or any(kw in msg for kw in ["换到", "换座到", "换去", "改成"] + _EXECUTE_PATTERNS)
+        if not is_order_context_switch:
+            seat_change_requested = "换" in msg or any(kw in msg for kw in ["换到", "换座到", "换去", "改成"] + _EXECUTE_PATTERNS)
 
     # 模糊: 只有数字没有字母 ("换12", "换12吧", "12")
-    if not target_seat:
+    if not target_seat and not is_order_context_switch:
         m = re.search(r'换\s*(\d{1,2})\b', msg)
         if m:
             ambiguous_seat_reference = True
             seat_change_requested = True
 
     # 换座请求检测（无具体座位号）
-    if not seat_change_requested:
+    if not seat_change_requested and not is_order_context_switch:
         seat_change_requested = _match_any(msg, ["换座", "帮我换", "我要换", "换个座位", "换个位置"])
 
     # ── 检测 ──
@@ -151,8 +173,21 @@ def normalize_user_input(
         msg.strip().startswith("不") and len(msg.strip()) <= 6 and seat_change_requested
     )
 
+    # V2.1: execution_forbidden — 明确声明只是咨询，不是要执行
+    _EXECUTION_FORBIDDEN_KW = [
+        "不是要取消", "不要取消", "别取消", "先别取消",
+        "先别操作", "不要操作", "只是问问", "只想知道",
+        "先看看", "先查一下", "只是查询", "只是查",
+        "don't cancel", "do not cancel", "just checking",
+        "我不是要", "我不是想", "我不要", "不执行", "别执行",
+    ]
+    execution_forbidden = _is_rejection or _match_any(msg, _EXECUTION_FORBIDDEN_KW)
+
     # 执行请求：匹配执行模式 OR (有目标座位号 + 消息含"换")，排除否定句
-    is_execution_request = (not _is_rejection) and (
+    # order_context_switch 不是执行请求，execution_forbidden 也不是
+    is_execution_request = (
+        (not _is_rejection) and (not is_order_context_switch) and
+        (not execution_forbidden) and
         (_match_any(msg, _EXECUTE_PATTERNS) or (target_seat is not None and "换" in msg))
         and not is_fee_question)
     is_confirmation = _match_any(msg, _CONFIRMATION_PATTERNS) and (pending_action is not None)
@@ -169,13 +204,22 @@ def normalize_user_input(
 
     # ── 域检测 (增强: 跟踪问题从 memory 继承 domain) ──
     detected_domain = _detect_domain_enhanced(msg, is_booking_request, is_rebooking_request, is_followup, mem)
+    if is_smalltalk:
+        detected_domain = "smalltalk"
+    elif is_order_context_switch:
+        detected_domain = "order"
 
     # ── 动作类型 ──
-    action_type = _detect_action_type(
-        msg, is_fee_question, is_policy_question, is_possibility_inquiry,
-        is_execution_request, is_confirmation, is_booking_request, is_rebooking_request,
-        pending_action, is_followup, mem,
-    )
+    if is_smalltalk:
+        action_type = "smalltalk"
+    elif is_order_context_switch:
+        action_type = "order_context_switch"
+    else:
+        action_type = _detect_action_type(
+            msg, is_fee_question, is_policy_question, is_possibility_inquiry,
+            is_execution_request, is_confirmation, is_booking_request, is_rebooking_request,
+            pending_action, is_followup, mem,
+        )
 
     # ── intent_level_hint ──
     intent_level_hint = _infer_intent_level(action_type, is_execution_request, is_confirmation, pending_action)
@@ -210,6 +254,10 @@ def normalize_user_input(
         "destination_constraints": destination_constraints,
         "is_confirmation": is_confirmation,
         "is_execution_request": is_execution_request,
+        "is_order_context_switch": is_order_context_switch,
+        "switch_target_order_id": normalized_order_id if is_order_context_switch else None,
+        "is_smalltalk": is_smalltalk,
+        "execution_forbidden": execution_forbidden,
         "is_fee_question": is_fee_question,
         "is_policy_question": is_policy_question,
         "is_complex_multi_goal": is_complex_multi_goal,
@@ -231,8 +279,8 @@ def normalize_user_input(
 
 # 纯确认关键词（仅多字确认词或明确的确认短语，不含 "是"/"对"/"行"/"可以" 等单字）
 _PURE_CONFIRM_KW = [
-    "确认", "确定", "好的", "就这个", "就换这个", "就是这个", "就它",
-    "那就换你推荐的", "那就推荐的那个", "换你推荐的",
+    "确认", "确定", "好的",
+    "就这个", "就换这个", "就是这个", "就它",
     "换吧", "可以换吧", "那就换", "那换",
     "确认取消", "确定取消", "确认退", "确定退",
     "确认换到", "确定换到", "嗯",
@@ -269,6 +317,14 @@ def _detect_pure_confirmation(msg: str, pending_action: dict | None) -> tuple[bo
     if cn_chars > 12 and total_len > 20:
         return False, f"消息过长（{cn_chars}个中文字，{total_len}总字符），不是纯确认"
 
+    # 多字确认：先于排除检查，避免"推荐"等词误杀"换你推荐的那个"
+    for kw in _PURE_CONFIRM_KW:
+        if kw in msg:
+            if pending_action:
+                return True, f"确认词'{kw}' + pending_action存在 → 纯确认"
+            else:
+                return True, f"确认词'{kw}'，无pending_action → 纯确认（router转为clarification）"
+
     # 排除检查：包含业务查询词
     for kw in _NOT_PURE_CONFIRM_KW:
         if kw in msg:
@@ -280,15 +336,6 @@ def _detect_pure_confirmation(msg: str, pending_action: dict | None) -> tuple[bo
             return True, f"单字确认'{stripped}' + pending_action存在 → 纯确认"
         else:
             return False, f"单字确认'{stripped}'但无pending_action → 不视为纯确认（由router处理）"
-
-    # 多字确认：检查是否以确认关键词为主
-    for kw in _PURE_CONFIRM_KW:
-        if kw in msg:
-            if pending_action:
-                return True, f"确认词'{kw}' + pending_action存在 → 纯确认"
-            else:
-                # 包含确认词但无pending_action，仍算纯确认（router会处理为clarification）
-                return True, f"确认词'{kw}'，无pending_action → 纯确认（router转为clarification）"
 
     # 否定/无关单字/短词 → 绝对不视为确认
     _NEGATION_SINGLE = {"否", "不", "别", "没", "无", "不要", "没有", "不是", "不对",
