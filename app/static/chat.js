@@ -79,6 +79,7 @@ function updateDebug(data) {
 
   debugContent.innerHTML = `
     <div class="debug-section">
+      <div><span class="debug-key">trace_id</span><span class="debug-val" style="color:#f9e2af">${safe(data.trace_id)}</span></div>
       <div><span class="debug-key">session_id</span><span class="debug-val">${safe(data.session_id)}</span></div>
       <div><span class="debug-key">is_new</span><span class="debug-val" style="color:${data.session_is_new ? '#fab387' : '#a6e3a1'}">${safe(data.session_is_new)}</span></div>
       <div><span class="debug-key">was_found</span><span class="debug-val" style="color:${data._diag_session_was_found ? '#a6e3a1' : '#f38ba8'}">${safe(data._diag_session_was_found)}</span></div>
