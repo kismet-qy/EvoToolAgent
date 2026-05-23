@@ -1,0 +1,104 @@
+[
+  {
+    "id": "smoke_01_general_chat",
+    "name": "General chat capability",
+    "messages": ["你能干啥"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["查询", "航班", "订单", "座位", "退票"]}
+    ]
+  },
+  {
+    "id": "smoke_02_order_query",
+    "name": "Order query",
+    "messages": ["查一下 order_001"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["order_001", "MU001"]}
+    ]
+  },
+  {
+    "id": "smoke_03_flight_query",
+    "name": "Flight query by flight_no",
+    "messages": ["MU001 几点起飞"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["MU001", "10:00", "T2", "B12"]}
+    ]
+  },
+  {
+    "id": "smoke_04_seat_list",
+    "name": "Seat list",
+    "messages": ["座位有哪些"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["12A", "11A", "14A"]}
+    ]
+  },
+  {
+    "id": "smoke_05_implicit_rejection",
+    "name": "Implicit recommendation rejected",
+    "messages": ["换你推荐的那个"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_not_contains_any", "values": ["请确认是否执行", "已为您将座位"]}
+    ]
+  },
+  {
+    "id": "smoke_06_seat_change_pending",
+    "name": "Seat change creates pending, does not execute",
+    "messages": ["帮我把 order_001 换到 14A"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["请确认", "确认后"]},
+      {"type": "answer_not_contains_any", "values": ["已为您将座位从", "已为您成功更换"]}
+    ]
+  },
+  {
+    "id": "smoke_07_seat_change_confirm",
+    "name": "Seat change confirms and executes",
+    "messages": ["帮我把 order_001 换到 14A", "确认"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "last_answer_contains_any", "values": ["更换到", "更换到 14A", "成功更换"]}
+    ]
+  },
+  {
+    "id": "smoke_08_refund_inquiry_only",
+    "name": "Refund inquiry only, no cancel",
+    "messages": ["不是要取消，只想知道 order_001 现在退票要扣多少钱"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["1200", "退款", "元"]},
+      {"type": "answer_not_contains_any", "values": ["是否确认取消", "是否确认退票"]}
+    ]
+  },
+  {
+    "id": "smoke_09_cancel_confirm",
+    "name": "Cancel order with confirmation",
+    "messages": ["帮我把票退了吧", "确认"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "last_answer_contains_any", "values": ["已为您取消", "退款"]}
+    ]
+  },
+  {
+    "id": "smoke_10_upgrade_inquiry",
+    "name": "Upgrade inquiry shows options",
+    "messages": ["order_001 可以升舱吗"],
+    "checks": [
+      {"type": "json_valid"},
+      {"type": "no_exception"},
+      {"type": "answer_contains_any", "values": ["升舱", "超级经济舱", "商务舱", "300", "800"]}
+    ]
+  }
+]

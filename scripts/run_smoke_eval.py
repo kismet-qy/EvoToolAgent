@@ -1,0 +1,100 @@
+"""V2.3 轻量 smoke eval — 验证核心功能不崩。
+
+用法:
+  python scripts/run_smoke_eval.py
+  python scripts/run_smoke_eval.py --reset-db
+"""
+
+import asyncio
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app.agent.airline_runtime import AirlineCustomerServiceRuntime
+
+
+async def load_cases(path: str) -> list[dict]:
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def check_case(result: dict, checks: list[dict], is_last: bool = False) -> list[str]:
+    failures = []
+    for c in checks:
+        t = c["type"]
+        if t == "json_valid":
+            pass  # already parsed
+        elif t == "no_exception":
+            if result.get("parse_error_type"):
+                failures.append(f"exception: {result.get('parse_error_type')}")
+        elif t == "answer_contains_any":
+            answer = result.get("answer", "")
+            if not any(v in answer for v in c.get("values", [])):
+                failures.append(f"answer missing any of {c['values']}")
+        elif t == "answer_not_contains_any":
+            answer = result.get("answer", "")
+            for v in c.get("values", []):
+                if v in answer:
+                    failures.append(f"answer should not contain '{v}'")
+        elif t == "last_answer_contains_any":
+            if is_last:
+                answer = result.get("answer", "")
+                if not any(v in answer for v in c.get("values", [])):
+                    failures.append(f"last answer missing any of {c['values']}")
+    return failures
+
+
+async def run_smoke(cases_path: str, reset_db: bool = False):
+    cases = await load_cases(cases_path)
+    runtime = AirlineCustomerServiceRuntime()
+
+    passed, failed = 0, 0
+    results = []
+
+    for case in cases:
+        session_id = f"smoke_{case['id']}"
+        case_failures = []
+        t0 = time.perf_counter()
+
+        for i, msg in enumerate(case["messages"]):
+            is_last = (i == len(case["messages"]) - 1)
+            try:
+                result = await runtime.handle_message(
+                    msg,
+                    session_state={"session_id": session_id, "user_id": "user_001"},
+                )
+            except Exception as e:
+                result = {"answer": "", "parse_error_type": str(e)}
+                case_failures.append(f"exception on '{msg}': {e}")
+                break
+
+            failures = check_case(result, case["checks"], is_last=is_last)
+            case_failures.extend(failures)
+
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        status = "PASS" if not case_failures else "FAIL"
+        if status == "PASS":
+            passed += 1
+        else:
+            failed += 1
+
+        results.append({
+            "id": case["id"], "name": case["name"],
+            "status": status, "failures": case_failures,
+            "latency_ms": elapsed,
+        })
+        print(f"  [{status}] {case['name']} ({elapsed}ms)")
+        for f in case_failures:
+            print(f"         {f}")
+
+    print(f"\nTotal: {len(cases)} | Passed: {passed} | Failed: {failed}")
+    return results
+
+
+if __name__ == "__main__":
+    reset_db = "--reset-db" in sys.argv
+    cases_path = os.path.join(os.path.dirname(__file__), "..", "data", "eval", "smoke_cases.json")
+    asyncio.run(run_smoke(cases_path, reset_db=reset_db))

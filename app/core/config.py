@@ -3,17 +3,25 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
+    # LLM
     LLM_BASE_URL: str = "https://api.deepseek.com/v1"
     LLM_API_KEY: str = ""
     LLM_MODEL: str = "deepseek-chat"
     LLM_TEMPERATURE: float = 0.1
     LLM_TOP_P: float = 1.0
     LLM_MAX_TOKENS: int = 1024
+    # Eval
     EVAL_TEMPERATURE: float = 0.05
     EVAL_TOP_P: float = 1.0
     EVAL_MAX_TOKENS: int = 1024
     STRICT_EVAL_TEMPERATURE: float = 0.0
+    # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/evotoolagent.db"
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+    USE_REDIS_SESSION: bool = False
+    # App
+    APP_ENV: str = "local"
     MAX_AGENT_STEPS: int = 5
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
