@@ -7,8 +7,9 @@
 - **Tool-use Agent Runtime** — 完整的 LLM Agent 运行时：意图路由 → 订单解析 → 场景规划 → 策略检索 → 工具执行 → 回复生成。支持 6 类业务工具（订单/航班/座位/退款/升舱/用户），全部通过 SQLAlchemy async 操作数据库。
 - **Pending-confirmation 安全机制** — 状态变更操作（换座、退票、升舱）采用两段式：第一段只读查询 + 创建 pending_action，第二段用户确认后才执行写操作。Pending 有过期机制，防止遗留确认被误触发。
 - **有状态多轮业务流程** — Session scratchpad 维护当前订单、航班、工作流、推荐上下文。显式订单号优先级高于 session 隐式引用，防止跨订单串号。
-- **Evaluation Harness** — 完整的评测框架：数据库自动 reset/seed、隔离 session、多轮对话驱动、JSON 有效性检查、pending 安全校验、最终数据库状态断言。详见 [Evaluation Harness](#evaluation-harness) 章节。
-- **数据库最终状态验证** — 评测不仅检查 Agent 的文本回复，还直接查询 SQLite 数据库验证操作是否真正生效（如座位号是否变更、订单状态是否正确）。
+- **Evaluation Harness（V2.4）** — tau-bench-style 自动化评测框架：数据库自动 reset/seed → 多轮对话驱动 → trace_id 收集 → **4 层检查**（文本、trace 工具调用安全、DB 最终状态断言、pending 安全校验）。7 个 write-action case 已接入 trace + state 检查。
+- **Trace 安全检查** — `trace_checker.py` 从 trace_id 加载 TraceStep，检查 `forbidden_tools_before_confirm`（危险工具未在确认前被调用）和 `expected_tools_after_confirm`（必要工具在确认后被调用）。
+- **数据库最终状态验证** — `state_verifier.py` 支持三类最终状态断言：换座（seat_no + FlightSeat 状态）、退票（status + refund amount）、升舱（cabin_class + seat_no）。
 - **Trace 系统（V2.4）** — 每轮 `/chat` 自动生成 `trace_id`，将 normalized_input、route_decision、tool_calls、pending_action、write_action、final_answer、latency_ms 持久化到 Trace/TraceStep 表。写入使用独立 DB session，失败不影响主链路。提供 `GET /traces/{trace_id}` 查询端点。
 - **Policy docs 基础** — `data/policies/` 下的 `.md` 文件作为业务规则参考，通过 `policy_retriever` 按场景检索，为 LLM 提供 grounding 上下文。
 
@@ -104,11 +105,12 @@ EvoToolAgent/
 │   │   └── ...
 │   ├── api/                # FastAPI 路由 (/chat, /tools, /traces)
 │   ├── core/               # 配置、LLM 客户端
-│   ├── eval/               # 评测框架 (runner, scorer, metrics, report, state_verifier)
+│   ├── eval/               # 评测框架 (runner, scorer, metrics, report, state_verifier, trace_checker)
 │   │   ├── runner.py            # 评测执行器
 │   │   ├── scorer.py            # 评分逻辑
 │   │   ├── metrics.py           # 汇总指标计算
 │   │   ├── report.py            # JSON/Markdown 报告生成
+│   │   ├── trace_checker.py     # Trace 工具调用安全检查
 │   │   └── state_verifier.py    # DB 最终状态断言
 │   ├── knowledge/          # 策略检索 (policy_retriever)
 │   ├── memory/             # Mem0 适配器 (已集成，非主链路)
@@ -179,29 +181,52 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 打开 http://127.0.0.1:8000 进入聊天界面。
 
-## Evaluation Harness
+## Evaluation Harness（V2.4）
 
-评测框架是整个项目的核心组成部分，远不止一个轻量冒烟脚本。它提供完整的自动化回归测试能力，确保每次代码修改后业务逻辑不被破坏。
+评测框架是整个项目的核心组成部分，是一套 tau-bench-style 自动化回归测试系统。它不仅仅是关键词检查，而是整合了 **trace 工具调用检查** + **数据库最终状态断言** + **pending 安全校验** 的完整评测框架。
 
 ### 评测框架架构
 
 ```
-用户输入 → Agent Runtime → 多轮对话 → 回复检查 + DB 状态断言
-              ↑
-         reset/seed DB
-              ↑
-      隔离 session 创建
+用户输入 → Agent Runtime → 多轮对话
+              ↑                   ↓
+         reset/seed DB      trace_id 收集
+                                ↓
+              ┌─────────────────┴──────────────────┐
+              ↓                  ↓                  ↓
+        文本检查           Trace 安全检查        DB 状态断言
+        (关键词/禁止词)    (trace_checker)      (state_verifier)
+                                ↓                  ↓
+                         forbidden_tools     seat/cancel/upgrade
+                         required_tools      三类最终状态验证
+                                ↓                  ↓
+              └─────────────────┴──────────────────┘
+                                ↓
+                         结构化报告 (JSON + Markdown)
 ```
 
-评测流程：
+评测流程（4 层检查）：
 
-1. **数据库 reset + seed** — 每个评测 case 运行前，清空数据库并按指定 `initial_state_id`（或完整种子脚本）灌入数据，保证每个 case 在干净的初始状态上执行。
-2. **加载评测 case** — 从 `data/eval/smoke_cases.json`（轻量冒烟）或 `data/eval_tasks/airline_*.json`（业务评测）加载用例定义。
-3. **创建隔离 session** — 每个 case 使用独立的 `session_id`，case 之间互不干扰。
-4. **多轮对话驱动** — 按 `messages` 数组依次发送消息给 Agent，复用同一个 session，模拟真实多轮交互。
-5. **回复内容检查** — 检查 Agent 响应 JSON 有效性、是否包含/不包含指定关键词、是否有异常抛出。
-6. **Pending 安全校验** — 验证只读查询不会创建 pending_action，不会生成"是否确认执行"类诱导确认语言。
-7. **数据库最终状态验证**（业务评测）— 直接查询 SQLite，断言订单状态、座位号、退款记录等字段是否符合预期。
+1. **数据库 reset + seed** — 每个评测 case 运行前，灌入完整种子数据（8 个订单），保证干净初始状态。
+2. **多轮对话驱动 + trace_id 收集** — 按 `messages[]` 依次发送，每轮收集 `trace_id`。
+3. **文本检查** — JSON 有效性、关键词包含/禁止、异常检测（V2.3 兼容）。
+4. **Trace 安全检查**（`trace_checker.py`）— 加载 trace steps，检查 `forbidden_tools_before_confirm` 未被调用、`expected_tools_after_confirm` 已被调用。
+5. **Pending 安全校验** — `expected_no_pending`（只读查询不应创建 pending）、`expected_pending_action`（执行请求必须创建指定 pending）。
+6. **数据库最终状态验证**（`state_verifier.py`）— 三类业务检查：
+   - Seat change：`current_seat` + `FlightSeat` 状态
+   - Cancel/refund：`order.status` + `Refund.amount`
+   - Upgrade：`cabin_class` + `seat_no`
+
+### Harness 组件
+
+| 组件 | 文件 | 职责 |
+|------|------|------|
+| Trace Checker | `app/eval/trace_checker.py` | 从 trace_id 加载 TraceStep，检查工具调用安全 |
+| State Verifier | `app/eval/state_verifier.py` | DB 最终状态断言（seat/cancel/upgrade） |
+| Metrics | `app/eval/metrics.py` | 汇总指标计算（pass rate / F1 / latency） |
+| Report | `app/eval/report.py` | JSON + Markdown 双格式报告生成 |
+| Smoke Runner | `scripts/run_smoke_eval.py` | 轻量冒烟入口（17 cases，含 trace + state 检查） |
+| Eval Runner | `scripts/run_eval.py` | 完整业务评测入口（140+ cases） |
 
 ### Smoke Eval（轻量冒烟）
 

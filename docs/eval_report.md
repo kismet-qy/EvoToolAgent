@@ -1,13 +1,46 @@
 # Evaluation Harness
 
-评测框架是 EvoToolAgent 项目的核心组成部分。它不是简单的冒烟脚本，而是一套完整的自动化回归测试系统，确保 Agent 的业务逻辑在每次修改后不被破坏。
+评测框架是 EvoToolAgent 项目的核心组成部分。它不是简单的冒烟脚本，而是一套完整的 tau-bench-style 自动化回归测试系统，确保 Agent 的业务逻辑在每次修改后不被破坏。
 
-## 架构概览
+## 架构概览（V2.4）
 
 ```
 评测入口 (run_smoke_eval.py / run_eval.py)
   │
   ├─ 1. 数据库 reset + seed
+  │     清空所有表 → 灌入完整种子数据
+  │
+  ├─ 2. 加载评测 case（含 text / trace / state / pending 四层检查）
+  │
+  ├─ 3. 多轮对话驱动 + trace_id 收集
+  │
+  ├─ 4. 文本检查（关键词 / 禁止词 / JSON 有效性）
+  │
+  ├─ 5. Trace 安全检查（trace_checker.py）
+  │     ├─ 加载 trace steps
+  │     ├─ forbidden_tools_before_confirm 是否被调用
+  │     └─ expected_tools_after_confirm 是否被调用
+  │
+  ├─ 6. 状态验证（state_verifier.py）
+  │     ├─ Seat change: current_seat + FlightSeat 状态
+  │     ├─ Cancel/refund: order.status + Refund amount
+  │     └─ Upgrade: cabin_class + seat_no
+  │
+  └─ 7. 报告生成（reports/eval_report.json / .md）
+```
+
+## Harness 职责
+
+| 职责 | 实现 |
+|------|------|
+| reset/seed DB | `seed_db.py --reset` 灌入完整种子数据（8 个订单） |
+| load cases | `data/eval/smoke_cases.json`（17 cases） |
+| run multi-turn conversations | 按 `messages[]` 依次发送，复用 session |
+| collect trace_id | 每轮从 `ChatResponse.trace_id` 收集 |
+| inspect trace tool calls | `trace_checker.py` — 加载 TraceStep，检查工具调用 |
+| verify pending safety | `forbidden_tools_before_confirm` + `expected_no_pending` |
+| verify final DB state | `state_verifier.py` — seat / cancel / upgrade 三类检查 |
+| generate reports | `reports/eval_report.json` + `reports/eval_report.md` |
   │     清空所有表 → 灌入种子数据（8 个订单 / 2 个用户 / 1 个航班 / 13 个座位）
   │
   ├─ 2. 加载评测 case

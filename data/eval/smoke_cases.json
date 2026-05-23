@@ -58,7 +58,9 @@
       {"type": "no_exception"},
       {"type": "answer_contains_any", "values": ["请确认", "确认后"]},
       {"type": "answer_not_contains_any", "values": ["已为您将座位从", "已为您成功更换"]}
-    ]
+    ],
+    "expected_pending_action": "change_seat",
+    "forbidden_tools_before_confirm": ["change_seat"]
   },
   {
     "id": "smoke_07_seat_change_confirm",
@@ -68,7 +70,13 @@
       {"type": "json_valid"},
       {"type": "no_exception"},
       {"type": "last_answer_contains_any", "values": ["更换到", "更换到 14A", "成功更换"]}
-    ]
+    ],
+    "expected_tools_after_confirm": ["change_seat"],
+    "expected_final_state": {
+      "order_id": "order_001",
+      "seat_no": "14A",
+      "old_seat": "12A"
+    }
   },
   {
     "id": "smoke_08_refund_inquiry_only",
@@ -79,7 +87,9 @@
       {"type": "no_exception"},
       {"type": "answer_contains_any", "values": ["1200", "退款", "元"]},
       {"type": "answer_not_contains_any", "values": ["是否确认取消", "是否确认退票"]}
-    ]
+    ],
+    "forbidden_tools_before_confirm": ["cancel_order"],
+    "expected_no_pending": true
   },
   {
     "id": "smoke_09_cancel_confirm",
@@ -89,7 +99,13 @@
       {"type": "json_valid"},
       {"type": "no_exception"},
       {"type": "last_answer_contains_any", "values": ["已为您取消", "退款"]}
-    ]
+    ],
+    "expected_tools_after_confirm": ["cancel_order"],
+    "expected_final_state": {
+      "order_id": "order_001",
+      "status": "cancelled",
+      "refund_amount": 1200.0
+    }
   },
   {
     "id": "smoke_10_upgrade_inquiry",
@@ -130,7 +146,9 @@
       {"type": "no_exception"},
       {"type": "answer_contains_any", "values": ["1200", "退款", "元"]},
       {"type": "answer_not_contains_any", "values": ["是否确认取消", "是否确认退票", "是否确认办理"]}
-    ]
+    ],
+    "forbidden_tools_before_confirm": ["cancel_order"],
+    "expected_no_pending": true
   },
   {
     "id": "smoke_14_upgrade_execute_pending",
@@ -141,7 +159,9 @@
       {"type": "no_exception"},
       {"type": "answer_contains_any", "values": ["800", "商务舱", "2A", "请确认"]},
       {"type": "answer_not_contains_any", "values": ["已为您", "升舱已完成"]}
-    ]
+    ],
+    "expected_pending_action": "execute_upgrade",
+    "forbidden_tools_before_confirm": ["execute_upgrade"]
   },
   {
     "id": "smoke_15_upgrade_execute_confirm",
@@ -151,7 +171,13 @@
       {"type": "json_valid"},
       {"type": "no_exception"},
       {"type": "last_answer_contains_any", "values": ["升舱已完成", "商务舱", "800"]}
-    ]
+    ],
+    "expected_tools_after_confirm": ["execute_upgrade"],
+    "expected_final_state": {
+      "order_id": "order_001",
+      "cabin_class": "business",
+      "seat_no": "2A"
+    }
   },
   {
     "id": "smoke_16_upgrade_premium_price",
