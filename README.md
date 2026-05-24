@@ -114,6 +114,8 @@ EvoToolAgent/
 │   │   └── state_verifier.py    # DB 最终状态断言
 │   ├── knowledge/          # 策略检索 (policy_retriever)
 │   ├── memory/             # Mem0 适配器 (已集成，非主链路)
+│   ├── rag/                # 离线航班知识 RAG (pdf_loader, chunker, retriever, answer_builder)
+│   ├── routing/            # LLM Router (experimental, dry-run)
 │   ├── schemas/            # 请求/响应 Pydantic 模型
 │   ├── session/            # 会话存储 (memory / redis)
 │   ├── sop/                # SOP 生成与检索 (实验性)
@@ -180,6 +182,35 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 打开 http://127.0.0.1:8000 进入聊天界面。
+
+## V2.7 Evaluation Suite
+
+V2.7 是当前项目的新评测套件，扩展了 V2.4 smoke eval 的覆盖范围，新增了 routing、RAG、business、regression、complex intent、integrated chat 六个子套件。
+
+| Suite | 文件 | Cases | 状态 |
+|-------|------|-------|------|
+| Routing | `data/eval/v2_7/routing_cases.json` | 60 | Routing 可运行 |
+| RAG | `data/eval/v2_7/rag_cases.json` | 56 | RAG 可运行 |
+| Business | `data/eval/v2_7/business_cases.json` | 80 | Planned (需 main-runtime runner) |
+| Regression | `data/eval/v2_7/regression_cases.json` | 30 | 9 可运行 + 21 planned |
+| Complex Intent | `data/eval/v2_7/complex_intent_cases.json` | 40 | 混合 (routing + rag 可运行) |
+| Integrated Chat | `data/eval/v2_7/integrated_chat_cases.json` | 20 | Planned (Router shadow mode) |
+| **Total** | | **286** | |
+
+```bash
+# 运行 routing
+python scripts/run_eval_suite_v2_7.py --suite routing
+
+# 运行 RAG
+python scripts/run_eval_suite_v2_7.py --suite rag
+
+# 运行全部可执行套件
+python scripts/run_eval_suite_v2_7.py --suite all
+```
+
+报告输出到 `reports/v2_7/`：`routing_eval_report.json`, `rag_eval_report.json`, `summary_report.md` 等。
+
+**注意**：V2.7 评测套件仍在建设中。不要声称所有 case 都通过。
 
 ## Evaluation Harness（V2.4）
 
@@ -374,8 +405,21 @@ python scripts/run_rag_eval.py
 
 - **纯关键词检索**，无向量语义搜索
 - **离线模拟数据**，非实时航班
-- **未接入 /chat 主链路**，LLM Router 未实现
+- **未接入 /chat 主链路**，LLM Router 处于 dry-run 阶段（`POST /routing/dry-run`）
 - **20 条记录**，覆盖范围有限
+
+## LLM Router (experimental, dry-run)
+
+`app/routing/` 包含一个实验性的 LLM 消息路由器，将用户查询分类到 `business_tool`、`offline_flight_rag`、`policy_rag`、`general_chat`、`clarification` 五条路径。
+
+```bash
+# 测试路由分类（不执行业务工具和 RAG）
+curl -s http://127.0.0.1:8000/routing/dry-run \
+  -H "Content-Type: application/json" \
+  -d '{"message":"MU201 有餐食吗"}'
+```
+
+当前为 dry-run 阶段——仅分类，不控制实际路由。
 
 ## 后续计划
 

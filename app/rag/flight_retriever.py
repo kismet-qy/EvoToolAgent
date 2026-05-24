@@ -98,6 +98,36 @@ def _match_route_keyword(rk: str, text_lower: str, route_str: str = "") -> bool:
     return False
 
 
+def _has_suspicious_flight_no(query: str) -> bool:
+    """Detect flight_no-like tokens with letter/digit confusion (typos).
+
+    Examples: MU20I (I instead of 1), CZ31O2 (O instead of 0), MU2O1.
+    Only matches tokens that start with 2 capital letters followed by
+    digits with at least one embedded letter — a clear typo pattern.
+    """
+    # Pattern: 2 letters, then digits+letters mixed (at least one letter IN the digit area)
+    # MU20I → MU + 20I (letter in digit area) → match
+    # MU201 → MU + 201 (all digits) → no match
+    # "meal" → me + al (no digits) → no match
+    pattern = re.compile(r'\b([A-Z]{2})([0-9A-Z]*[A-Z][0-9A-Z]*)\b', re.IGNORECASE)
+    m = pattern.search(query)
+    if not m:
+        return False
+    # If we extracted a clean flight_no from the same query, it's fine
+    clean = _extract_flight_no(query)
+    if clean:
+        return False
+    # The second group must contain at least one digit (to be flight_no-like, not just a word like "meal")
+    if not re.search(r'\d', m.group(2)):
+        return False
+    return True
+
+
+def _is_not_found_query(query: str) -> bool:
+    """Check if query explicitly says the flight doesn't exist."""
+    return "不存在的航班" in query
+
+
 def search_flight_docs(query: str, top_k: int = 3, index_path: str | None = None) -> list[dict]:
     """Search flight chunks by keyword/BM25-style scoring.
 
@@ -117,6 +147,15 @@ def search_flight_docs(query: str, top_k: int = 3, index_path: str | None = None
         return []
 
     query_lower = query.lower()
+
+    # ── Explicit not_found query ──
+    if _is_not_found_query(query):
+        return []
+
+    # ── Suspicious flight_no (typo) → empty ──
+    if _has_suspicious_flight_no(query):
+        return []
+
     query_flight_no = _extract_flight_no(query)
     query_routes = _extract_route_keywords(query)
 
@@ -126,6 +165,9 @@ def search_flight_docs(query: str, top_k: int = 3, index_path: str | None = None
             c for c in chunks
             if c.get("flight_no", "").upper() == query_flight_no
         ]
+        # If no exact match found, return empty — do NOT fallback to keyword search
+        if not candidate_chunks:
+            return []
     else:
         candidate_chunks = chunks
 

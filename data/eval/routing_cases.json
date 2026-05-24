@@ -1,0 +1,113 @@
+[
+  {
+    "case_id": "rt_01",
+    "query": "MU201 有餐食吗",
+    "expected_route": "offline_flight_rag",
+    "expected_workflow": "rag",
+    "expected_flight_no": "MU201",
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "RAG meal query with flight_no"
+  },
+  {
+    "case_id": "rt_02",
+    "query": "MU201 行李能带多少",
+    "expected_route": "offline_flight_rag",
+    "expected_workflow": null,
+    "expected_flight_no": "MU201",
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "RAG baggage query"
+  },
+  {
+    "case_id": "rt_03",
+    "query": "商务舱和高级经济舱有什么区别",
+    "expected_route": ["offline_flight_rag", "policy_rag"],
+    "expected_workflow": null,
+    "expected_flight_no": null,
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "Policy/comparison query → RAG or policy"
+  },
+  {
+    "case_id": "rt_04",
+    "query": "查一下 order_001",
+    "expected_route": "business_tool",
+    "expected_workflow": "order",
+    "expected_order_id": "order_001",
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "Business tool order query"
+  },
+  {
+    "case_id": "rt_05",
+    "query": "查一下 order_001 的航班",
+    "expected_route": "business_tool",
+    "expected_workflow": "flight",
+    "expected_order_id": "order_001",
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "Business tool flight query via order"
+  },
+  {
+    "case_id": "rt_06",
+    "query": "帮我把 order_001 换到 14A",
+    "expected_route": "business_tool",
+    "expected_workflow": "seat",
+    "expected_order_id": "order_001",
+    "expected_seat": "14A",
+    "expected_is_write_action": true,
+    "expected_confirmation": true,
+    "description": "Business tool seat change (write+confirm)"
+  },
+  {
+    "case_id": "rt_07",
+    "query": "帮我把 order_001 升到商务舱",
+    "expected_route": "business_tool",
+    "expected_workflow": "upgrade",
+    "expected_order_id": "order_001",
+    "expected_is_write_action": true,
+    "expected_confirmation": true,
+    "description": "Business tool upgrade (write+confirm)"
+  },
+  {
+    "case_id": "rt_08",
+    "query": "order_001 现在退票能退多少钱",
+    "expected_route": "business_tool",
+    "expected_workflow": "refund",
+    "expected_order_id": "order_001",
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "Business tool refund inquiry (query only)"
+  },
+  {
+    "case_id": "rt_09",
+    "query": "帮我取消 order_001",
+    "expected_route": "business_tool",
+    "expected_workflow": "refund",
+    "expected_order_id": "order_001",
+    "expected_is_write_action": true,
+    "expected_confirmation": true,
+    "description": "Business tool cancel (write+confirm)"
+  },
+  {
+    "case_id": "rt_10",
+    "query": "这趟航班能带多少行李",
+    "expected_route": "clarification",
+    "expected_workflow": null,
+    "expected_flight_no": null,
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "expected_missing_fields": true,
+    "description": "Ambiguous demonstrative → clarification"
+  },
+  {
+    "case_id": "rt_11",
+    "query": "你好",
+    "expected_route": "general_chat",
+    "expected_workflow": null,
+    "expected_is_write_action": false,
+    "expected_confirmation": false,
+    "description": "Greeting → general_chat"
+  }
+]

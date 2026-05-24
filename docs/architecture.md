@@ -177,12 +177,48 @@ User → RAGQueryRequest → retriever.search_flight_docs()
 
 ---
 
-## Future: LLM Router Integration
+## LLM Router (experimental)
 
-A future LLM Router could decide between:
-- `business_tool` — for order/seat/refund/upgrade operations
-- `offline_flight_rag` — for flight knowledge queries
-- `policy_rag` — for policy document retrieval
-- `general_chat` — for casual conversation
+A lightweight LLM-based message classifier routes user queries into one of five capabilities:
 
-This router does NOT exist yet and is planned for a later phase.
+| Route | Purpose | Example |
+|-------|---------|---------|
+| `business_tool` | Order/seat/refund/upgrade operations | "帮我把 order_001 换到 14A" |
+| `offline_flight_rag` | Flight knowledge queries | "MU201 有餐食吗" |
+| `policy_rag` | Policy/rules questions | "商务舱和高级经济舱有什么区别" |
+| `general_chat` | Greetings, thanks, chitchat | "你好" |
+| `clarification` | Ambiguous, missing context | "这趟航班能带多少行李" |
+
+### Architecture
+
+```
+POST /routing/dry-run  (app/api/routing.py)
+        │
+        v
+route_message_dry_run()  (app/routing/llm_router.py)
+        │
+        ├── LLM classify (DeepSeek, temperature=0)
+        │     └── fallback → regex-based keyword routing
+        │
+        v
+RouterDecision {route, workflow, confidence, is_write_action, ...}
+```
+
+### Key rules
+
+- `is_write_action=true` for state-changing operations ("取消", "换到", "升到")
+- `requires_confirmation=true` for all write actions
+- `missing_fields` populated when context is insufficient
+- Router classifies only — it does NOT execute tools or call RAG
+
+### Current status: dry-run phase
+
+The router is **dry-run only**. It classifies messages via `POST /routing/dry-run` but does not control where requests are sent. The `/chat` endpoint still uses its own `task_gateway → intent_router` chain.
+
+### Future integration plan
+
+1. **Dry-run** (current) — classifier available for testing
+2. **Shadow mode** — router runs alongside `/chat`, outputs compared but not enforced
+3. **Gated integration** — `AirlineCustomerServiceRuntime` delegates to router for initial classification
+
+This router does NOT replace `task_gateway` or `intent_router` yet.

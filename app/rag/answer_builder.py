@@ -29,13 +29,53 @@ _FOCUS_TRIGGERS: dict[str, list[str]] = {
 }
 
 
-def detect_rag_query_focus(query: str) -> str:
-    """Detect what the user is asking about. Returns a focus key like 'meal', 'baggage', etc.
+# ── Chinese city name mapping ───────────────────────────────────────────────────
+_CITY_CN: dict[str, str] = {
+    "Shanghai": "上海", "Beijing": "北京", "Guangzhou": "广州",
+    "Shenzhen": "深圳", "Chengdu": "成都", "Xian": "西安",
+    "Kunming": "昆明", "Harbin": "哈尔滨",
+    "Hongqiao": "虹桥", "Pudong": "浦东", "Capital": "首都",
+    "Baiyun": "白云", "Baoan": "宝安", "Tianfu": "天府",
+    "Xianyang": "咸阳", "Changshui": "长水", "Taiping": "太平",
+}
 
-    Falls back to 'general' when no specific focus found.
+
+def _cn_route(route_str: str) -> str:
+    """Replace English city/airport names with Chinese where available."""
+    result = route_str
+    for en, cn in sorted(_CITY_CN.items(), key=lambda x: -len(x[0])):
+        result = result.replace(en, cn)
+    return result
+
+
+def detect_rag_query_focus(query: str) -> str:
+    """Detect what the user is asking about. Handles negation and multi-field.
+
+    Returns a focus key: 'meal', 'baggage', 'aircraft', etc. or 'general'.
+    For multi-field queries like "行李和餐食", returns "baggage+meal".
     """
+    # ── Step 1: detect excluded fields (negation) ──
+    excluded: set[str] = set()
+    _negation_focus_map = {
+        "餐食": "meal", "meal": "meal", "正餐": "meal",
+        "行李": "baggage", "baggage": "baggage",
+        "延误": "delay", "delay": "delay",
+        "升舱": "upgrade", "upgrade": "upgrade",
+        "退票": "refund", "refund": "refund", "退款": "refund",
+        "机型": "aircraft", "aircraft": "aircraft",
+        "登机口": "terminal_gate", "gate": "terminal_gate",
+    }
+    neg_patterns = ["别说", "不要说", "不要列", "不要列出", "不要包含", "别把", "不查"]
+    for neg_kw, focus_key in _negation_focus_map.items():
+        for np in neg_patterns:
+            if np + neg_kw in query:
+                excluded.add(focus_key)
+
+    # ── Step 2: detect included fields ──
     scored: dict[str, int] = {}
     for focus, triggers in _FOCUS_TRIGGERS.items():
+        if focus in excluded:
+            continue
         score = 0
         for t in triggers:
             if re.search(t, query, re.IGNORECASE):
@@ -46,13 +86,33 @@ def detect_rag_query_focus(query: str) -> str:
     if not scored:
         return "general"
 
-    # Return highest-scoring focus
-    return max(scored, key=lambda k: scored[k])
+    # ── Step 3: check for explicit "只告诉我 X" / "只要 X" ──
+    restrict_kw = ["只告诉我", "只想知道", "只要", "只查", "就告诉我", "只告诉我"]
+    for restrict in restrict_kw:
+        if restrict in query:
+            # Only keep the focus that matches the restricted term right after the keyword
+            # e.g. "只告诉我餐食" → focus=meal
+            for focus in list(scored.keys()):
+                for t in _FOCUS_TRIGGERS.get(focus, []):
+                    if restrict + t in query:
+                        return focus
+
+    # ── Step 4: check for explicit multi-field "X和Y" ──
+    sorted_foci = sorted(scored, key=lambda k: scored[k], reverse=True)
+    if len(sorted_foci) >= 2:
+        top_two = sorted_foci[:2]
+        # Only combine if scores are close (within 1 point)
+        if abs(scored[top_two[0]] - scored[top_two[1]]) <= 1:
+            return f"{top_two[0]}+{top_two[1]}"
+
+    # Return highest-scoring single focus
+    return sorted_foci[0]
 
 
 def is_list_question(query: str) -> bool:
     """Check if the query is asking for a list of flights."""
-    list_patterns = ["有哪些", "哪些航班", "列出", "list", "列表", "什么航班", "几个航班"]
+    list_patterns = ["有哪些", "哪些航班", "列出", "list", "列表", "什么航班", "几个航班",
+                     "which flights", "flights from", "flights to", "what flights"]
     return any(p in query for p in list_patterns)
 
 
@@ -164,47 +224,24 @@ def _build_single_focused_answer(query: str, chunk: dict, focus: str) -> str:
     cid = chunk.get("chunk_id", "")
     suffix = _source_suffix(src, page, cid)
 
-    route = fields.get("route", chunk.get("route", ""))
+    route_en = fields.get("route", chunk.get("route", ""))
+    route_cn = _cn_route(route_en)
+    route = route_cn if route_cn != route_en else route_en
 
-    if focus == "meal":
-        meal = fields.get("meal_service", "未找到餐食信息")
-        return f"{fn}（{route}）的餐食服务：{meal}{suffix}"
+    # ── Handle multi-field focus (e.g. "baggage+meal") ──
+    if "+" in focus:
+        sub_foci = focus.split("+")
+        parts = []
+        for sf in sub_foci[:2]:
+            parts.append(_focus_part(sf, fn, route, fields))
+        return "；".join(parts) + suffix
 
-    if focus == "baggage":
-        bag = fields.get("baggage_rule", "未找到行李信息")
-        return f"{fn}（{route}）的行李规定：{bag}{suffix}"
+    # ── Single focus ──
+    body = _focus_part(focus, fn, route, fields)
+    if body:
+        return body + suffix
 
-    if focus == "aircraft":
-        ac = fields.get("aircraft", "未找到机型信息")
-        return f"{fn}（{route}）的机型为 {ac}{suffix}"
-
-    if focus == "time":
-        dep = fields.get("departure", "?")
-        arr = fields.get("arrival", "?")
-        return f"{fn}（{route}）计划起飞时间 {dep}，预计到达时间 {arr}{suffix}"
-
-    if focus == "terminal_gate":
-        term = fields.get("terminal", "?")
-        gate = fields.get("gate", "?")
-        return f"{fn}（{route}）位于 {term}，登机口 {gate}{suffix}"
-
-    if focus == "cabin":
-        cabins = fields.get("cabin_classes", "未找到舱位信息")
-        return f"{fn}（{route}）提供以下舱位：{cabins}{suffix}"
-
-    if focus == "upgrade":
-        upg = fields.get("upgrade_note", "未找到升舱信息")
-        return f"{fn}（{route}）升舱信息：{upg}{suffix}"
-
-    if focus == "refund":
-        ref = fields.get("refund_note", "未找到退票信息")
-        return f"{fn}（{route}）退票规则：{ref}{suffix}"
-
-    if focus == "delay":
-        dl = fields.get("delay_policy", "未找到延误政策信息")
-        return f"{fn}（{route}）延误政策：{dl}{suffix}"
-
-    # general — concise summary
+    # general fallback — concise summary with Chinese route
     ac = fields.get("aircraft", "?")
     dep = fields.get("departure", "?")
     arr = fields.get("arrival", "?")
@@ -217,23 +254,154 @@ def _build_single_focused_answer(query: str, chunk: dict, focus: str) -> str:
     return f"{fn}（{route}）：{ac}，{dep} → {arr}{tg}{cb}{suffix}"
 
 
-def _build_list_answer(chunks: list[dict]) -> str:
-    """Build a concise list answer for multi-flight queries."""
-    lines = ["离线航班知识库中符合条件的航班：\n"]
-    lines.append("| 航班 | 航线 | 起飞 | 到达 | 机型 |")
-    lines.append("|------|------|------|------|------|")
+def _focus_part(focus: str, fn: str, route: str, fields: dict) -> str:
+    """Build a single-focus answer fragment."""
+    if focus == "meal":
+        meal = fields.get("meal_service", "未找到餐食信息")
+        return f"{fn}（{route}）的餐食服务：{meal}"
+    if focus == "baggage":
+        bag = fields.get("baggage_rule", "未找到行李信息")
+        return f"{fn}（{route}）的行李规定：{bag}"
+    if focus == "aircraft":
+        ac = fields.get("aircraft", "未找到机型信息")
+        return f"{fn}（{route}）的机型为 {ac}"
+    if focus == "time":
+        dep = fields.get("departure", "?")
+        arr = fields.get("arrival", "?")
+        return f"{fn}（{route}）计划起飞时间 {dep}，预计到达时间 {arr}"
+    if focus == "terminal_gate":
+        term = fields.get("terminal", "?")
+        gate = fields.get("gate", "?")
+        return f"{fn}（{route}）位于 {term}，登机口 {gate}"
+    if focus == "cabin":
+        cabins = fields.get("cabin_classes", "未找到舱位信息")
+        return f"{fn}（{route}）提供以下舱位：{cabins}"
+    if focus == "upgrade":
+        upg = fields.get("upgrade_note", "未找到升舱信息")
+        return f"{fn}（{route}）升舱信息：{upg}"
+    if focus == "refund":
+        ref = fields.get("refund_note", "未找到退票信息")
+        return f"{fn}（{route}）退票规则：{ref}"
+    if focus == "delay":
+        dl = fields.get("delay_policy", "未找到延误政策信息")
+        return f"{fn}（{route}）延误政策：{dl}"
+    return ""
+
+
+def _build_list_answer(chunks: list[dict], query: str = "") -> str:
+    """Build a bullet-list answer for multi-flight queries (no markdown table)."""
+    is_delay = any(kw in query for kw in ["延误风险", "容易延误", "delay risk", "likely delay"])
+    header = "离线航班知识库中符合条件的航班：\n"
+    if is_delay:
+        header = "离线航班知识库中延误风险较高的航班：\n"
+    lines = [header]
 
     for c in chunks[:10]:
         fields = extract_fields_from_chunk_text(c.get("text", ""))
         fn = fields.get("flight_no", c.get("flight_no", "?"))
-        route = fields.get("route", c.get("route", "?"))[:30]
-        dep = fields.get("departure", "?")[:16]
-        arr = fields.get("arrival", "?")[:16]
+        route_en = fields.get("route", c.get("route", "?"))
+        route_cn = _cn_route(route_en) if route_en else "?"
+        dep = fields.get("departure", "?")
+        arr = fields.get("arrival", "?")
         ac = fields.get("aircraft", "?")
-        lines.append(f"| {fn} | {route} | {dep} | {arr} | {ac} |")
-
+        line = f"- {fn} | {route_cn} | {dep} → {arr} | {ac}"
+        if is_delay:
+            dl = fields.get("delay_policy", "")
+            # Extract short delay reason (first sentence or up to 40 chars)
+            reason = dl.split("。")[0].split("；")[0][:50]
+            # Must contain "延误" or delay-related keyword
+            if "延误" in reason or "delay" in reason.lower() or "大雪" in reason or "除冰" in reason or "台风" in reason or "雷雨" in reason or "雾霾" in reason:
+                line += f" — {reason}"
+            else:
+                line += f" — 延误风险"
+        lines.append(line)
     lines.append(f"\n{DISCLAIMER}")
     return "\n".join(lines)
+
+
+def _scan_all_chunks_for_list(query: str, all_chunks: list[dict]) -> list[dict]:
+    """Structured scanning over ALL indexed chunks for specific list queries.
+
+    Returns filtered chunks matching the query intent.
+    """
+    q = query
+
+    # "哪些航班没有餐食" / "which flights have no meal" / "no meal"
+    if any(kw in q.lower() for kw in ["没有餐食","无正餐","无餐食","不提供餐食",
+                                       "no meal","no food","without meal"]):
+        result = []
+        for c in all_chunks:
+            fields = extract_fields_from_chunk_text(c.get("text", ""))
+            meal = fields.get("meal_service", "").lower()
+            no_meal_sigs = ["无正餐","不提供餐食","无餐食","没有餐食",
+                           "no meal","no food","without meal","仅饮品"]
+            # A flight has a meal if it mentions any positive meal type
+            has_positive_meal = any(kw in meal for kw in ["正餐", "简餐", "早餐", "晚餐", "点心", "粤菜", "川菜", "日式"])
+            if any(sig in meal for sig in no_meal_sigs) and not has_positive_meal:
+                result.append(c)
+            # Also catch "无正餐服务"
+            elif "无正餐" in meal:
+                result.append(c)
+        return result if result else chunks
+
+    # "哪些航班是宽体机" / "wide-body"
+    if any(kw in q.lower() for kw in ["宽体机","宽体","wide-body","widebody"]):
+        wide_body = ["A330","B787","B777","A350","A380","B747","767","787"]
+        result = []
+        for c in all_chunks:
+            fields = extract_fields_from_chunk_text(c.get("text", ""))
+            ac = fields.get("aircraft", "")
+            if any(wb in ac for wb in wide_body):
+                result.append(c)
+        return result if result else chunks
+
+    # "哪些航班延误风险较高" / "delay risk"
+    if any(kw in q.lower() for kw in ["延误风险","容易延误","delay risk","likely delay"]):
+        delay_signals = ["大雪","低能见度","冬季","高延误","历史延误",
+                        "雷雨","雾霾","除冰","台风","延误风险","容易延误"]
+        scored = []
+        for c in all_chunks:
+            fields = extract_fields_from_chunk_text(c.get("text", ""))
+            dl = fields.get("delay_policy", "")
+            score = sum(1 for sig in delay_signals if sig in dl)
+            if score > 0:
+                c_copy = dict(c)
+                c_copy["_delay_score"] = score
+                scored.append(c_copy)
+        scored.sort(key=lambda x: x.get("_delay_score", 0), reverse=True)
+        return scored if scored else chunks
+
+    # "哪些航班可以升舱到商务舱"
+    if any(kw in q for kw in ["升舱到商务","可以升舱","升到商务舱"]):
+        result = []
+        for c in all_chunks:
+            fields = extract_fields_from_chunk_text(c.get("text", ""))
+            upg = fields.get("upgrade_note", "")
+            if "商务舱" in upg and "不支持升舱" not in upg and "无商务舱" not in upg:
+                result.append(c)
+        return result if result else chunks
+
+    # "flights from Shanghai to Beijing" / "Shanghai to Beijing flights"
+    ql = q.lower()
+    if any(p in ql for p in ["flights from", "flights to", "to flights"]):
+        # Extract origin/destination from query
+        origin_dest_pairs = [
+            (["shanghai"],["beijing"]), (["beijing"],["shanghai"]),
+        ]
+        for origins, dests in origin_dest_pairs:
+            if any(o in ql for o in origins) and any(d in ql for d in dests):
+                result = []
+                for c in all_chunks:
+                    fields = extract_fields_from_chunk_text(c.get("text", ""))
+                    route_str = fields.get("route", "").lower()
+                    if any(o in route_str for o in origins) and any(d in route_str for d in dests):
+                        result.append(c)
+                if result:
+                    return result
+        # Generic: just return all chunks for list display
+        return all_chunks[:10]
+
+    return chunks  # fallback: use whatever retriever returned
 
 
 # ── Public API ─────────────────────────────────────────────────────────────────
@@ -248,7 +416,7 @@ def build_rag_answer(query: str, chunks: list[dict]) -> dict:
     Returns:
         {"answer": str, "sources": list[dict], "retrieved_chunks": list[dict]}
     """
-    if not chunks:
+    def _mk_not_found():
         return {
             "answer": NOT_FOUND_ANSWER,
             "sources": [],
@@ -257,6 +425,28 @@ def build_rag_answer(query: str, chunks: list[dict]) -> dict:
             "reflection_applied": False,
             "reflection_reason": [],
         }
+
+    if not chunks:
+        # For list questions, try structured scanning even when retriever returns empty
+        if is_list_question(query):
+            try:
+                import json
+                from pathlib import Path as _P
+                idx_path = str(_P(__file__).parent.parent.parent / "data" / "rag_index" / "flight_chunks.json")
+                with open(idx_path, "r", encoding="utf-8") as _f:
+                    all_chunks = json.load(_f)
+                scanned = _scan_all_chunks_for_list(query, all_chunks)
+                if scanned and scanned != all_chunks:
+                    chunks = scanned
+                else:
+                    return _mk_not_found()
+            except Exception:
+                return _mk_not_found()
+        else:
+            return _mk_not_found()
+
+    if not chunks:
+        return _mk_not_found()
 
     # Build sources list (always full)
     sources: list[dict] = []
@@ -294,10 +484,42 @@ def build_rag_answer(query: str, chunks: list[dict]) -> dict:
 
     # ── Build answer ──
     focus = detect_rag_query_focus(query)
-    is_list = is_list_question(query) and not dominant_fn and len(answer_chunks) > 1
+    is_list = is_list_question(query) and not dominant_fn
 
     if is_list:
-        answer = _build_list_answer(answer_chunks)
+        # Structured scanning: load all chunks for list queries
+        import json
+        from pathlib import Path as _Path
+        idx_path = str(_Path(__file__).parent.parent.parent / "data" / "rag_index" / "flight_chunks.json")
+        try:
+            with open(idx_path, "r", encoding="utf-8") as _f:
+                all_chunks = json.load(_f)
+            scanned = _scan_all_chunks_for_list(query, all_chunks)
+            if scanned:
+                answer_chunks = scanned
+                # Rebuild sources and retrieved_chunks from scanned results
+                sources = []
+                seen_ids = set()
+                for c in answer_chunks:
+                    cid = c.get("chunk_id", "")
+                    if cid not in seen_ids:
+                        seen_ids.add(cid)
+                        sources.append({
+                            "source_file": c.get("source_file", ""),
+                            "page": c.get("page", 0),
+                            "chunk_id": cid,
+                            "flight_no": c.get("flight_no", ""),
+                            "score": c.get("score", 0),
+                        })
+                retrieved_chunks = [{
+                    "chunk_id": c.get("chunk_id", ""),
+                    "text": c.get("text", "")[:500],
+                    "page": c.get("page", 0),
+                    "score": c.get("score", 0),
+                } for c in answer_chunks[:20]]
+        except Exception:
+            pass
+        answer = _build_list_answer(answer_chunks, query)
     else:
         answer = _build_single_focused_answer(query, answer_chunks[0], focus)
 

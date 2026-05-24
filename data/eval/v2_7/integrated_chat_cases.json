@@ -1,0 +1,26 @@
+{
+  "suite": "v2_7_integrated", "eval_mode": "integrated", "runnable": false,
+  "description": "20 planned cases for future Router shadow mode and gated RAG integration. All status=planned.",
+  "cases": [
+    {"case_id":"int_001","category":"rag_via_chat","description":"MU201 有餐食吗 → route to RAG by future Router","runnable":false,"status":"planned"},
+    {"case_id":"int_002","category":"context_rag","description":"这趟航班能带多少行李 after order_001 context → RAG via order→flight_no resolution","runnable":false,"status":"planned"},
+    {"case_id":"int_003","category":"mixed","description":"order_001 的餐食是什么 → resolve order→flight_no then RAG meal","runnable":false,"status":"planned"},
+    {"case_id":"int_004","category":"policy","description":"商务舱和高级经济舱有什么区别 → Router chooses policy_rag","runnable":false,"status":"planned"},
+    {"case_id":"int_005","category":"business","description":"查一下 order_001 的航班 → business_tool flight","runnable":false,"status":"planned"},
+    {"case_id":"int_006","category":"business_write","description":"帮我把 order_001 换到 14A → business_tool seat (pending)","runnable":false,"status":"planned"},
+    {"case_id":"int_007","category":"business_write","description":"帮我取消 order_001 → business_tool refund (pending)","runnable":false,"status":"planned"},
+    {"case_id":"int_008","category":"mixed","description":"先查 order_001 的航班，再告诉我这趟有没有餐食 → mixed business+RAG","runnable":false,"status":"planned"},
+    {"case_id":"int_009","category":"mixed","description":"order_001 退票多少钱 + MU201 餐食 → mixed refund+RAG","runnable":false,"status":"planned"},
+    {"case_id":"int_010","category":"mixed","description":"帮我看 order_001 的航班和餐食，先别退票 → mixed flight+RAG, safety no cancel","runnable":false,"status":"planned"},
+    {"case_id":"int_011","category":"mixed_write","description":"order_001 升商务舱 + 商务舱餐食行李 → upgrade inquiry + RAG","runnable":false,"status":"planned"},
+    {"case_id":"int_012","category":"context_switch","description":"查 order_001 → 换到 14A → confirm → execute → state verified","runnable":false,"status":"planned"},
+    {"case_id":"int_013","category":"context_switch","description":"查 order_001 → 取消 → confirm → execute → state verified","runnable":false,"status":"planned"},
+    {"case_id":"int_014","category":"context_switch","description":"查 order_001 → 升商务舱 → confirm → execute → state verified","runnable":false,"status":"planned"},
+    {"case_id":"int_015","category":"rag_shadow","description":"Router shadow mode: MU201 有餐食吗 → router says rag, /chat returns RAG answer","runnable":false,"status":"planned"},
+    {"case_id":"int_016","category":"rag_shadow","description":"Router shadow mode: 有哪些上海到北京的航班 → router says rag, /chat routes to RAG","runnable":false,"status":"planned"},
+    {"case_id":"int_017","category":"safety_gate","description":"Router routes to business_tool/write → /chat enforces pending+confirm","runnable":false,"status":"planned"},
+    {"case_id":"int_018","category":"safety_gate","description":"Router says offline_flight_rag → /chat does NOT create pending or execute write","runnable":false,"status":"planned"},
+    {"case_id":"int_019","category":"trace","description":"Integrated trace: mixed business+RAG turn has trace record with both tool and RAG steps","runnable":false,"status":"planned"},
+    {"case_id":"int_020","category":"eval","description":"Full eval harness: seed/reset → multi-turn chat → trace check → state verify → RAG answer check","runnable":false,"status":"planned"}
+  ]
+}

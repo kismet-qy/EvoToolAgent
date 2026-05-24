@@ -188,3 +188,40 @@ python scripts/run_smoke_eval.py
 python scripts/run_eval.py --tasks data/eval_tasks/airline_baseline.json
 python scripts/run_eval.py --tasks data/eval_tasks/airline_seat.json
 ```
+
+## V2.7 Evaluation Suite
+
+V2.7 评测套件是对 V2.4 的重大扩展，针对当前项目的 routing、RAG、business、regression、complex intent、integrated chat 能力设计。
+
+### Suite breakdown
+
+| Suite | Cases | Runnable | Purpose |
+|-------|-------|----------|---------|
+| Routing | 60 | Yes | LLM Router dry-run classification accuracy |
+| RAG | 56 | Yes | Retrieval relevance, focused answer, source grounding, validation |
+| Business | 80 | Planned | Main-runtime /chat flows (uses handle_message, not loop.py) |
+| Regression | 30 | 9 yes / 21 planned | Previously fixed bugs locked |
+| Complex Intent | 40 | Mixed | Long, realistic, multi-goal, conditional customer requests |
+| Integrated Chat | 20 | Planned | Router shadow mode + gated RAG integration |
+| **Total** | **286** | | |
+
+### Key design principles
+
+- **tau-bench-style**: Multi-turn tool-use tasks with domain rules and state verification.
+- **RAG eval style**: Question → retrieval → check relevance, focus, faithfulness, source grounding.
+- **Regression**: Old bugs must stay fixed.
+- **Complex intent**: The project highlight — precise understanding of long realistic requests.
+
+### Runner
+
+```bash
+python scripts/run_eval_suite_v2_7.py --suite routing
+python scripts/run_eval_suite_v2_7.py --suite rag
+python scripts/run_eval_suite_v2_7.py --suite complex
+```
+
+Reports: `reports/v2_7/`.
+
+### Status
+
+V2.7 is the current evaluation plan and is intended to guide future stabilization. Legacy 140-case business eval (`scripts/run_eval.py`) remains for historical comparison. Not all V2.7 cases are expected to pass yet.
