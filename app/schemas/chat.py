@@ -80,3 +80,16 @@ class ChatResponse(BaseModel):
     _diag_pending_from_result: bool = False
     trace_id: str | None = None
     status: str = "ok"
+    # V2.8: Shadow Router diagnostics
+    shadow_router_enabled: bool = False
+    shadow_route: str | None = None
+    shadow_workflow: str | None = None
+    shadow_confidence: float | None = None
+    shadow_agreement: bool | None = None
+    shadow_mismatch_type: str | None = None
+    shadow_error: str | None = None
+    # V2.8: Shadow Router diagnostic fields
+    shadow_enabled_config_value: bool = False
+    shadow_timeout_ms_config_value: int = 0
+    shadow_disabled_reason: str | None = None
+    shadow_call_attempted: bool = False

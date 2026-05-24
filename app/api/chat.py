@@ -71,6 +71,12 @@ def _build_safe_response(answer: str, session_id: str = "", status: str = "error
         "ambiguous_seat_reference": False, "seat_change_requested": False,
         "seat_fee_inquiry": False,
         "trace_id": None, "status": status,
+        "shadow_router_enabled": False, "shadow_route": None,
+        "shadow_workflow": None, "shadow_confidence": None,
+        "shadow_agreement": None, "shadow_mismatch_type": None,
+        "shadow_error": None,
+        "shadow_enabled_config_value": False, "shadow_timeout_ms_config_value": 0,
+        "shadow_disabled_reason": None, "shadow_call_attempted": False,
     }
 
 
@@ -182,6 +188,19 @@ async def chat(req: ChatRequest):
             seat_fee_inquiry=(safe_result.get("normalized_input") or {}).get("seat_fee_inquiry", False),
             trace_id=safe_result.get("trace_id"),
             status=safe_result.get("status", "ok"),
+            # V2.8: Shadow Router diagnostics
+            shadow_router_enabled=safe_result.get("shadow_router_enabled", False),
+            shadow_route=safe_result.get("shadow_route"),
+            shadow_workflow=safe_result.get("shadow_workflow"),
+            shadow_confidence=safe_result.get("shadow_confidence"),
+            shadow_agreement=safe_result.get("shadow_agreement"),
+            shadow_mismatch_type=safe_result.get("shadow_mismatch_type"),
+            shadow_error=safe_result.get("shadow_error"),
+            # V2.8: Shadow Router diagnostic fields
+            shadow_enabled_config_value=safe_result.get("shadow_enabled_config_value", False),
+            shadow_timeout_ms_config_value=safe_result.get("shadow_timeout_ms_config_value", 0),
+            shadow_disabled_reason=safe_result.get("shadow_disabled_reason"),
+            shadow_call_attempted=safe_result.get("shadow_call_attempted", False),
         )
     except Exception:
         logger.exception("ChatResponse construction failed — returning safe fallback")

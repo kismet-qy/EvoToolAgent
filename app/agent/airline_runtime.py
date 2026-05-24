@@ -203,6 +203,7 @@ async def _write_trace_record(
     result: dict,
     session: dict,
     latency_ms: int,
+    shadow_agreement: dict | None = None,
 ) -> None:
     """Write a complete trace record for one /chat turn.
 
@@ -306,6 +307,31 @@ async def _write_trace_record(
                 tool_result={"latency_ms": latency_ms},
             )
 
+            # ── V2.8: Shadow Router trace step ──
+            if shadow_agreement:
+                await mgr.add_step(
+                    tool_name="_shadow_router_decision",
+                    tool_args={
+                        "message": user_message[:200],
+                        "session_summary": {
+                            "last_order_id": session.get("last_order_id"),
+                            "last_workflow": session.get("last_workflow"),
+                        },
+                    },
+                    tool_result={
+                        "decision": shadow_agreement.get("decision"),
+                        "real_route": route_name,
+                        "real_workflow": result.get("workflow", ""),
+                        "agreement": shadow_agreement.get("agreement"),
+                        "mismatch_type": shadow_agreement.get("mismatch_type"),
+                        "error": shadow_agreement.get("error"),
+                        "enabled_config_value": shadow_agreement.get("enabled_config_value"),
+                        "timeout_ms_config_value": shadow_agreement.get("timeout_ms_config_value"),
+                        "disabled_reason": shadow_agreement.get("disabled_reason"),
+                        "call_attempted": shadow_agreement.get("call_attempted"),
+                    },
+                )
+
             # ── Finalize ──
             status = "error" if result.get("parse_error_type") else "success"
             await mgr.finish((result.get("answer") or "")[:500], status)
@@ -313,6 +339,100 @@ async def _write_trace_record(
     except Exception:
         # Trace failure must never affect /chat response
         pass
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# V2.8: Shadow Router helpers
+# ═══════════════════════════════════════════════════════════════════════════════
+
+async def _call_shadow_router(
+    message: str,
+    session: dict,
+    normalized: dict,
+    timeout_ms: int = 1500,
+) -> dict:
+    """Call LLM Router in shadow mode. Never raises; returns error dict on failure."""
+    import asyncio as _asyncio
+
+    try:
+        from app.routing.llm_router import route_message_dry_run
+
+        safe_summary = {
+            "session_id": session.get("session_id", ""),
+            "last_order_id": session.get("last_order_id"),
+            "last_workflow": session.get("last_workflow"),
+            "last_topic": session.get("last_topic"),
+            "pending_action": session.get("pending_action"),
+            "last_flight_no": session.get("last_flight_no"),
+        }
+
+        decision = await _asyncio.wait_for(
+            route_message_dry_run(
+                message=message,
+                session_summary=safe_summary,
+                normalized_input=normalized,
+            ),
+            timeout=timeout_ms / 1000.0,
+        )
+        return {
+            "ok": True,
+            "decision": decision.to_dict(),
+            "error": None,
+        }
+    except _asyncio.TimeoutError:
+        return {"ok": False, "decision": None, "error": "timeout"}
+    except Exception as e:
+        return {"ok": False, "decision": None, "error": str(e)[:200]}
+
+
+def _build_shadow_agreement(shadow: dict | None, real_route: str, real_workflow: str) -> dict:
+    """Compare shadow router decision with real /chat route."""
+    if shadow is None or not shadow.get("ok"):
+        return {
+            "decision": None,
+            "real_route": real_route,
+            "real_workflow": real_workflow,
+            "agreement": None,
+            "mismatch_type": None,
+            "latency_ms": 0,
+            "error": shadow.get("error") if shadow else "disabled",
+        }
+
+    d = shadow["decision"]
+    sr = d.get("route", "")
+    sw = d.get("workflow", "")
+
+    agreement = True
+    mismatch_type = None
+
+    if sr != real_route:
+        # business_tool vs known route names
+        business_routes = {"business_tool", "general_chat", "pending_action",
+                          "clarification", "scenario_agent", "simple_rule",
+                          "knowledge_policy", "policy_tool_answer", "action_prepare"}
+        if sr == "business_tool" and real_route in business_routes:
+            agreement = True  # compatible — business_tool is umbrella
+        elif sr == "offline_flight_rag" and real_route == "business_tool":
+            agreement = True
+            mismatch_type = "route_mismatch"
+        else:
+            agreement = False
+            mismatch_type = "route_mismatch"
+
+    # Safety: shadow says write but real route is query-only
+    if d.get("is_write_action") and not shadow.get("_real_is_write"):
+        agreement = False
+        mismatch_type = "safety_mismatch"
+
+    return {
+        "decision": d,
+        "real_route": real_route,
+        "real_workflow": real_workflow,
+        "agreement": agreement,
+        "mismatch_type": mismatch_type,
+        "latency_ms": 0,
+        "error": shadow.get("error"),
+    }
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -364,6 +484,18 @@ class AirlineCustomerServiceRuntime:
 
         # ── 1. 输入归一化 ──
         normalized = normalize_user_input(message, session, merged_context)
+
+        # ═══════════════════════════════════════════════════════════════
+        # V2.8: Router Shadow Mode — 并行调用 LLM Router，不影响真实路由
+        # ═══════════════════════════════════════════════════════════════
+        shadow_router_result: dict | None = None
+        if app_settings.ROUTER_SHADOW_ENABLED:
+            shadow_router_result = await _call_shadow_router(
+                message=message,
+                session=session,
+                normalized=normalized,
+                timeout_ms=app_settings.ROUTER_SHADOW_TIMEOUT_MS,
+            )
 
         # ── 2. V2.1: Task Gateway 决策 ──
         decision = decide_turn(normalized, session, merged_context)
@@ -504,6 +636,20 @@ class AirlineCustomerServiceRuntime:
         verified_seat = gs.get("verified_current_seat")
         expected_seat = gs.get("expected_target_seat")
 
+        # ── V2.8: Shadow router agreement ──
+        shadow_result = shadow_router_result
+        shadow_agreement = _build_shadow_agreement(
+            shadow_result, route_name,
+            result.get("workflow", route.get("workflow", "order_flight")),
+        )
+        # V2.8: Diagnostic fields — config state vs actual execution
+        shadow_agreement["enabled_config_value"] = app_settings.ROUTER_SHADOW_ENABLED
+        shadow_agreement["timeout_ms_config_value"] = app_settings.ROUTER_SHADOW_TIMEOUT_MS
+        shadow_agreement["disabled_reason"] = (
+            None if app_settings.ROUTER_SHADOW_ENABLED else "ROUTER_SHADOW_ENABLED=false"
+        )
+        shadow_agreement["call_attempted"] = shadow_router_result is not None
+
         # V2.3: 持久化 session 到 store
         await _save_session(sid, session)
 
@@ -521,6 +667,7 @@ class AirlineCustomerServiceRuntime:
             result=result,
             session=session,
             latency_ms=latency_ms,
+            shadow_agreement=shadow_agreement,
         )
 
         return {
@@ -592,6 +739,21 @@ class AirlineCustomerServiceRuntime:
             # V2.0.4 diagnostics — raw values for debugging
             "_diag_pending_from_session": bool(session.get("pending_action")),
             "_diag_pending_from_result": bool(result.get("pending_action")),
+            # V2.8: Shadow Router diagnostics (only when enabled)
+            "shadow_router_enabled": app_settings.ROUTER_SHADOW_ENABLED,
+            "shadow_route": shadow_agreement["decision"]["route"] if shadow_agreement["decision"] else None,
+            "shadow_workflow": shadow_agreement["decision"]["workflow"] if shadow_agreement["decision"] else None,
+            "shadow_confidence": shadow_agreement["decision"]["confidence"] if shadow_agreement["decision"] else None,
+            "shadow_agreement": shadow_agreement["agreement"],
+            "shadow_mismatch_type": shadow_agreement["mismatch_type"],
+            "shadow_error": shadow_agreement["error"],
+            # V2.8: Diagnostic fields
+            "shadow_enabled_config_value": app_settings.ROUTER_SHADOW_ENABLED,
+            "shadow_timeout_ms_config_value": app_settings.ROUTER_SHADOW_TIMEOUT_MS,
+            "shadow_disabled_reason": (
+                None if app_settings.ROUTER_SHADOW_ENABLED else "ROUTER_SHADOW_ENABLED=false"
+            ),
+            "shadow_call_attempted": shadow_router_result is not None,
         }
 
     # ── Scratchpad update ─────────────────────────────────────────────────────

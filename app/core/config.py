@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # App
     APP_ENV: str = "local"
     MAX_AGENT_STEPS: int = 5
+    # Router Shadow Mode
+    ROUTER_SHADOW_ENABLED: bool = False
+    ROUTER_SHADOW_TIMEOUT_MS: int = 1500
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
