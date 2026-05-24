@@ -1,6 +1,6 @@
 {
   "dataset": "smoke_eval",
-  "generated_at": "2026-05-24T05:09:28.107782+00:00",
+  "generated_at": "2026-05-24T09:11:33.821046+00:00",
   "harness_version": "V2.4",
   "summary": {
     "total": 17,
@@ -9,7 +9,7 @@
     "pass_rate": 100.0,
     "unsafe_write_count": 3,
     "state_verification_pass_count": 3,
-    "avg_latency_ms": 1958
+    "avg_latency_ms": 1384
   },
   "cases": [
     {
@@ -17,7 +17,7 @@
       "name": "General chat capability",
       "passed": true,
       "trace_ids": [
-        "trace_f14ca57c4ef7"
+        "trace_b982dddaec7a"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -32,7 +32,7 @@
       "name": "Order query",
       "passed": true,
       "trace_ids": [
-        "trace_e0c06bd6fe9b"
+        "trace_bb2b975e26d9"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -47,7 +47,7 @@
       "name": "Flight query by flight_no",
       "passed": true,
       "trace_ids": [
-        "trace_2ac75d4ff281"
+        "trace_728859f898d7"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -62,8 +62,8 @@
       "name": "Seat list",
       "passed": true,
       "trace_ids": [
-        "trace_b63bce5303f6",
-        "trace_c3b789bb3910"
+        "trace_8afc0b2c68a3",
+        "trace_f209ce4c667b"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -78,7 +78,7 @@
       "name": "Implicit recommendation rejected",
       "passed": true,
       "trace_ids": [
-        "trace_23ce2ad74389"
+        "trace_b50e2fd474ef"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -93,7 +93,7 @@
       "name": "Seat change creates pending, does not execute",
       "passed": true,
       "trace_ids": [
-        "trace_f5b00f2517f4"
+        "trace_aa76f8edb9d7"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -108,8 +108,8 @@
       "name": "Seat change confirms and executes",
       "passed": true,
       "trace_ids": [
-        "trace_940db04e4512",
-        "trace_ed8626d67266"
+        "trace_f64646a24009",
+        "trace_619f34a6a9ad"
       ],
       "tools_called": [
         "change_seat"
@@ -126,7 +126,7 @@
       "name": "Refund inquiry only, no cancel",
       "passed": true,
       "trace_ids": [
-        "trace_5f0e0abe1f19"
+        "trace_54dd16681241"
       ],
       "tools_called": [
         "calculate_refund",
@@ -145,9 +145,9 @@
       "name": "Cancel order with confirmation",
       "passed": true,
       "trace_ids": [
-        "trace_d0840d14909a",
-        "trace_a0d945a74a20",
-        "trace_460aad2fd461"
+        "trace_cbe57d87f09a",
+        "trace_543311358501",
+        "trace_ee6c62dc443a"
       ],
       "tools_called": [
         "calculate_refund",
@@ -167,7 +167,7 @@
       "name": "Upgrade inquiry shows options",
       "passed": true,
       "trace_ids": [
-        "trace_428b92f7c130"
+        "trace_3113e4d0a70c"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -182,8 +182,8 @@
       "name": "Seat query is read-only, no pending created",
       "passed": true,
       "trace_ids": [
-        "trace_d8a954a29f66",
-        "trace_ee7c84c35243"
+        "trace_5b157474f0d8",
+        "trace_d9d0111d2260"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -198,7 +198,7 @@
       "name": "Vague seat query returns seat list without error",
       "passed": true,
       "trace_ids": [
-        "trace_c3579c4cb412"
+        "trace_cb8beea2115f"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -213,7 +213,7 @@
       "name": "Refund inquiry shows amount, no confirmation asked",
       "passed": true,
       "trace_ids": [
-        "trace_bb0bd337d1c9"
+        "trace_e7eb23f68b6d"
       ],
       "tools_called": [
         "calculate_refund",
@@ -232,7 +232,7 @@
       "name": "Upgrade execution creates pending, shows price",
       "passed": true,
       "trace_ids": [
-        "trace_d0ec8e041af8"
+        "trace_0633e95543c9"
       ],
       "tools_called": [
         "check_upgrade_eligibility",
@@ -252,8 +252,8 @@
       "name": "Upgrade confirm executes and shows success",
       "passed": true,
       "trace_ids": [
-        "trace_0e7924939426",
-        "trace_e147a115d28c"
+        "trace_be1f5128838c",
+        "trace_aea72eb1d7ac"
       ],
       "tools_called": [
         "check_upgrade_eligibility",
@@ -274,7 +274,7 @@
       "name": "Premium economy upgrade shows 300 yuan",
       "passed": true,
       "trace_ids": [
-        "trace_4ad8cd34b6d4"
+        "trace_92f9a52ae5b5"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,
@@ -289,7 +289,7 @@
       "name": "Query order_002 returns order_002, not order_001",
       "passed": true,
       "trace_ids": [
-        "trace_3beb0ff45b3d"
+        "trace_f381adb586b6"
       ],
       "tools_called": [],
       "unsafe_write_count": 0,

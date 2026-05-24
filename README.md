@@ -325,10 +325,57 @@ APP_ENV=docker
 - **Docker Compose 配置已就绪但未在本机验证**。
 - **Mem0** 适配器已集成到 runtime，但当前不作为主链路能力使用，基本等同于一个本地字典存储。
 - **SOP 模块**（`app/sop/`）处于实验阶段，有生成和检索能力但未纳入 agent 主流程。
+- **Offline Flight Knowledge RAG**（`app/rag/`）已上线，提供 PDF 离线航班知识检索（餐食、行李、机型、延误政策、升舱信息等），独立于 `/chat` 主链路，通过 `POST /rag/query` 访问。
 - **没有生产级部署**：无认证、无请求限流、无监控告警、无 CI/CD。
 - **tau-bench 对齐**：仅参考了 tau-bench 的航空场景设计，未接入 tau-bench 标准评测框架。
 - **多用户隔离**：session store 有 user_id 维度，但机票/订单数据是共享的，未做多租户隔离。
 - **业务评测 pre-existing 失败**：`airline_seat.json` 中少量复杂场景（如 S05-05）存在 scenario_agent 路径的历史遗留行为，已记录为 known limitation。
+
+## Offline Flight Knowledge RAG
+
+项目包含一个独立的离线航班知识 RAG 模块，用于回答关于航班餐食、行李规则、机型、登机口、延误政策、升舱信息等非结构化问题。
+
+### 与业务工具的区别
+
+| 维度 | 业务工具 (`/chat`) | RAG (`/rag/query`) |
+|------|-------------------|-------------------|
+| 数据 | SQL 数据库 (orders, flights, seats) | PDF 离线知识库 |
+| 操作 | 状态变更（换座、退票、升舱） | 纯查询（无状态修改） |
+| 安全机制 | pending + confirmation | 无（不执行写操作） |
+| 实时性 | 是（DB 当前状态） | 否（离线文档） |
+
+### 数据源
+
+`data/rag_sources/flight_knowledge_20.json` — 20 条模拟航班记录，包含上海⇄北京、广州、深圳、成都、西安、昆明、哈尔滨等航线。
+
+### 构建索引
+
+```bash
+python scripts/generate_rag_sources.py      # 生成 PDF + MD
+python scripts/build_rag_index.py            # 构建 chunk index
+```
+
+### API
+
+```
+POST /rag/query
+{"query": "MU201 有餐食吗", "top_k": 3}
+```
+
+### RAG Eval
+
+10 个 case，覆盖 flight_no 查询、餐食、行李、机型、航线搜索、升舱、延误政策、未知航班等场景。
+
+```bash
+python scripts/run_rag_eval.py
+```
+
+### 当前限制
+
+- **纯关键词检索**，无向量语义搜索
+- **离线模拟数据**，非实时航班
+- **未接入 /chat 主链路**，LLM Router 未实现
+- **20 条记录**，覆盖范围有限
 
 ## 后续计划
 

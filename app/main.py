@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from app.api import chat, tools, traces
+from app.api import chat, tools, traces, rag
 from app.storage.database import init_db, close_db
 from app.storage.database import async_session
 from app.storage.seed import seed_database
@@ -30,6 +30,7 @@ app = FastAPI(
 app.include_router(chat.router, tags=["Chat"])
 app.include_router(tools.router, tags=["Tools"])
 app.include_router(traces.router, tags=["Traces"])
+app.include_router(rag.router, tags=["RAG"])
 
 # 静态文件 — 聊天界面
 _static_dir = os.path.join(os.path.dirname(__file__), "static")
