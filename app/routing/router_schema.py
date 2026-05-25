@@ -16,6 +16,8 @@ class RouterDecision:
     target_cabin: str | None = None
     target_seat: str | None = None
     missing_fields: list[str] = field(default_factory=list)
+    router_backend: str = "llm"
+    latency_ms: float = 0.0
 
     def to_dict(self) -> dict:
         return {
@@ -30,4 +32,6 @@ class RouterDecision:
             "target_cabin": self.target_cabin,
             "target_seat": self.target_seat,
             "missing_fields": self.missing_fields,
+            "router_backend": self.router_backend,
+            "latency_ms": self.latency_ms,
         }

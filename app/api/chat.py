@@ -77,6 +77,11 @@ def _build_safe_response(answer: str, session_id: str = "", status: str = "error
         "shadow_error": None,
         "shadow_enabled_config_value": False, "shadow_timeout_ms_config_value": 0,
         "shadow_disabled_reason": None, "shadow_call_attempted": False,
+        "shadow_router_backend": None, "shadow_latency_ms": None,
+        "shadow_real_is_write_action": False, "shadow_decision_is_write_action": None,
+        "shadow_real_requires_confirmation": False, "shadow_decision_requires_confirmation": None,
+        "shadow_real_pending_action_exists": False, "shadow_decision_missing_fields": None,
+        "shadow_safety_reason": None, "shadow_compatibility_reason": None,
     }
 
 
@@ -201,6 +206,18 @@ async def chat(req: ChatRequest):
             shadow_timeout_ms_config_value=safe_result.get("shadow_timeout_ms_config_value", 0),
             shadow_disabled_reason=safe_result.get("shadow_disabled_reason"),
             shadow_call_attempted=safe_result.get("shadow_call_attempted", False),
+            # V2.8: Shadow Router backend metrics
+            shadow_router_backend=safe_result.get("shadow_router_backend"),
+            shadow_latency_ms=safe_result.get("shadow_latency_ms"),
+            # V2.8: Safety mismatch diagnosis
+            shadow_real_is_write_action=safe_result.get("shadow_real_is_write_action", False),
+            shadow_decision_is_write_action=safe_result.get("shadow_decision_is_write_action"),
+            shadow_real_requires_confirmation=safe_result.get("shadow_real_requires_confirmation", False),
+            shadow_decision_requires_confirmation=safe_result.get("shadow_decision_requires_confirmation"),
+            shadow_real_pending_action_exists=safe_result.get("shadow_real_pending_action_exists", False),
+            shadow_decision_missing_fields=safe_result.get("shadow_decision_missing_fields"),
+            shadow_safety_reason=safe_result.get("shadow_safety_reason"),
+            shadow_compatibility_reason=safe_result.get("shadow_compatibility_reason"),
         )
     except Exception:
         logger.exception("ChatResponse construction failed — returning safe fallback")

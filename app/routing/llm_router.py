@@ -320,13 +320,25 @@ async def route_message_dry_run(
     session_summary: dict | None = None,
     normalized_input: dict | None = None,
 ) -> RouterDecision:
-    """Classify a user message into a route. LLM-first, regex fallback.
+    """Classify a user message into a route. Fast-rule first, LLM second, regex fallback.
 
     Does NOT execute any tools. Does NOT call RAG. Does NOT modify state.
     """
+    import time as _time
     session = session_summary or {}
+    t0 = _time.perf_counter()
 
-    # ── LLM routing ──
+    # ── Step 1: Fast rule routing ──
+    try:
+        from app.routing.fast_shadow_router import fast_route_message
+        fast_decision = fast_route_message(message, session, normalized_input)
+        if fast_decision is not None:
+            fast_decision.latency_ms = (_time.perf_counter() - t0) * 1000
+            return _postprocess_decision(fast_decision, message, session)
+    except Exception:
+        pass
+
+    # ── Step 2: LLM routing ──
     try:
         ctx = json.dumps({
             "session": session,
@@ -344,12 +356,16 @@ async def route_message_dry_run(
         parsed = _parse_llm_json(response)
         if parsed and "route" in parsed:
             d = _build_decision(parsed)
+            d.router_backend = "llm"
+            d.latency_ms = (_time.perf_counter() - t0) * 1000
             return _postprocess_decision(d, message, session)
     except Exception:
         pass
 
-    # ── Fallback ──
+    # ── Step 3: Regex fallback ──
     d = _regex_routing(message, session)
+    d.router_backend = "regex_fallback"
+    d.latency_ms = (_time.perf_counter() - t0) * 1000
     return _postprocess_decision(d, message, session)
 
 

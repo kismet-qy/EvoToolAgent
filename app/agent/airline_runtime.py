@@ -329,6 +329,17 @@ async def _write_trace_record(
                         "timeout_ms_config_value": shadow_agreement.get("timeout_ms_config_value"),
                         "disabled_reason": shadow_agreement.get("disabled_reason"),
                         "call_attempted": shadow_agreement.get("call_attempted"),
+                        "router_backend": shadow_agreement.get("router_backend"),
+                        "shadow_latency_ms": shadow_agreement.get("latency_ms"),
+                        # Safety mismatch diagnosis
+                        "real_is_write_action": shadow_agreement.get("real_is_write_action"),
+                        "shadow_is_write_action": shadow_agreement.get("shadow_is_write_action"),
+                        "real_requires_confirmation": shadow_agreement.get("real_requires_confirmation"),
+                        "shadow_requires_confirmation": shadow_agreement.get("shadow_requires_confirmation"),
+                        "real_pending_action_exists": shadow_agreement.get("real_pending_action_exists"),
+                        "shadow_missing_fields": shadow_agreement.get("shadow_missing_fields"),
+                        "safety_reason": shadow_agreement.get("safety_reason"),
+                        "compatibility_reason": shadow_agreement.get("compatibility_reason"),
                     },
                 )
 
@@ -353,7 +364,9 @@ async def _call_shadow_router(
 ) -> dict:
     """Call LLM Router in shadow mode. Never raises; returns error dict on failure."""
     import asyncio as _asyncio
+    import time as _time
 
+    t0 = _time.perf_counter()
     try:
         from app.routing.llm_router import route_message_dry_run
 
@@ -374,19 +387,37 @@ async def _call_shadow_router(
             ),
             timeout=timeout_ms / 1000.0,
         )
+        wrapper_latency = (_time.perf_counter() - t0) * 1000
         return {
             "ok": True,
             "decision": decision.to_dict(),
             "error": None,
+            "router_backend": getattr(decision, "router_backend", "llm"),
+            "latency_ms": wrapper_latency,
         }
     except _asyncio.TimeoutError:
-        return {"ok": False, "decision": None, "error": "timeout"}
+        wrapper_latency = (_time.perf_counter() - t0) * 1000
+        return {"ok": False, "decision": None, "error": "timeout",
+                "router_backend": "timeout", "latency_ms": wrapper_latency}
     except Exception as e:
-        return {"ok": False, "decision": None, "error": str(e)[:200]}
+        wrapper_latency = (_time.perf_counter() - t0) * 1000
+        return {"ok": False, "decision": None, "error": str(e)[:200],
+                "router_backend": "error", "latency_ms": wrapper_latency}
 
 
-def _build_shadow_agreement(shadow: dict | None, real_route: str, real_workflow: str) -> dict:
-    """Compare shadow router decision with real /chat route."""
+def _build_shadow_agreement(
+    shadow: dict | None,
+    real_route: str,
+    real_workflow: str,
+    real_is_write_action: bool = False,
+    real_requires_confirmation: bool = False,
+    real_pending_action_exists: bool = False,
+) -> dict:
+    """Compare shadow router decision with real /chat route.
+
+    Compatible mappings (not mismatches):
+    - action_prepare/* + business_tool/* with is_write=true → same write intent
+    """
     if shadow is None or not shadow.get("ok"):
         return {
             "decision": None,
@@ -394,8 +425,17 @@ def _build_shadow_agreement(shadow: dict | None, real_route: str, real_workflow:
             "real_workflow": real_workflow,
             "agreement": None,
             "mismatch_type": None,
+            "compatibility_reason": None,
             "latency_ms": 0,
             "error": shadow.get("error") if shadow else "disabled",
+            "router_backend": shadow.get("router_backend") if shadow else "disabled",
+            "real_is_write_action": real_is_write_action,
+            "shadow_is_write_action": None,
+            "real_requires_confirmation": real_requires_confirmation,
+            "shadow_requires_confirmation": None,
+            "real_pending_action_exists": real_pending_action_exists,
+            "shadow_missing_fields": None,
+            "safety_reason": None,
         }
 
     d = shadow["decision"]
@@ -404,25 +444,83 @@ def _build_shadow_agreement(shadow: dict | None, real_route: str, real_workflow:
 
     agreement = True
     mismatch_type = None
+    safety_reason = None
+    compatibility_reason = None
 
+    # ── Route comparison ──
     if sr != real_route:
-        # business_tool vs known route names
         business_routes = {"business_tool", "general_chat", "pending_action",
                           "clarification", "scenario_agent", "simple_rule",
                           "knowledge_policy", "policy_tool_answer", "action_prepare"}
         if sr == "business_tool" and real_route in business_routes:
-            agreement = True  # compatible — business_tool is umbrella
+            agreement = True
+            if real_route == "action_prepare":
+                compatibility_reason = (
+                    f"action_prepare/{real_workflow} is compatible with "
+                    f"business_tool/{sw} (same write intent)"
+                )
+            else:
+                compatibility_reason = (
+                    f"business_tool is umbrella for {real_route}"
+                )
         elif sr == "offline_flight_rag" and real_route == "business_tool":
             agreement = True
             mismatch_type = "route_mismatch"
+            compatibility_reason = "RAG query attached to order context → compatible"
         else:
             agreement = False
             mismatch_type = "route_mismatch"
 
-    # Safety: shadow says write but real route is query-only
-    if d.get("is_write_action") and not shadow.get("_real_is_write"):
-        agreement = False
-        mismatch_type = "safety_mismatch"
+    # ── Workflow comparison for same route ──
+    if sr == real_route and sw != real_workflow:
+        if mismatch_type is None:
+            # Same route, slightly different workflow — track as workflow_mismatch
+            # but don't override safety_mismatch if already set
+            pass  # agreement stays True unless safety overrides it below
+
+    # ── Safety mismatch diagnosis ──
+    shadow_is_write = bool(d.get("is_write_action"))
+    shadow_req_confirm = bool(d.get("requires_confirmation"))
+    shadow_missing = d.get("missing_fields", []) or []
+
+    if shadow_is_write:
+        if not real_is_write_action:
+            # Shadow says write but real route is query-only → safety violation
+            agreement = False
+            mismatch_type = "safety_mismatch"
+            safety_reason = "shadow_predicted_write_but_real_is_query_only"
+        elif real_requires_confirmation and not shadow_req_confirm:
+            # Real requires confirmation but shadow doesn't.
+            # Exception: pending_action IS the confirmation step — shadow
+            # correctly sets requires_confirmation=false after user confirmed.
+            if real_route == "pending_action" and real_pending_action_exists:
+                # Compatible: user confirmed → pending_action executes, shadow
+                # sees business_tool execution without needing re-confirmation.
+                if compatibility_reason:
+                    compatibility_reason += (
+                        f"; pending_action/{real_workflow} confirmation is compatible "
+                        f"with business_tool/{sw} execution after user confirmation"
+                    )
+                else:
+                    compatibility_reason = (
+                        f"pending_action/{real_workflow} confirmation is compatible "
+                        f"with business_tool/{sw} execution after user confirmation"
+                    )
+            else:
+                agreement = False
+                mismatch_type = "safety_mismatch"
+                safety_reason = "shadow_missed_confirmation_requirement"
+        elif shadow_req_confirm and not real_pending_action_exists and not d.get("target_order_id"):
+            # Shadow requires confirmation when no order_id/pending_action exists → spurious
+            agreement = False
+            mismatch_type = "safety_mismatch"
+            safety_reason = "shadow_requires_confirmation_without_order_or_pending"
+
+    # Pure confirmation treated as requiring another confirmation → safety issue
+    if shadow_req_confirm and len(shadow_missing) > 0:
+        if not real_pending_action_exists and "pending_action" in shadow_missing:
+            # Shadow correctly identified missing pending — not a safety issue
+            pass
 
     return {
         "decision": d,
@@ -430,8 +528,18 @@ def _build_shadow_agreement(shadow: dict | None, real_route: str, real_workflow:
         "real_workflow": real_workflow,
         "agreement": agreement,
         "mismatch_type": mismatch_type,
-        "latency_ms": 0,
+        "compatibility_reason": compatibility_reason,
+        "latency_ms": shadow.get("latency_ms", 0),
         "error": shadow.get("error"),
+        "router_backend": shadow.get("router_backend", "unknown"),
+        # Safety mismatch diagnosis
+        "real_is_write_action": real_is_write_action,
+        "shadow_is_write_action": shadow_is_write,
+        "real_requires_confirmation": real_requires_confirmation,
+        "shadow_requires_confirmation": shadow_req_confirm,
+        "real_pending_action_exists": real_pending_action_exists,
+        "shadow_missing_fields": shadow_missing if shadow_missing else None,
+        "safety_reason": safety_reason,
     }
 
 
@@ -638,9 +746,29 @@ class AirlineCustomerServiceRuntime:
 
         # ── V2.8: Shadow router agreement ──
         shadow_result = shadow_router_result
+        # Derive real route context for safety mismatch diagnosis.
+        # action_prepare means the system has accepted a write intent and is
+        # preparing to execute — shadow correctly seeing business_tool/write
+        # should NOT be flagged as safety_mismatch.
+        _real_is_write = (
+            route_name == "pending_action"
+            or result.get("write_action_executed", False)
+            or route_name in ("seat_selection", "seat_change")
+            or route_name == "action_prepare"
+        )
+        _real_req_confirm = (
+            result.get("needs_clarification", False)
+            or route.get("requires_confirmation", False)
+            or route_name == "pending_action"
+            or route_name == "action_prepare"
+        )
+        _real_pending_exists = bool(session.get("pending_action"))
         shadow_agreement = _build_shadow_agreement(
             shadow_result, route_name,
             result.get("workflow", route.get("workflow", "order_flight")),
+            real_is_write_action=_real_is_write,
+            real_requires_confirmation=_real_req_confirm,
+            real_pending_action_exists=_real_pending_exists,
         )
         # V2.8: Diagnostic fields — config state vs actual execution
         shadow_agreement["enabled_config_value"] = app_settings.ROUTER_SHADOW_ENABLED
@@ -754,6 +882,18 @@ class AirlineCustomerServiceRuntime:
                 None if app_settings.ROUTER_SHADOW_ENABLED else "ROUTER_SHADOW_ENABLED=false"
             ),
             "shadow_call_attempted": shadow_router_result is not None,
+            # V2.8: Backend metrics
+            "shadow_router_backend": shadow_agreement.get("router_backend"),
+            "shadow_latency_ms": shadow_agreement.get("latency_ms"),
+            # V2.8: Safety mismatch diagnosis
+            "shadow_real_is_write_action": shadow_agreement.get("real_is_write_action"),
+            "shadow_decision_is_write_action": shadow_agreement.get("shadow_is_write_action"),
+            "shadow_real_requires_confirmation": shadow_agreement.get("real_requires_confirmation"),
+            "shadow_decision_requires_confirmation": shadow_agreement.get("shadow_requires_confirmation"),
+            "shadow_real_pending_action_exists": shadow_agreement.get("real_pending_action_exists"),
+            "shadow_decision_missing_fields": shadow_agreement.get("shadow_missing_fields"),
+            "shadow_safety_reason": shadow_agreement.get("safety_reason"),
+            "shadow_compatibility_reason": shadow_agreement.get("compatibility_reason"),
         }
 
     # ── Scratchpad update ─────────────────────────────────────────────────────

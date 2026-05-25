@@ -93,3 +93,15 @@ class ChatResponse(BaseModel):
     shadow_timeout_ms_config_value: int = 0
     shadow_disabled_reason: str | None = None
     shadow_call_attempted: bool = False
+    # V2.8: Shadow Router backend metrics
+    shadow_router_backend: str | None = None
+    shadow_latency_ms: float | None = None
+    # V2.8: Safety mismatch diagnosis
+    shadow_real_is_write_action: bool = False
+    shadow_decision_is_write_action: bool | None = None
+    shadow_real_requires_confirmation: bool = False
+    shadow_decision_requires_confirmation: bool | None = None
+    shadow_real_pending_action_exists: bool = False
+    shadow_decision_missing_fields: list[str] | None = None
+    shadow_safety_reason: str | None = None
+    shadow_compatibility_reason: str | None = None
