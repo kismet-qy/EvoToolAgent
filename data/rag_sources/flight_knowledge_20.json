@@ -7,6 +7,23 @@
   },
   "flights": [
     {
+      "flight_no": "MU001",
+      "route": "Shanghai -> Beijing",
+      "origin": "Shanghai",
+      "destination": "Beijing",
+      "departure_time": "2099-12-31 10:00",
+      "arrival_time": "2099-12-31 12:30",
+      "aircraft_type": "A320",
+      "terminal": "T2",
+      "gate": "B12",
+      "cabin_classes": ["economy", "premium_economy", "business"],
+      "baggage_rule": "经济舱免费托运行李 20kg，手提行李 7kg；高级经济舱免费托运 25kg；商务舱免费托运 30kg，手提行李 2件共 14kg。超重每公斤按全价票 1.5% 收费。",
+      "meal_service": "经济舱提供简餐和饮品；高级经济舱提供正餐和饮品；商务舱提供中西式正餐、甜点和全程饮品服务。",
+      "delay_policy_note": "延误 2 小时以内提供小食和饮品；延误 2-4 小时提供餐食；延误 4 小时以上提供住宿并协助改签或全额退票。",
+      "upgrade_note": "MU001 支持经济舱升高级经济舱（补差价约 300 元），经济舱升商务舱（补差价约 800 元）。升舱后行李额度和餐食标准按新舱位执行。",
+      "refund_note": "MU001 全价票起飞前 24 小时以上退票收取 5% 手续费，24 小时以内收取 10%；折扣票退票收取 20%-50% 手续费视折扣力度而定。"
+    },
+    {
       "flight_no": "MU201",
       "route": "Shanghai Hongqiao -> Beijing Capital",
       "origin": "Shanghai Hongqiao",

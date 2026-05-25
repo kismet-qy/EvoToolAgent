@@ -12,6 +12,7 @@
 | RAG retriever abstraction | **implemented** | `app/rag/retrievers.py` | Scale eval | metadata_keyword (default) + BM25 |
 | RAG scale-up V1 | **implemented** | `scripts/run_rag_scale_eval.py` | 29/30 (both backends) | 200 synthetic records, exact hit 14/14 |
 | Gated RAG V1 | **implemented** | `POST /chat` | Gated RAG eval 12/12 | 12-condition gate, explicit flight_no only |
+| Order-aware RAG V2 | **implemented** | `POST /chat` | Order RAG eval 10 cases | order_id → flight_no → RAG chaining |
 | Shadow Router | **implemented** | `/chat` diagnostics | Shadow eval 15/15 | Fast-rule → LLM → regex, 0 timeouts |
 | Smoke eval | **implemented** | `scripts/run_smoke_eval.py` | 17/17 | Core business paths |
 | Routing eval | **implemented** | `scripts/run_eval_suite_v2_7.py` | 56/60 | Route classification accuracy |
@@ -28,7 +29,7 @@
 
 | Capability | Status | Notes |
 |-----------|--------|-------|
-| Order-aware RAG | **planned** | `order_id` → `flight_no` → RAG chaining |
+| Order-aware RAG | **implemented** | `order_id` → `flight_no` → RAG chaining (V2.10) |
 | Policy RAG in /chat | **planned** | Explain rules only, not execute |
 | Vector DB / embeddings | **planned** | For larger unstructured policy documents |
 | PostgreSQL production | **planned** | Code ready, needs local Docker verification |

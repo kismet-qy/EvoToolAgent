@@ -114,3 +114,9 @@ class ChatResponse(BaseModel):
     rag_sources: list[dict] | None = None
     rag_retrieved_chunk_ids: list[str] | None = None
     rag_answer_validation: dict | None = None
+    # V2.10: Order-aware RAG V2 diagnostics
+    order_rag_gate_allowed: bool = False
+    order_rag_gate_reason: str | None = None
+    order_rag_gate_order_id: str | None = None
+    order_rag_gate_knowledge_focus: str | None = None
+    order_rag_resolved_flight_no: str | None = None

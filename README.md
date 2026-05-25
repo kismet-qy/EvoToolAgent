@@ -101,7 +101,7 @@
 - 显式航班号 + 知识查询：`MU201 有餐食吗`、`MU201 是什么机型`、`MU801 延误了怎么办`
 
 **V1 不支持的消息类型**（保持原有 `/chat` 行为）：
-- 包含 order_id 的查询（如 `order_001 有餐食吗`）
+- 包含 order_id 的查询（如 `order_001 有餐食吗`）→ **V2 now supports this**
 - 代词/上下文引用（如 `这趟航班能带多少行李`）
 - 写操作（换座、退票、升舱、确认）
 - 策略对比查询
@@ -115,10 +115,10 @@
 
 **配置**：
 ```bash
-# For local demo with Gated RAG V1:
-ROUTER_SHADOW_ENABLED=true          # Enable Shadow Router (required)
+# For local demo with Gated RAG V1/V2:
+ROUTER_SHADOW_ENABLED=true          # Enable Shadow Router (required for V1)
 ROUTER_SHADOW_TIMEOUT_MS=1500       # Shadow Router timeout
-RAG_GATED_INTEGRATION_ENABLED=true  # Enable Gated RAG V1
+RAG_GATED_INTEGRATION_ENABLED=true  # Enable Gated RAG V1 + V2
 ```
 
 All three flags default to `false` for safety. Shadow Mode only observes routing
@@ -126,6 +126,27 @@ decisions. Gated RAG V1 only handles explicit flight_no knowledge questions
 (e.g. `MU201 有餐食吗`). Business tools and pending confirmation are unchanged.
 
 See `docs/gated_rag_v1.md` for full gating rules and examples.
+
+## Order-aware RAG V2 (NEW in V2.10)
+
+V2 extends Gated RAG to support `order_id`-based knowledge queries by resolving
+`order_id` → `flight_no` → RAG.
+
+**V2 支持的消息类型**：
+- 显式订单号 + 知识查询：`order_001 有餐食吗`、`order_001 行李能带多少`、`order_001 是什么机型`
+- 带有"不执行操作"声明的查询：`order_001 有餐食吗？如果能查到就告诉我餐食内容，不要帮我办理任何操作。`
+
+**V2 不支持的消息类型**（保持原有 `/chat` 行为）：
+- 危险写操作（`帮我取消 order_001`、`帮我把 order_001 换到 14A`）
+- 确认消息（`确认`）
+- 代词引用（`这趟航班有餐食吗`）
+- 不存在的订单（`order_999 有餐食吗`）
+- 混合多意图（`查 order_001 的航班，再告诉我 MU201 有没有餐食`）
+- 策略类问题（`为什么退票要确认`）
+
+**7 条件安全门禁**：enabled, has_order_id, query_only, not_write_action, not_confirmation, no_pending_action, has_knowledge_focus
+
+See `docs/order_aware_rag_v2.md` for full gating rules and examples.
 
 ## 目录结构
 
@@ -256,6 +277,7 @@ python scripts/run_eval_suite_v2_7.py --suite all
 |------|-------|--------|-------|
 | Smoke Eval | 17 | **17/17** | Core business paths, trace + state verification |
 | Gated RAG Chat | 12 | **12/12** | 6 allowed + 6 denied |
+| Order-aware RAG V2 | 10 | **TBD** | 5 allowed + 5 denied, order→flight→RAG |
 | RAG Scale (metadata) | 30 | **29/30** | Exact flight hit 14/14 |
 | RAG Scale (BM25) | 30 | **29/30** | Exact flight hit 14/14 |
 | RAG (V2.7) | 56 | **56/56** | Keyword retrieval accuracy |
@@ -265,6 +287,7 @@ python scripts/run_eval_suite_v2_7.py --suite all
 ```bash
 python scripts/run_smoke_eval.py              # Business: 17/17
 python scripts/run_gated_rag_chat_eval.py     # Gated RAG: 12/12
+python scripts/run_order_aware_rag_eval.py    # Order RAG V2: 10 cases
 python scripts/run_rag_scale_eval.py          # RAG Scale: 29/30
 python scripts/run_shadow_router_eval.py      # Shadow Router: 15/15
 
@@ -502,7 +525,7 @@ curl -s http://127.0.0.1:8000/routing/dry-run \
 - [x] Router Shadow Mode — 观测性路由分类（V2.8）
 - [x] Gated RAG V1 — 安全门禁 RAG 集成（V2.9）
 - [x] RAG Scale-up V1 — 200 条合成记录 + BM25 检索器（V2.9）
-- [ ] Order-aware RAG — `order_id` → `flight_no` → RAG chaining
+- [x] Order-aware RAG V2 — `order_id` → `flight_no` → RAG chaining (V2.10)
 - [ ] Policy RAG — 在 /chat 中解释退改规则
 - [ ] Embedding / 向量检索 — 适用于更大规模非结构化政策文档
 - [ ] PostgreSQL + Redis + Docker 本地全链路验证

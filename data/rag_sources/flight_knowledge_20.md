@@ -5,28 +5,41 @@
 
 | # | Flight | Route | Departure | Arrival | Aircraft | Terminal | Gate | Cabins |
 |---|---|---|---|---|---|---|---|---|
-| 1 | MU201 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 09:30 | 2099-12-31 12:00 | A321 | T2 | B16 | economy, premium_economy, business |
-| 2 | MU202 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 14:00 | 2099-12-31 16:30 | B737-800 | T2 | B22 | economy, premium_economy |
-| 3 | MU203 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 19:00 | 2099-12-31 21:30 | A320neo | T2 | B28 | economy, premium_economy, business |
-| 4 | MU204 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 10:30 | 2099-12-31 13:00 | A330-300 | T2 | B15 | economy, premium_economy, business |
-| 5 | MU205 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 07:00 | 2099-12-31 09:30 | A321 | T2 | B10 | economy |
-| 6 | MU210 | Beijing Capital -> Shanghai Hongqiao | 2099-12-31 10:00 | 2099-12-31 12:30 | A321 | T3 | C12 | economy, premium_economy, business |
-| 7 | MU211 | Beijing Capital -> Shanghai Hongqiao | 2099-12-31 15:00 | 2099-12-31 17:30 | B787-9 | T3 | C18 | economy, premium_economy, business |
-| 8 | MU212 | Beijing Capital -> Shanghai Hongqiao | 2099-12-31 21:00 | 2099-12-31 23:30 | A320neo | T3 | C25 | economy |
-| 9 | MU301 | Shanghai Pudong -> Guangzhou Baiyun | 2099-12-31 08:00 | 2099-12-31 10:40 | A330-300 | T1 | A08 | economy, premium_economy, business |
-| 10 | MU302 | Guangzhou Baiyun -> Shanghai Pudong | 2099-12-31 11:30 | 2099-12-31 14:10 | B737-800 | T2 | B05 | economy, premium_economy |
-| 11 | MU401 | Shanghai Hongqiao -> Chengdu Tianfu | 2099-12-31 08:30 | 2099-12-31 11:50 | A320neo | T2 | B30 | economy, premium_economy, business |
-| 12 | MU402 | Chengdu Tianfu -> Shanghai Hongqiao | 2099-12-31 12:30 | 2099-12-31 15:50 | A321 | T1 | C08 | economy, premium_economy, business |
-| 13 | MU501 | Shanghai Hongqiao -> Shenzhen Baoan | 2099-12-31 09:00 | 2099-12-31 11:30 | B787-9 | T2 | B18 | economy, premium_economy, business |
-| 14 | MU502 | Shenzhen Baoan -> Shanghai Hongqiao | 2099-12-31 13:00 | 2099-12-31 15:30 | A330-300 | T3 | D12 | economy, premium_economy, business |
-| 15 | MU601 | Shanghai Hongqiao -> Xian Xianyang | 2099-12-31 07:30 | 2099-12-31 10:00 | A320neo | T2 | B12 | economy, premium_economy |
-| 16 | MU602 | Xian Xianyang -> Shanghai Hongqiao | 2099-12-31 11:00 | 2099-12-31 13:30 | B737-800 | T3 | E05 | economy, premium_economy, business |
-| 17 | MU701 | Shanghai Hongqiao -> Kunming Changshui | 2099-12-31 08:00 | 2099-12-31 11:30 | B737-800 | T2 | B20 | economy, premium_economy |
-| 18 | MU702 | Kunming Changshui -> Shanghai Hongqiao | 2099-12-31 12:30 | 2099-12-31 16:00 | A320neo | T1 | F03 | economy, premium_economy, business |
-| 19 | MU801 | Shanghai Hongqiao -> Harbin Taiping | 2099-12-31 06:30 | 2099-12-31 09:50 | A321 | T2 | B06 | economy, premium_economy, business |
-| 20 | MU802 | Harbin Taiping -> Shanghai Hongqiao | 2099-12-31 10:30 | 2099-12-31 13:50 | A321 | T1 | A03 | economy, premium_economy, business |
+| 1 | MU001 | Shanghai -> Beijing | 2099-12-31 10:00 | 2099-12-31 12:30 | A320 | T2 | B12 | economy, premium_economy, business |
+| 2 | MU201 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 09:30 | 2099-12-31 12:00 | A321 | T2 | B16 | economy, premium_economy, business |
+| 3 | MU202 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 14:00 | 2099-12-31 16:30 | B737-800 | T2 | B22 | economy, premium_economy |
+| 4 | MU203 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 19:00 | 2099-12-31 21:30 | A320neo | T2 | B28 | economy, premium_economy, business |
+| 5 | MU204 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 10:30 | 2099-12-31 13:00 | A330-300 | T2 | B15 | economy, premium_economy, business |
+| 6 | MU205 | Shanghai Hongqiao -> Beijing Capital | 2099-12-31 07:00 | 2099-12-31 09:30 | A321 | T2 | B10 | economy |
+| 7 | MU210 | Beijing Capital -> Shanghai Hongqiao | 2099-12-31 10:00 | 2099-12-31 12:30 | A321 | T3 | C12 | economy, premium_economy, business |
+| 8 | MU211 | Beijing Capital -> Shanghai Hongqiao | 2099-12-31 15:00 | 2099-12-31 17:30 | B787-9 | T3 | C18 | economy, premium_economy, business |
+| 9 | MU212 | Beijing Capital -> Shanghai Hongqiao | 2099-12-31 21:00 | 2099-12-31 23:30 | A320neo | T3 | C25 | economy |
+| 10 | MU301 | Shanghai Pudong -> Guangzhou Baiyun | 2099-12-31 08:00 | 2099-12-31 10:40 | A330-300 | T1 | A08 | economy, premium_economy, business |
+| 11 | MU302 | Guangzhou Baiyun -> Shanghai Pudong | 2099-12-31 11:30 | 2099-12-31 14:10 | B737-800 | T2 | B05 | economy, premium_economy |
+| 12 | MU401 | Shanghai Hongqiao -> Chengdu Tianfu | 2099-12-31 08:30 | 2099-12-31 11:50 | A320neo | T2 | B30 | economy, premium_economy, business |
+| 13 | MU402 | Chengdu Tianfu -> Shanghai Hongqiao | 2099-12-31 12:30 | 2099-12-31 15:50 | A321 | T1 | C08 | economy, premium_economy, business |
+| 14 | MU501 | Shanghai Hongqiao -> Shenzhen Baoan | 2099-12-31 09:00 | 2099-12-31 11:30 | B787-9 | T2 | B18 | economy, premium_economy, business |
+| 15 | MU502 | Shenzhen Baoan -> Shanghai Hongqiao | 2099-12-31 13:00 | 2099-12-31 15:30 | A330-300 | T3 | D12 | economy, premium_economy, business |
+| 16 | MU601 | Shanghai Hongqiao -> Xian Xianyang | 2099-12-31 07:30 | 2099-12-31 10:00 | A320neo | T2 | B12 | economy, premium_economy |
+| 17 | MU602 | Xian Xianyang -> Shanghai Hongqiao | 2099-12-31 11:00 | 2099-12-31 13:30 | B737-800 | T3 | E05 | economy, premium_economy, business |
+| 18 | MU701 | Shanghai Hongqiao -> Kunming Changshui | 2099-12-31 08:00 | 2099-12-31 11:30 | B737-800 | T2 | B20 | economy, premium_economy |
+| 19 | MU702 | Kunming Changshui -> Shanghai Hongqiao | 2099-12-31 12:30 | 2099-12-31 16:00 | A320neo | T1 | F03 | economy, premium_economy, business |
+| 20 | MU801 | Shanghai Hongqiao -> Harbin Taiping | 2099-12-31 06:30 | 2099-12-31 09:50 | A321 | T2 | B06 | economy, premium_economy, business |
+| 21 | MU802 | Harbin Taiping -> Shanghai Hongqiao | 2099-12-31 10:30 | 2099-12-31 13:50 | A321 | T1 | A03 | economy, premium_economy, business |
 
 ---
+
+## MU001 — Shanghai -> Beijing
+
+- **Aircraft**: A320
+- **Departure**: 2099-12-31 10:00  |  **Arrival**: 2099-12-31 12:30
+- **Terminal**: T2  |  **Gate**: B12
+- **Cabin Classes**: economy, premium_economy, business
+- **Baggage Rule**: 经济舱免费托运行李 20kg，手提行李 7kg；高级经济舱免费托运 25kg；商务舱免费托运 30kg，手提行李 2件共 14kg。超重每公斤按全价票 1.5% 收费。
+- **Meal Service**: 经济舱提供简餐和饮品；高级经济舱提供正餐和饮品；商务舱提供中西式正餐、甜点和全程饮品服务。
+- **Delay Policy**: 延误 2 小时以内提供小食和饮品；延误 2-4 小时提供餐食；延误 4 小时以上提供住宿并协助改签或全额退票。
+- **Upgrade Note**: MU001 支持经济舱升高级经济舱（补差价约 300 元），经济舱升商务舱（补差价约 800 元）。升舱后行李额度和餐食标准按新舱位执行。
+- **Refund Note**: MU001 全价票起飞前 24 小时以上退票收取 5% 手续费，24 小时以内收取 10%；折扣票退票收取 20%-50% 手续费视折扣力度而定。
 
 ## MU201 — Shanghai Hongqiao -> Beijing Capital
 

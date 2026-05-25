@@ -231,6 +231,12 @@ async def chat(req: ChatRequest):
             rag_sources=safe_result.get("rag_sources"),
             rag_retrieved_chunk_ids=safe_result.get("rag_retrieved_chunk_ids"),
             rag_answer_validation=safe_result.get("rag_answer_validation"),
+            # V2.10: Order-aware RAG V2 diagnostics
+            order_rag_gate_allowed=safe_result.get("order_rag_gate_allowed", False),
+            order_rag_gate_reason=safe_result.get("order_rag_gate_reason"),
+            order_rag_gate_order_id=safe_result.get("order_rag_gate_order_id"),
+            order_rag_gate_knowledge_focus=safe_result.get("order_rag_gate_knowledge_focus"),
+            order_rag_resolved_flight_no=safe_result.get("order_rag_resolved_flight_no"),
         )
     except Exception:
         logger.exception("ChatResponse construction failed — returning safe fallback")

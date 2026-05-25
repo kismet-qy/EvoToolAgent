@@ -37,9 +37,22 @@ async def run():
         data = json.load(f)
     cases = data["cases"]
 
+    # V2.10: Detect whether order-aware RAG V2 is active
+    _order_rag_v2_active = settings.RAG_GATED_INTEGRATION_ENABLED
+    # Cases that V1 denied but V2 now allows via order-aware path
+    _v2_order_aware_overrides = {
+        "grag_007": {
+            "expect_rag": True,
+            "expect_route": "offline_flight_rag",
+            "expect_scenario": "order_aware_rag",
+            "expect_answer_contains": ["order_001"],
+        },
+    }
+
     print(f"Gated RAG Chat Eval: {len(cases)} cases")
     print(f"  RAG_GATED_INTEGRATION_ENABLED: {settings.RAG_GATED_INTEGRATION_ENABLED}")
     print(f"  ROUTER_SHADOW_ENABLED: {settings.ROUTER_SHADOW_ENABLED}")
+    print(f"  Order-aware RAG V2 active: {_order_rag_v2_active}")
     print(f"{'='*60}")
 
     runtime = AirlineCustomerServiceRuntime()
@@ -50,6 +63,13 @@ async def run():
         msg = case["message"]
         expect_rag = case.get("expect_rag", False)
         session_id = f"grag_{cid}"
+
+        # V2.10: Apply order-aware V2 overrides for cases that V1 denied
+        # but V2 now correctly routes via order_id -> flight_no -> RAG
+        v2_override = {}
+        if _order_rag_v2_active and cid in _v2_order_aware_overrides:
+            v2_override = _v2_order_aware_overrides[cid]
+            expect_rag = v2_override.get("expect_rag", expect_rag)
 
         # Seed DB
         try:
@@ -86,6 +106,7 @@ async def run():
         elapsed = int((time.perf_counter() - t0) * 1000)
 
         route = result.get("route", "?")
+        scenario = result.get("scenario", "?")
         workflow = result.get("workflow", "?")
         rag_gate_allowed = result.get("rag_gate_allowed", False)
         rag_gate_reason = result.get("rag_gate_reason", "")
@@ -100,17 +121,23 @@ async def run():
         check_details = []
 
         if expect_rag:
-            if route != case.get("expect_route", "offline_flight_rag"):
+            expect_route = v2_override.get("expect_route") or case.get("expect_route", "offline_flight_rag")
+            expect_scenario = v2_override.get("expect_scenario") or case.get("expect_scenario")
+            expect_answer_kw = v2_override.get("expect_answer_contains") or case.get("expect_answer_contains", [])
+            if route != expect_route:
                 checks_passed = False
-                check_details.append(f"route mismatch: got {route}, expected {case['expect_route']}")
-            if not rag_gate_allowed:
+                check_details.append(f"route mismatch: got {route}, expected {expect_route}")
+            if expect_scenario and scenario != expect_scenario:
+                check_details.append(f"scenario mismatch: got {scenario}, expected {expect_scenario}")
+            if not rag_gate_allowed and not result.get("order_rag_gate_allowed"):
                 checks_passed = False
-                check_details.append("rag_gate_allowed should be true")
+                check_details.append("rag_gate_allowed or order_rag_gate_allowed should be true")
             if not rag_sources:
                 checks_passed = False
                 check_details.append("rag_sources should not be empty")
-            for kw in case.get("expect_answer_contains", []):
-                if kw not in answer:
+            for kw in expect_answer_kw:
+                full_answer = result.get("answer", "")
+                if kw not in answer and kw not in full_answer:
                     checks_passed = False
                     check_details.append(f"answer missing keyword: {kw}")
         else:
@@ -121,7 +148,7 @@ async def run():
                 checks_passed = False
                 check_details.append("rag_gate_allowed should be false")
 
-        if case.get("expect_route_not"):
+        if case.get("expect_route_not") and not v2_override:
             if route == case["expect_route_not"]:
                 check_details.append(f"route should not be {case['expect_route_not']}")
 

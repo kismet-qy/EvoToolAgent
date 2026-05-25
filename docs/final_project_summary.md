@@ -64,6 +64,7 @@ It demonstrates:
 ### RAG
 - Standalone offline flight knowledge: `POST /rag/query`
 - Gated RAG V1: explicit flight_no knowledge queries in `/chat` via 12-condition gate
+- Order-aware RAG V2: order_id → flight_no → RAG chaining via 7-condition gate
 - RAG scale-up V1: 200 synthetic records with metadata_keyword and BM25 backends
 - Answer builder with field-aware focus detection, validation, and deterministic refinement
 
@@ -78,6 +79,7 @@ It demonstrates:
 |------|-------|--------|-------|
 | Smoke Eval | 17 | **17/17** | Core business paths, trace + state verification |
 | Gated RAG Chat Eval | 12 | **12/12** | 6 allowed + 6 denied, all gating correct |
+| Order-aware RAG V2 Eval | 10 | **TBD** | 5 allowed + 5 denied, order→flight→RAG |
 | RAG Scale Eval (meta) | 30 | **29/30** | Exact flight hit 14/14 |
 | RAG Scale Eval (bm25) | 30 | **29/30** | Exact flight hit 14/14 |
 | RAG Eval (V2.7) | 56 | **56/56** | Keyword retrieval accuracy |
@@ -98,7 +100,7 @@ It demonstrates:
 - Full vector/semantic search (metadata + BM25 keyword retrieval only)
 
 ### Intentionally Not Implemented (Yet)
-- Order-aware RAG: `order_id` → `flight_no` → RAG chaining (planned V2)
+- ~~Order-aware RAG~~ → **Implemented V2.10** (see `docs/order_aware_rag_v2.md`)
 - Policy RAG integrated into /chat (planned, rules explanation only)
 - Embedding/vector DB retrieval (planned for larger unstructured policy documents)
 - PostgreSQL/Redis/Docker production verification (code ready, needs env)
@@ -107,11 +109,12 @@ It demonstrates:
 ## 6. Safety Guarantees
 
 1. RAG cannot write state — returns `write_action_executed: false`, `intent_level: query_only`
-2. RAG gate blocks all orders, pronouns, writes, confirmations, and pending cases (12 conditions)
-3. Shadow Router is observational only — never affects real routing
-4. Trace is isolated — independent DB session
-5. All gating flags default to `false` for safety
-6. Business writes always require pending-confirmation two-phase
+2. V1 RAG gate blocks all orders, pronouns, writes, confirmations, and pending cases (12 conditions)
+3. V2 order-aware RAG gate adds 7 conditions for safe order_id-based knowledge queries
+4. Shadow Router is observational only — never affects real routing
+5. Trace is isolated — independent DB session
+6. All gating flags default to `false` for safety
+7. Business writes always require pending-confirmation two-phase
 
 ## 7. Key Files
 
@@ -128,6 +131,7 @@ It demonstrates:
 | `app/eval/state_verifier.py` | DB final state assertion |
 | `scripts/run_smoke_eval.py` | Smoke eval (17 cases) |
 | `scripts/run_gated_rag_chat_eval.py` | Gated RAG integration eval (12 cases) |
+| `scripts/run_order_aware_rag_eval.py` | Order-aware RAG V2 eval (10 cases) |
 | `scripts/run_rag_scale_eval.py` | RAG scale eval (30 cases, 2 backends) |
 | `scripts/run_shadow_router_eval.py` | Shadow Router eval (15 cases) |
 | `docs/gated_rag_v1.md` | Full gating rules and examples |

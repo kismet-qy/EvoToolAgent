@@ -113,7 +113,7 @@ The retriever abstraction (`app/rag/retrievers.py`) supports pluggable backends:
 
 ## Future (V2+)
 
-- Order-aware RAG: `order_id` → `flight_no` → RAG chaining
+- ~~Order-aware RAG: `order_id` → `flight_no` → RAG chaining~~ → **Implemented in V2.10** (see [order_aware_rag_v2.md](order_aware_rag_v2.md))
 - Policy RAG: explain rules (e.g. "退票规则是什么") without requiring order context
 - Pronoun/context RAG: resolve "这趟航班" from session context
 - Semantic/vector search for larger unstructured policy documents
