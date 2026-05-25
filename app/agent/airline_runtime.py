@@ -25,6 +25,12 @@ from app.agent.pending_manager import (
     get_pending, is_pending_expired, clear_pending,
     handle_expired_pending_for_turn, try_recover_expired_pending,
 )
+from app.agent.session_state import (
+    set_pending_action, clear_pending_action, has_valid_pending_action,
+    get_expired_pending_action, set_expired_pending_action, clear_expired_pending_action,
+    resolve_conversation_context, summarize_session_state,
+    guarantee_pending_action_for_confirmation_answer,
+)
 from app.knowledge.policy_retriever import retrieve_policies, get_policy_summary
 from app.memory.mem0_adapter import Mem0MemoryAdapter
 from app.core.config import settings as app_settings
@@ -249,6 +255,20 @@ async def _write_trace_record(
                     "scenario": result.get("scenario", ""),
                     "intent_level": result.get("intent_level", ""),
                     "resolved_order_id": result.get("resolved_order_id"),
+                },
+            )
+
+            # ── V2.12: Resolved context trace step ──
+            resolved_ctx = result.get("grounded_state_summary", {}).get("_resolved_context") or {}
+            await mgr.add_step(
+                tool_name="_resolved_context",
+                tool_args={"message": user_message[:200]},
+                tool_result={
+                    "resolved_order_id": resolved_ctx.get("resolved_order_id") or result.get("resolved_order_id"),
+                    "order_resolution_source": resolved_ctx.get("order_resolution_source", ""),
+                    "pending_action_exists": bool(result.get("pending_action") or session.get("pending_action")),
+                    "implicit_reference_type": resolved_ctx.get("implicit_reference_type", "none"),
+                    "is_confirmation": normalized.get("is_pure_confirmation", False),
                 },
             )
 
@@ -657,10 +677,76 @@ class AirlineCustomerServiceRuntime:
         normalized = normalize_user_input(message, session, merged_context)
 
         # ═══════════════════════════════════════════════════════════════
+        # V2.12: Resolved conversation context
+        # ═══════════════════════════════════════════════════════════════
+        resolved_context = resolve_conversation_context(message, normalized, session)
+
+        # ═══════════════════════════════════════════════════════════════
+        # V2.12: Confirmation priority — handle pure confirmation BEFORE
+        # any routing to prevent confirmations from falling to general_chat
+        # ═══════════════════════════════════════════════════════════════
+        _confirmation_handled = False
+        if normalized.get("is_pure_confirmation"):
+            pending = session.get("pending_action")
+            expired_pending = get_expired_pending_action(session)
+            current_turn = session.get("current_user_turn", session.get("turn", 0))
+
+            if pending and has_valid_pending_action(session, current_turn):
+                # Route directly to pending_action execution
+                action = pending.get("action") or pending.get("action_name", "none")
+                wf_map = {"cancel_order": "refund_cancel", "change_seat": "seat", "execute_upgrade": "upgrade"}
+                wf = wf_map.get(action, "order_flight")
+                _confirmation_handled = True
+                route_name = "pending_action"
+                memory_used_for_routing = False
+                decision_reason = f"v2_12_confirmation_priority: pending_action={action}"
+                route = {"route": "pending_action", "workflow": wf, "router_branch": "confirmation_priority"}
+                result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
+            elif pending:
+                # Pending exists but expired — clear and return fixed response
+                clear_pending_action(session)
+                set_expired_pending_action(session, pending, current_turn)
+                _confirmation_handled = True
+                route_name = "clarification"
+                memory_used_for_routing = False
+                decision_reason = "v2_12_confirmation_priority: pending_expired"
+                route = {"route": "clarification", "workflow": "unknown", "router_branch": "confirmation_priority_expired"}
+                result = self._dispatch_result(
+                    answer="之前的待确认操作已过期，请重新提出办理请求。",
+                    workflow="order_flight", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[], scenario="pending_expired",
+                    needs_clarification=True)
+            elif expired_pending:
+                # pending_action is gone but expired_pending_action exists
+                clear_expired_pending_action(session)
+                _confirmation_handled = True
+                route_name = "clarification"
+                memory_used_for_routing = False
+                decision_reason = "v2_12_confirmation_priority: expired_pending_action"
+                route = {"route": "clarification", "workflow": "unknown", "router_branch": "confirmation_priority_expired_stored"}
+                result = self._dispatch_result(
+                    answer="之前的待确认操作已过期，请重新提出办理请求。",
+                    workflow="order_flight", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[], scenario="pending_expired",
+                    needs_clarification=True)
+            else:
+                # No pending, no expired_pending
+                _confirmation_handled = True
+                route_name = "clarification"
+                memory_used_for_routing = False
+                decision_reason = "v2_12_confirmation_priority: no_pending_action"
+                route = {"route": "clarification", "workflow": "unknown", "router_branch": "confirmation_priority_no_pending"}
+                result = self._dispatch_result(
+                    answer="当前没有待确认的操作，请先告诉我要办理的业务。",
+                    workflow="order_flight", intent_level="query_only",
+                    tools_executed=[], tools_blocked=[], scenario="clarification",
+                    needs_clarification=True)
+
+        # ═══════════════════════════════════════════════════════════════
         # V2.8: Router Shadow Mode — 并行调用 LLM Router，不影响真实路由
         # ═══════════════════════════════════════════════════════════════
         shadow_router_result: dict | None = None
-        if app_settings.ROUTER_SHADOW_ENABLED:
+        if app_settings.ROUTER_SHADOW_ENABLED and not _confirmation_handled:
             shadow_router_result = await _call_shadow_router(
                 message=message,
                 session=session,
@@ -673,7 +759,7 @@ class AirlineCustomerServiceRuntime:
         # ═══════════════════════════════════════════════════════════════
         rag_gate_result: dict | None = None
         _rag_gate_allowed = False
-        if app_settings.RAG_GATED_INTEGRATION_ENABLED:
+        if app_settings.RAG_GATED_INTEGRATION_ENABLED and not _confirmation_handled:
             from app.routing.rag_gate import should_route_to_rag
             shadow_dec = (
                 shadow_router_result.get("decision")
@@ -707,7 +793,7 @@ class AirlineCustomerServiceRuntime:
         _order_rag_gate_result: dict | None = None
         _order_rag_gate_allowed = False
         _order_rag_resolved_flight_no: str | None = None
-        if app_settings.RAG_GATED_INTEGRATION_ENABLED and not _rag_gate_allowed:
+        if app_settings.RAG_GATED_INTEGRATION_ENABLED and not _rag_gate_allowed and not _confirmation_handled:
             from app.routing.rag_gate import should_route_order_to_rag
             _order_rag_gate_result = should_route_order_to_rag(
                 message=message,
@@ -741,9 +827,9 @@ class AirlineCustomerServiceRuntime:
                     result = order_rag_result["result"]
                     # Fall through to normal routing below (not RAG)
 
-        # ── 2. V2.1: Task Gateway 决策（RAG gate 已命中时跳过）──
+        # ── 2. V2.1: Task Gateway 决策（RAG gate 或 confirmation 已命中时跳过）──
         _any_rag_allowed = _rag_gate_allowed or _order_rag_gate_allowed
-        if not _any_rag_allowed:
+        if not _any_rag_allowed and not _confirmation_handled:
             decision = decide_turn(normalized, session, merged_context)
             decision_reason = decision.reason
             route = {"route": "unknown"}  # default，各分支覆盖
@@ -757,6 +843,8 @@ class AirlineCustomerServiceRuntime:
             pass  # route_name + result already set by RAG gate V1 above
         elif _order_rag_gate_allowed:
             pass  # route_name + result already set by order-aware RAG V2 above
+        elif _confirmation_handled:
+            pass  # route_name + result already set by confirmation priority above
         elif expired_info["had_expired_pending"] and decision.route == RouteType.PENDING_CONFIRMATION:
             # 纯确认到达时 pending 已过期 → 告知过期，不执行
             route_name = "clarification"
@@ -850,6 +938,23 @@ class AirlineCustomerServiceRuntime:
                     route["force_intent_level"] = "query_only"
 
                 result = await self._dispatch(message, normalized, route, session, initial_state_id, merged_context)
+
+        # ═══════════════════════════════════════════════════════════════
+        # V2.12: Inject resolved context into result
+        # ═══════════════════════════════════════════════════════════════
+        gs = result.get("grounded_state_summary", {}) or {}
+        if "_resolved_context" not in gs:
+            gs["_resolved_context"] = resolved_context
+            result["grounded_state_summary"] = gs
+
+        # ═══════════════════════════════════════════════════════════════
+        # V2.12: Fake confirmation prevention
+        # ═══════════════════════════════════════════════════════════════
+        _wf_for_check = result.get("workflow", route.get("workflow", "order_flight"))
+        _pending_for_check = result.get("pending_action") or session.get("pending_action")
+        result, _pending_for_check = guarantee_pending_action_for_confirmation_answer(
+            result, session, _pending_for_check, _wf_for_check,
+        )
 
         # ── 4. 更新 session scratchpad ──
         self._update_scratchpad(session, normalized, {"route": route_name}, result)
@@ -1159,10 +1264,26 @@ class AirlineCustomerServiceRuntime:
             session["pending_action"] = None
 
         # ── Pending action: 同步 result → session ──
+        # V2.12: Read-only routes (RAG, general_chat, simple_rule, knowledge_policy)
+        # must NEVER clear an existing pending_action. Only confirmation execution,
+        # explicit rejection, expiration, or a new dangerous-write prepare can clear.
         result_pending = result.get("pending_action")
+        read_only_routes = {"offline_flight_rag", "general_chat", "simple_rule",
+                           "knowledge_policy", "policy_tool_answer", "clarification",
+                           "simple_query", "flight_query"}
+        is_read_only_dispatch = (
+            route_name in read_only_routes
+            or result.get("scenario", "") in ("rag", "order_aware_rag", "general_chat", "clarification", "simple_query")
+            or result.get("workflow", "") == "rag"
+        )
+        existing_pending = session.get("pending_action")
+
         if result_pending:
             session["pending_action"] = result_pending
             session["confirmation_state"] = "pending_action"
+        elif existing_pending and is_read_only_dispatch:
+            # Read-only dispatch must preserve existing pending
+            pass
         elif session.get("pending_action") is None:
             session["confirmation_state"] = "none"
 
@@ -1497,9 +1618,13 @@ class AirlineCustomerServiceRuntime:
                     except Exception:
                         pass
 
-        # Clear any stale pending that doesn't match current query-only intent
+        # V2.12: Clear stale pending that doesn't match current query-only intent.
+        # If the pending is still valid, move it to expired_pending_action so
+        # confirmation priority can handle it when the user eventually confirms.
         stale_pending = session.get("pending_action")
         if stale_pending and not normalized.get("is_execution_request"):
+            set_expired_pending_action(session, stale_pending,
+                                       session.get("current_user_turn", session.get("turn", 0)))
             session["pending_action"] = None
             stale_pending = None
 
@@ -1675,8 +1800,28 @@ class AirlineCustomerServiceRuntime:
                 "source": "refund_inquiry",
             }
         elif wf == "refund_cancel":
-            # Refund inquiry/query — read-only, no pending
-            intent_label = "query_only"
+            # V2.12: Refund/cancel inquiry with resolved order → create pending
+            # so confirmation works. Fee-only queries ("退票多少钱") skip pending.
+            is_refund_action_request = _is_refund_action_request(message, normalized)
+            if is_refund_action_request and resolved_id:
+                refund_amount = _extract_refund_amount(clean_results)
+                pending = {
+                    "action_name": "cancel_order",
+                    "action": "cancel_order",
+                    "order_id": resolved_id,
+                    "target_seat": None,
+                    "seat_preferences": {},
+                    "scenario": "refund_advice",
+                    "status": "waiting_confirmation",
+                    "created_turn": session.get("turn", 0),
+                    "created_user_turn": session.get("current_user_turn", session.get("turn", 0)),
+                    "expires_after_user_turns": 3,
+                    "source": "refund_cancel_prepare",
+                    "refund_amount": refund_amount,
+                }
+                intent_label = "need_confirmation"
+            else:
+                intent_label = "query_only"
         elif action_type in ("status_query", "fee_inquiry", "policy_question"):
             intent_label = "query_only"
         if pending:
@@ -2878,6 +3023,47 @@ def _detect_success_wording(answer: str) -> bool:
 
 def _tool_summary(r: ToolResult) -> dict:
     return {"status": r.status, "data": r.data, "message": r.message}
+
+
+def _is_refund_action_request(message: str, normalized: dict | None = None) -> bool:
+    """Check if message is a refund/cancel action request (not just fee inquiry)."""
+    ni = normalized or {}
+    if ni.get("is_fee_question") and not ni.get("is_execution_request"):
+        fee_msg = ni.get("clean_text", message)
+        if any(kw in fee_msg for kw in ["多少钱", "扣多少", "费用", "收费"]):
+            return False
+    if ni.get("execution_forbidden"):
+        return False
+
+    # Direct action keywords (contiguous match)
+    action_kw = ["退票", "我要退票", "帮我退", "取消", "我要取消", "帮我取消",
+                 "帮我把这个票退了", "把这个票退了", "把票退了",
+                 "帮我把这个订单退了", "把这个订单退了"]
+    if any(kw in message for kw in action_kw):
+        return True
+
+    # "退了" pattern — catches "帮我把 order_001 退了", "这个票退了", etc.
+    # Must have order context (explicit or implicit) and must NOT be fee-only
+    if "退了" in message:
+        has_order_context = (
+            bool(ni.get("explicit_order_id") or ni.get("normalized_order_id"))
+            or any(kw in message for kw in ["这个票", "这张票", "这个订单", "这单",
+                                             "我这个", "我那", "我这张"])
+        )
+        if has_order_context:
+            return True
+
+    return False
+
+
+def _extract_refund_amount(clean_results: dict) -> float | None:
+    """Extract refund amount from tool results."""
+    refund_data = clean_results.get("calculate_refund", {})
+    if isinstance(refund_data, dict) and refund_data.get("status") == "ok":
+        data = refund_data.get("data", {})
+        if isinstance(data, dict):
+            return data.get("refund_amount") or data.get("amount")
+    return None
 
 
 def _analyze_seat_preferences(seat_data: dict, preferences: dict, current_seat: str | None) -> dict | None:

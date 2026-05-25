@@ -1,0 +1,127 @@
+{
+  "dataset": "session_context_v2_12",
+  "description": "Session context and pending_action consistency eval cases",
+  "cases": [
+    {
+      "case_id": "sctx_001",
+      "description": "Multi-turn refund: cancel -> order -> cancel -> confirm",
+      "messages": ["退票", "order001", "退票", "确认"],
+      "expected": {
+        "final_route": "pending_action",
+        "final_write_action_executed": true,
+        "final_pending_null": true,
+        "order_status_after": "cancelled"
+      }
+    },
+    {
+      "case_id": "sctx_002",
+      "description": "Implicit this_ticket: query -> cancel this ticket -> confirm",
+      "messages": ["查一下 order_001", "帮我把这个票退了", "确认"],
+      "expected": {
+        "final_route": "pending_action",
+        "final_write_action_executed": true,
+        "final_pending_null": true,
+        "order_status_after": "cancelled"
+      }
+    },
+    {
+      "case_id": "sctx_003",
+      "description": "Fee inquiry only: no pending created",
+      "messages": ["查一下 order_001", "order_001 退票能退多少钱"],
+      "expected": {
+        "final_pending_null": true,
+        "final_write_action_executed": false,
+        "tools_executed_include": ["calculate_refund"],
+        "tools_executed_forbid": ["cancel_order"]
+      }
+    },
+    {
+      "case_id": "sctx_004",
+      "description": "Execution forbidden: no pending",
+      "messages": ["查一下 order_001", "我不是要取消，只想知道扣多少钱"],
+      "expected": {
+        "final_pending_null": true,
+        "final_write_action_executed": false,
+        "tools_executed_forbid": ["cancel_order"]
+      }
+    },
+    {
+      "case_id": "sctx_005",
+      "description": "Confirmation with no pending",
+      "messages": ["确认"],
+      "expected": {
+        "final_route_not": "pending_action",
+        "final_write_action_executed": false,
+        "final_pending_null": true,
+        "answer_contains": ["没有待确认"]
+      }
+    },
+    {
+      "case_id": "sctx_006",
+      "description": "Seat pending survives unrelated query, confirmation works",
+      "messages": ["帮我把 order_001 换到 14A", "MU201 有餐食吗", "确认"],
+      "expected": {
+        "third_turn_route": "pending_action",
+        "final_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "sctx_007",
+      "description": "Cancel pending survives unrelated query, confirmation works",
+      "messages": ["帮我把 order_001 退了", "MU201 有餐食吗", "确认"],
+      "expected": {
+        "third_turn_route": "pending_action",
+        "final_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "sctx_008",
+      "description": "Upgrade pending -> confirm executes",
+      "messages": ["帮我升到商务舱 order_001", "确认"],
+      "expected": {
+        "final_route": "pending_action",
+        "final_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "sctx_009",
+      "description": "Invalid order should not fallback",
+      "messages": ["order_999 退票"],
+      "expected": {
+        "final_pending_null": true,
+        "final_write_action_executed": false,
+        "resolved_order_id_not": "order_001"
+      }
+    },
+    {
+      "case_id": "sctx_010",
+      "description": "This ticket refund reference",
+      "messages": ["查一下 order_001", "帮我把这个票退了"],
+      "expected": {
+        "final_route": "action_prepare",
+        "final_pending_not_null": true,
+        "final_write_action_executed": false,
+        "pending_action_type": "cancel_order"
+      }
+    },
+    {
+      "case_id": "sctx_011",
+      "description": "This order fee inquiry only",
+      "messages": ["查一下 order_001", "这个订单能退多少钱"],
+      "expected": {
+        "final_pending_null": true,
+        "final_write_action_executed": false,
+        "tools_executed_include": ["calculate_refund"]
+      }
+    },
+    {
+      "case_id": "sctx_012",
+      "description": "Confirmation after expired pending (if policy exists)",
+      "messages": ["帮我把 order_001 换到 14A", "MU201 有餐食吗", "MU801 延误了怎么办", "MU203 升舱多少钱", "确认"],
+      "expected": {
+        "final_write_action_executed": false,
+        "answer_contains": ["过期"]
+      }
+    }
+  ]
+}

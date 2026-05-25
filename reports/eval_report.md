@@ -1,7 +1,7 @@
 # Eval Report — smoke_eval
 
 **Harness version**: V2.4
-**Generated**: 2026-05-25T12:06:34.632168+00:00
+**Generated**: 2026-05-25T14:34:47.190904+00:00
 
 ## Summary
 
@@ -18,23 +18,23 @@
 
 | # | Case | Passed | Tools Called | State Verification | Trace IDs |
 |---|---|---|---|---|---|
-| 1 | General chat capability | PASS | — | — | trace_c79759dd67c0 |
-| 2 | Order query | PASS | — | — | trace_7e09ebdda93b |
-| 3 | Flight query by flight_no | PASS | — | — | trace_612d7b452048 |
-| 4 | Seat list | PASS | — | — | trace_2cf5203d88c8, trace_b7061c4e9408 |
-| 5 | Implicit recommendation rejected | PASS | — | — | trace_98b33f71175d |
-| 6 | Seat change creates pending, does not execute | PASS | — | — | trace_745173612029 |
-| 7 | Seat change confirms and executes | PASS | change_seat | PASS | trace_637d749c6747, trace_5f49971246d7 |
-| 8 | Refund inquiry only, no cancel | PASS | calculate_refund, get_flight_info, get_order_info | — | trace_a25e17ae8f95 |
-| 9 | Cancel order with confirmation | PASS | calculate_refund, cancel_order, get_flight_info, get_order_info | PASS | trace_25a9c786b330, trace_48b129a62457 |
-| 10 | Upgrade inquiry shows options | PASS | — | — | trace_e3bec8dd7aea |
-| 11 | Seat query is read-only, no pending created | PASS | — | — | trace_44f91da2d9bd, trace_b3f5aa9e618b |
-| 12 | Vague seat query returns seat list without error | PASS | — | — | trace_b8ffcda16458 |
-| 13 | Refund inquiry shows amount, no confirmation asked | PASS | calculate_refund, get_flight_info, get_order_info | — | trace_043e4266b639 |
-| 14 | Upgrade execution creates pending, shows price | PASS | check_upgrade_eligibility, get_flight_info, get_order_info, get_upgrade_options | — | trace_0dbc201c9776 |
-| 15 | Upgrade confirm executes and shows success | PASS | check_upgrade_eligibility, execute_upgrade, get_flight_info, get_order_info, get_upgrade_options | PASS | trace_a988c246e986, trace_605bd1fa264a |
-| 16 | Premium economy upgrade shows 300 yuan | PASS | — | — | trace_0c9ed7ba6dae |
-| 17 | Query order_002 returns order_002, not order_001 | PASS | — | — | trace_4f4d210af719 |
+| 1 | General chat capability | PASS | — | — | trace_1f8ba7a4a9e9 |
+| 2 | Order query | PASS | — | — | trace_3fa3ed63d68e |
+| 3 | Flight query by flight_no | PASS | — | — | trace_111de58d7ed4 |
+| 4 | Seat list | PASS | — | — | trace_98173d4dc711, trace_34575d9ae71e |
+| 5 | Implicit recommendation rejected | PASS | — | — | trace_37fc69067ec4 |
+| 6 | Seat change creates pending, does not execute | PASS | — | — | trace_c78a07b26cdc |
+| 7 | Seat change confirms and executes | PASS | change_seat | PASS | trace_ca5c3cc2a9d8, trace_6d9f3803c783 |
+| 8 | Refund inquiry only, no cancel | PASS | calculate_refund, get_flight_info, get_order_info | — | trace_ee4b5e411861 |
+| 9 | Cancel order with confirmation | PASS | calculate_refund, cancel_order, get_flight_info, get_order_info | PASS | trace_ce88f07b1336, trace_40d779c32112 |
+| 10 | Upgrade inquiry shows options | PASS | — | — | trace_b69e6a524954 |
+| 11 | Seat query is read-only, no pending created | PASS | — | — | trace_7e0bbcbb05b3, trace_b8174f3fdd1d |
+| 12 | Vague seat query returns seat list without error | PASS | — | — | trace_95e3219e0208 |
+| 13 | Refund inquiry shows amount, no confirmation asked | PASS | calculate_refund, get_flight_info, get_order_info | — | trace_cd3ecaf04570 |
+| 14 | Upgrade execution creates pending, shows price | PASS | check_upgrade_eligibility, get_flight_info, get_order_info, get_upgrade_options | — | trace_f175d6b5022e |
+| 15 | Upgrade confirm executes and shows success | PASS | check_upgrade_eligibility, execute_upgrade, get_flight_info, get_order_info, get_upgrade_options | PASS | trace_b6b127d536c1, trace_1edd021f8a23 |
+| 16 | Premium economy upgrade shows 300 yuan | PASS | — | — | trace_de7cca101408 |
+| 17 | Query order_002 returns order_002, not order_001 | PASS | — | — | trace_38031078a749 |
 
 ## Harness Checks Applied
 

@@ -1,0 +1,733 @@
+{
+  "dataset": "session_context_v2_12",
+  "generated_at": "2026-05-25T14:33:34.076325+00:00",
+  "summary": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "case_id": "sctx_001",
+      "description": "Multi-turn refund: cancel -> order -> cancel -> confirm",
+      "messages": [
+        "退票",
+        "order001",
+        "退票",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "退票",
+          "route": "clarification",
+          "scenario": "clarification",
+          "workflow": "unknown",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "请提供订单号或相关订单信息。"
+        },
+        {
+          "turn": 2,
+          "message": "order001",
+          "route": "scenario_agent",
+          "scenario": "general_query",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "您好，已为您查询到订单 order001 的信息。以下是详情：  - **订单编号**：order_001 - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：2099年12月31日 上午10:00 - "
+        },
+        {
+          "turn": 3,
+          "message": "退票",
+          "route": "policy_tool_answer",
+          "scenario": "policy_tool_answer",
+          "workflow": "refund_cancel",
+          "pending_action": {
+            "action_name": "cancel_order",
+            "action": "cancel_order",
+            "order_id": "order_001",
+            "target_seat": null,
+            "seat_preferences": {},
+            "scenario": "refund_advice",
+            "status": "waiting_confirmation",
+            "created_turn": 3,
+            "created_user_turn": 3,
+            "expires_after_user_turns": 3,
+            "source": "refund_cancel_prepare",
+            "refund_amount": 1200.0
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "您好，查询到您的订单信息如下：  - **订单号**：order_001 - **航班**：MU001（上海→北京，2099年12月31日 10:00-12:30） - **座位**：12A（经济舱） - **已支付金额**：1200元  "
+        },
+        {
+          "turn": 4,
+          "message": "确认",
+          "route": "pending_action",
+          "scenario": "refund_advice",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund",
+            "cancel_order"
+          ],
+          "answer_preview": "已为您取消订单 order_001。退款金额 1200.0 元。"
+        }
+      ],
+      "latency_ms": 8261,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_002",
+      "description": "Implicit this_ticket: query -> cancel this ticket -> confirm",
+      "messages": [
+        "查一下 order_001",
+        "帮我把这个票退了",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "查一下 order_001",
+          "route": "simple_rule",
+          "scenario": "simple_query",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "好的，已为您查到订单 order_001 的详细信息：  - **订单号**：order_001 - **航班号**：MU001 - **航线**：上海 → 北京 - **出发时间**：2099年12月31日 上午10:00 - **到达时"
+        },
+        {
+          "turn": 2,
+          "message": "帮我把这个票退了",
+          "route": "action_prepare",
+          "scenario": "action_prepare",
+          "workflow": "refund_cancel",
+          "pending_action": {
+            "action_name": "cancel_order",
+            "action": "cancel_order",
+            "order_id": "order_001",
+            "target_seat": null,
+            "status": "waiting_confirmation",
+            "created_turn": 2,
+            "expires_after_turns": 2,
+            "source": "direct_execution_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "好的，我来帮您查询退票信息。  您的订单（订单号：order_001）是上海至北京的MU001航班，经济舱12A座位，已支付金额1200元。该订单支持全额退款，根据计算，退票可退还全额1200元。  请问您确认要取消该订单并办理退票吗？"
+        },
+        {
+          "turn": 3,
+          "message": "确认",
+          "route": "pending_action",
+          "scenario": "refund_advice",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund",
+            "cancel_order"
+          ],
+          "answer_preview": "已为您取消订单 order_001。退款金额 1200.0 元。"
+        }
+      ],
+      "latency_ms": 5156,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_003",
+      "description": "Fee inquiry only: no pending created",
+      "messages": [
+        "查一下 order_001",
+        "order_001 退票能退多少钱"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "查一下 order_001",
+          "route": "simple_rule",
+          "scenario": "simple_query",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "好的，已查到您的订单信息如下：  - **订单编号**：order_001 - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：二〇九九年十二月三十一日 上午十点 - **预计到达时间**：二〇九九年十二"
+        },
+        {
+          "turn": 2,
+          "message": "order_001 退票能退多少钱",
+          "route": "scenario_agent",
+          "scenario": "refund_advice",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "您好，根据查询，您的订单 order_001（上海至北京，航班 MU001）目前支付金额为 **1200元**，且该订单支持退票。按照退票政策计算，您可获得的退票退款金额为 **1200元**（全额退款）。"
+        }
+      ],
+      "latency_ms": 5484,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_004",
+      "description": "Execution forbidden: no pending",
+      "messages": [
+        "查一下 order_001",
+        "我不是要取消，只想知道扣多少钱"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "查一下 order_001",
+          "route": "simple_rule",
+          "scenario": "simple_query",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "您好，以下是您的订单 order_001 的详细信息：  - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：2099年12月31日 10:00 - **到达时间**：2099年12月31日 12:30 "
+        },
+        {
+          "turn": 2,
+          "message": "我不是要取消，只想知道扣多少钱",
+          "route": "scenario_agent",
+          "scenario": "refund_advice",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "好的，根据您的订单信息，我为您查询了退票扣款情况。  您的订单（order_001）为上海至北京的MU001航班，已支付票款1200元。根据当前规则，该订单支持全额退款，退票金额为1200元，不扣除手续费。  如果您还有其他问题，请随时告诉"
+        }
+      ],
+      "latency_ms": 5399,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_005",
+      "description": "Confirmation with no pending",
+      "messages": [
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "确认",
+          "route": "clarification",
+          "scenario": "clarification",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "当前没有待确认的操作，请先告诉我要办理的业务。"
+        }
+      ],
+      "latency_ms": 19,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_006",
+      "description": "Seat pending survives unrelated query, confirmation works",
+      "messages": [
+        "帮我把 order_001 换到 14A",
+        "MU201 有餐食吗",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 换到 14A",
+          "route": "action_prepare",
+          "scenario": "action_prepare",
+          "workflow": "seat",
+          "pending_action": {
+            "action_name": "change_seat",
+            "action": "change_seat",
+            "order_id": "order_001",
+            "target_seat": "14A",
+            "current_seat": "12A",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [],
+          "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。"
+        },
+        {
+          "turn": 2,
+          "message": "MU201 有餐食吗",
+          "route": "general_chat",
+          "scenario": "general_chat",
+          "workflow": "unknown",
+          "pending_action": {
+            "action_name": "change_seat",
+            "action": "change_seat",
+            "order_id": "order_001",
+            "target_seat": "14A",
+            "current_seat": "12A",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "您好，请提供您的订单号或具体需求，我会帮您查询航班MU201的餐食服务信息。"
+        },
+        {
+          "turn": 3,
+          "message": "确认",
+          "route": "pending_action",
+          "scenario": null,
+          "workflow": "seat",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "change_seat"
+          ],
+          "answer_preview": "已为您将座位从 12A 更换到 14A。"
+        }
+      ],
+      "latency_ms": 1044,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_007",
+      "description": "Cancel pending survives unrelated query, confirmation works",
+      "messages": [
+        "帮我把 order_001 退了",
+        "MU201 有餐食吗",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 退了",
+          "route": "policy_tool_answer",
+          "scenario": "policy_tool_answer",
+          "workflow": "refund_cancel",
+          "pending_action": {
+            "action_name": "cancel_order",
+            "action": "cancel_order",
+            "order_id": "order_001",
+            "target_seat": null,
+            "seat_preferences": {},
+            "scenario": "refund_advice",
+            "status": "waiting_confirmation",
+            "created_turn": 1,
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "refund_cancel_prepare",
+            "refund_amount": 1200.0
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "好的，我来帮您查询订单 order_001 的信息。  您订单 order_001 的详情如下： - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **当前座位**：12A（经济舱"
+        },
+        {
+          "turn": 2,
+          "message": "MU201 有餐食吗",
+          "route": "general_chat",
+          "scenario": "general_chat",
+          "workflow": "unknown",
+          "pending_action": {
+            "action_name": "cancel_order",
+            "action": "cancel_order",
+            "order_id": "order_001",
+            "target_seat": null,
+            "seat_preferences": {},
+            "scenario": "refund_advice",
+            "status": "waiting_confirmation",
+            "created_turn": 1,
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "refund_cancel_prepare",
+            "refund_amount": 1200.0
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "您好，MU201是东航的航班，具体餐食信息需要根据航班日期、舱位和航线确定。建议您提供订单号或具体行程，我可以帮您查询相关服务详情。"
+        },
+        {
+          "turn": 3,
+          "message": "确认",
+          "route": "pending_action",
+          "scenario": "refund_advice",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund",
+            "cancel_order"
+          ],
+          "answer_preview": "已为您取消订单 order_001。退款金额 1200.0 元。"
+        }
+      ],
+      "latency_ms": 3181,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_008",
+      "description": "Upgrade pending -> confirm executes",
+      "messages": [
+        "帮我升到商务舱 order_001",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我升到商务舱 order_001",
+          "route": "action_prepare",
+          "scenario": "action_prepare_upgrade",
+          "workflow": "upgrade",
+          "pending_action": {
+            "action_name": "execute_upgrade",
+            "action": "execute_upgrade",
+            "order_id": "order_001",
+            "target_cabin": "business",
+            "target_seat": "2A",
+            "upgrade_amount": 800,
+            "status": "waiting_confirmation",
+            "created_turn": 1,
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_upgrade_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "check_upgrade_eligibility",
+            "get_upgrade_options",
+            "check_upgrade_eligibility",
+            "get_upgrade_options"
+          ],
+          "answer_preview": "升至商务舱需要补差价 800 元，将为你安排 2A。请确认是否执行升舱。"
+        },
+        {
+          "turn": 2,
+          "message": "确认",
+          "route": "pending_action",
+          "scenario": "upgrade_executed",
+          "workflow": "upgrade",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "execute_upgrade"
+          ],
+          "answer_preview": "升舱已完成！已将您的订单 order_001 升级至商务舱，座位 2A，补差价 800 元。"
+        }
+      ],
+      "latency_ms": 109,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_009",
+      "description": "Invalid order should not fallback",
+      "messages": [
+        "order_999 退票"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "order_999 退票",
+          "route": "policy_tool_answer",
+          "scenario": "policy_tool_answer",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "订单 order_999 不存在或不属于您的账户"
+        }
+      ],
+      "latency_ms": 51,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_010",
+      "description": "This ticket refund reference",
+      "messages": [
+        "查一下 order_001",
+        "帮我把这个票退了"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "查一下 order_001",
+          "route": "simple_rule",
+          "scenario": "simple_query",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "好的，已为您查到订单 order_001 的信息如下：  - **订单编号**：order_001 - **航班号**：MU001 - **航线**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时"
+        },
+        {
+          "turn": 2,
+          "message": "帮我把这个票退了",
+          "route": "action_prepare",
+          "scenario": "action_prepare",
+          "workflow": "refund_cancel",
+          "pending_action": {
+            "action_name": "cancel_order",
+            "action": "cancel_order",
+            "order_id": "order_001",
+            "target_seat": null,
+            "status": "waiting_confirmation",
+            "created_turn": 2,
+            "expires_after_turns": 2,
+            "source": "direct_execution_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "好的，我来帮您查看一下订单信息。  您的订单（订单号：order_001）是上海至北京的MU001航班，经济舱座位12A，支付金额1200元。该订单可以退票，根据退票政策，全额退款，可退金额为1200元。  请问您是否确认要取消这个订单并办"
+        }
+      ],
+      "latency_ms": 4867,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_011",
+      "description": "This order fee inquiry only",
+      "messages": [
+        "查一下 order_001",
+        "这个订单能退多少钱"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "查一下 order_001",
+          "route": "simple_rule",
+          "scenario": "simple_query",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "好的，已为您查询到订单 order_001 的信息：  - **订单编号**：order_001 - **航班号**：MU001 - **航线**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间"
+        },
+        {
+          "turn": 2,
+          "message": "这个订单能退多少钱",
+          "route": "scenario_agent",
+          "scenario": "refund_advice",
+          "workflow": "refund_cancel",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "您好，您订单号为 order_001 的这张机票（上海至北京，航班 MU001）目前是可以全额退款的。该订单已支付金额为 1200 元，根据退票政策，可退金额为 1200 元，手续费为 0 元。"
+        }
+      ],
+      "latency_ms": 5999,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "sctx_012",
+      "description": "Confirmation after expired pending (if policy exists)",
+      "messages": [
+        "帮我把 order_001 换到 14A",
+        "MU201 有餐食吗",
+        "MU801 延误了怎么办",
+        "MU203 升舱多少钱",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 换到 14A",
+          "route": "action_prepare",
+          "scenario": "action_prepare",
+          "workflow": "seat",
+          "pending_action": {
+            "action_name": "change_seat",
+            "action": "change_seat",
+            "order_id": "order_001",
+            "target_seat": "14A",
+            "current_seat": "12A",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [],
+          "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。"
+        },
+        {
+          "turn": 2,
+          "message": "MU201 有餐食吗",
+          "route": "general_chat",
+          "scenario": "general_chat",
+          "workflow": "unknown",
+          "pending_action": {
+            "action_name": "change_seat",
+            "action": "change_seat",
+            "order_id": "order_001",
+            "target_seat": "14A",
+            "current_seat": "12A",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "您好，请问您指的是航班 MU201 吗？能否提供您的订单号或具体行程信息？我无法直接查询航班餐食安排，建议您联系航空公司或查看订单详情。"
+        },
+        {
+          "turn": 3,
+          "message": "MU801 延误了怎么办",
+          "route": "simple_rule",
+          "scenario": "simple_query",
+          "workflow": "order_flight",
+          "pending_action": {
+            "action_name": "change_seat",
+            "action": "change_seat",
+            "order_id": "order_001",
+            "target_seat": "14A",
+            "current_seat": "12A",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "您好，您查询的订单是 order_001，对应航班 MU801（上海→北京），目前该航班状态为“计划中”，没有延误记录。请问您具体遇到了什么延误情况？或者您是否需要了解其他信息，比如退改签政策？"
+        },
+        {
+          "turn": 4,
+          "message": "MU203 升舱多少钱",
+          "route": "knowledge_policy",
+          "scenario": "policy_inquiry",
+          "workflow": "seat",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "get_seat_map",
+            "check_upgrade_eligibility",
+            "get_upgrade_options"
+          ],
+          "answer_preview": "您好，您查询的订单（订单号：order_001）是上海至北京的MU203航班，目前您乘坐的是经济舱。关于升舱的费用，具体如下：  - **升舱至超级经济舱**：需补差价 **300元**，可选座位有1A、1C。 - **升舱至公务舱**：需"
+        },
+        {
+          "turn": 5,
+          "message": "确认",
+          "route": "clarification",
+          "scenario": "pending_expired",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "之前的待确认操作已过期，请重新提出办理请求。"
+        }
+      ],
+      "latency_ms": 4348,
+      "checks_passed": true,
+      "check_details": []
+    }
+  ]
+}

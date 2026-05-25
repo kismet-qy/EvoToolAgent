@@ -102,7 +102,13 @@ def handle_expired_pending_for_turn(session: dict) -> dict:
         return {"had_expired_pending": False, "cleared": False}
 
     if is_pending_expired(session, pending):
-        old = clear_pending(session, "expired_on_this_turn", keep_last=True)
+        # V2.12: Move expired pending from pending_action to expired_pending_action.
+        # pending_action = valid active pending only.
+        # expired_pending_action = recently expired, consumed by confirmation priority.
+        from app.agent.session_state import set_expired_pending_action, clear_pending_action
+        current_turn = session.get("current_user_turn", session.get("turn", 0))
+        set_expired_pending_action(session, pending, current_turn)
+        old = clear_pending_action(session)
         return {
             "had_expired_pending": True,
             "cleared": True,

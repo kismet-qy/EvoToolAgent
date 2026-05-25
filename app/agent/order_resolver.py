@@ -69,7 +69,7 @@ async def resolve_order_reference(
 
     # ── P4. 隐式引用（我的票/我的航班/这张票 等）+ session scratchpad ──
     implicit_kw = ["我的航班", "我的票", "我的订单", "我那张票", "我这票",
-                   "这张票", "那趟航班", "刚才那个", "我的", "我这"]
+                   "这张票", "这个票", "那趟航班", "刚才那个", "我的", "我这"]
     if any(kw in message for kw in implicit_kw):
         candidate = session_last_order_id or mem_order_id
         if candidate:

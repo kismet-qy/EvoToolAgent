@@ -195,9 +195,12 @@ def route_intent(
 
     # ═══════════════════════════════════════════════════════════════════════════
     # 5. 可能性/偏好请求 → policy_tool_answer
+    #    V2.12: 隐式退票动作（这个票退了 / 这个订单退了）→ action_prepare
     # ═══════════════════════════════════════════════════════════════════════════
     if action_type in ("possibility_inquiry", "preference_request") and not is_execution_request:
         if effective_order_id:
+            if _is_implicit_refund_action(normalized, state):
+                return _route_action_prepare(normalized, state, mem)
             return _route_policy_tool_answer(normalized, state, mem)
         elif is_followup and (mem_order_id or session_topic or session_workflow):
             return _route_policy_tool_answer(normalized, state, mem)
@@ -448,3 +451,30 @@ def _has_seat_kw(msg):
 
 def _has_refund_kw(msg):
     return any(kw in msg for kw in ["退款", "退票", "取消", "退", "不想要"])
+
+
+def _is_implicit_refund_action(normalized: dict, state: dict) -> bool:
+    """Detect implicit refund/cancel action via '这个票/这个订单 + 退了/取消'.
+
+    Returns True if the message is a refund action request that references
+    the session's last_order_id via implicit reference keywords.
+    """
+    msg = normalized.get("raw_text", "")
+    # Must have cancel/refund action signal
+    has_action = "退了" in msg or any(kw in msg for kw in ["取消这个订单", "取消这个票"])
+    if not has_action:
+        return False
+    # Must have implicit order reference
+    implicit_kw = ["这个票", "这张票", "这个订单", "这单", "我这个", "我那", "我这张"]
+    if not any(kw in msg for kw in implicit_kw):
+        return False
+    # Must have session order context to resolve against
+    if not state.get("last_order_id"):
+        return False
+    # Must not be fee-only
+    if any(kw in msg for kw in ["多少钱", "扣多少", "费用"]):
+        return False
+    # Must not be execution-forbidden
+    if normalized.get("execution_forbidden"):
+        return False
+    return True
