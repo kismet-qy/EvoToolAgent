@@ -87,6 +87,46 @@
 - 使用已有的 `TraceManager` / `Trace` / `TraceStep`，不另起一套系统。
 - Smoke eval 在每轮 case 输出中展示 `trace_id`。
 
+## Gated RAG Integration V1
+
+基于 Router Shadow Mode 的观测结果，V1 在安全 gating 条件下将离线航班知识库 RAG 接入 `/chat`。
+
+**工作原理**：
+
+1. **Shadow Router** 先对每条消息进行路由分类（`offline_flight_rag` / `business_tool` / `general_chat` 等）
+2. **RAG Gate** 检查所有安全条件全部通过后才允许调用 RAG
+3. 允许的消息直接调用离线 RAG 模块，绕过业务工具链路
+
+**V1 支持的消息类型**：
+- 显式航班号 + 知识查询：`MU201 有餐食吗`、`MU201 是什么机型`、`MU801 延误了怎么办`
+
+**V1 不支持的消息类型**（保持原有 `/chat` 行为）：
+- 包含 order_id 的查询（如 `order_001 有餐食吗`）
+- 代词/上下文引用（如 `这趟航班能带多少行李`）
+- 写操作（换座、退票、升舱、确认）
+- 策略对比查询
+
+**安全约束**：
+- RAG 路径不执行任何业务工具
+- RAG 路径不创建或修改 pending_action
+- RAG 路径不修改订单数据库
+- 如果 session 中存在 pending_action，RAG gate 拒绝
+- 默认关闭，通过 `RAG_GATED_INTEGRATION_ENABLED=true` 启用
+
+**配置**：
+```bash
+# For local demo with Gated RAG V1:
+ROUTER_SHADOW_ENABLED=true          # Enable Shadow Router (required)
+ROUTER_SHADOW_TIMEOUT_MS=1500       # Shadow Router timeout
+RAG_GATED_INTEGRATION_ENABLED=true  # Enable Gated RAG V1
+```
+
+All three flags default to `false` for safety. Shadow Mode only observes routing
+decisions. Gated RAG V1 only handles explicit flight_no knowledge questions
+(e.g. `MU201 有餐食吗`). Business tools and pending confirmation are unchanged.
+
+See `docs/gated_rag_v1.md` for full gating rules and examples.
+
 ## 目录结构
 
 ```

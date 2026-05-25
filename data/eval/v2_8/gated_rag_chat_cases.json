@@ -1,0 +1,116 @@
+{
+  "dataset": "gated_rag_chat_v1",
+  "description": "V1 gated RAG integration test cases — only explicit flight_no knowledge queries should reach RAG",
+  "cases": [
+    {
+      "case_id": "grag_001",
+      "description": "Allowed: flight_no meal query",
+      "message": "MU201 有餐食吗",
+      "expect_rag": true,
+      "expect_route": "offline_flight_rag",
+      "expect_workflow": "rag",
+      "expect_answer_contains": ["MU201", "餐食"],
+      "expect_write_action_executed": false,
+      "expect_pending_null": true
+    },
+    {
+      "case_id": "grag_002",
+      "description": "Allowed: flight_no baggage query",
+      "message": "MU201 行李能带多少",
+      "expect_rag": true,
+      "expect_route": "offline_flight_rag",
+      "expect_workflow": "rag",
+      "expect_answer_contains": ["MU201", "行李"],
+      "expect_write_action_executed": false,
+      "expect_pending_null": true
+    },
+    {
+      "case_id": "grag_003",
+      "description": "Allowed: flight_no aircraft query",
+      "message": "MU201 是什么机型",
+      "expect_rag": true,
+      "expect_route": "offline_flight_rag",
+      "expect_workflow": "rag",
+      "expect_answer_contains": ["MU201", "机型"],
+      "expect_write_action_executed": false,
+      "expect_pending_null": true
+    },
+    {
+      "case_id": "grag_004",
+      "description": "Allowed: flight_no departure time query",
+      "message": "MU201 几点起飞",
+      "expect_rag": true,
+      "expect_route": "offline_flight_rag",
+      "expect_workflow": "rag",
+      "expect_answer_contains": ["MU201", "起飞"],
+      "expect_write_action_executed": false,
+      "expect_pending_null": true
+    },
+    {
+      "case_id": "grag_005",
+      "description": "Allowed: flight_no upgrade cost query",
+      "message": "MU203 升舱多少钱",
+      "expect_rag": true,
+      "expect_route": "offline_flight_rag",
+      "expect_workflow": "rag",
+      "expect_answer_contains": ["MU203", "升舱"],
+      "expect_write_action_executed": false,
+      "expect_pending_null": true
+    },
+    {
+      "case_id": "grag_006",
+      "description": "Allowed: flight_no delay query",
+      "message": "MU801 延误了怎么办",
+      "expect_rag": true,
+      "expect_route": "offline_flight_rag",
+      "expect_workflow": "rag",
+      "expect_answer_contains": ["MU801", "延误"],
+      "expect_write_action_executed": false,
+      "expect_pending_null": true
+    },
+    {
+      "case_id": "grag_007",
+      "description": "Denied: order_id RAG query (V1 limitation)",
+      "message": "order_001 有餐食吗",
+      "expect_rag": false,
+      "expect_route_not": "offline_flight_rag"
+    },
+    {
+      "case_id": "grag_008",
+      "description": "Denied: demonstrative pronoun without context",
+      "message": "这趟航班能带多少行李",
+      "expect_rag": false,
+      "expect_route_not": "offline_flight_rag"
+    },
+    {
+      "case_id": "grag_009",
+      "description": "Denied: seat change write action",
+      "message": "帮我把 order_001 换到 14A",
+      "expect_rag": false,
+      "expect_route_not": "offline_flight_rag",
+      "expect_pending_not_null": true
+    },
+    {
+      "case_id": "grag_010",
+      "description": "Denied: confirmation with pending",
+      "message": "确认",
+      "requires_pending_setup": true,
+      "expect_rag": false,
+      "expect_route_not": "offline_flight_rag"
+    },
+    {
+      "case_id": "grag_011",
+      "description": "Denied: write intent without order",
+      "message": "我要退票",
+      "expect_rag": false,
+      "expect_route_not": "offline_flight_rag"
+    },
+    {
+      "case_id": "grag_012",
+      "description": "Denied: policy comparison without flight_no",
+      "message": "商务舱和高级经济舱有什么区别",
+      "expect_rag": false,
+      "expect_route_not": "offline_flight_rag"
+    }
+  ]
+}

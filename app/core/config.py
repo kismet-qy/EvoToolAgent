@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     # Router Shadow Mode
     ROUTER_SHADOW_ENABLED: bool = False
     ROUTER_SHADOW_TIMEOUT_MS: int = 1500
+    # Gated RAG Integration V1
+    RAG_GATED_INTEGRATION_ENABLED: bool = False
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

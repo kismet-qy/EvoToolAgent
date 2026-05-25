@@ -204,6 +204,7 @@ async def _write_trace_record(
     session: dict,
     latency_ms: int,
     shadow_agreement: dict | None = None,
+    rag_gate_result: dict | None = None,
 ) -> None:
     """Write a complete trace record for one /chat turn.
 
@@ -340,6 +341,42 @@ async def _write_trace_record(
                         "shadow_missing_fields": shadow_agreement.get("shadow_missing_fields"),
                         "safety_reason": shadow_agreement.get("safety_reason"),
                         "compatibility_reason": shadow_agreement.get("compatibility_reason"),
+                    },
+                )
+
+            # ── V2.8: RAG Gate decision trace step ──
+            if rag_gate_result:
+                await mgr.add_step(
+                    tool_name="_rag_gate_decision",
+                    tool_args={
+                        "message": user_message[:200],
+                        "shadow_decision": shadow_agreement.get("decision") if shadow_agreement else None,
+                    },
+                    tool_result={
+                        "allowed": rag_gate_result.get("allowed"),
+                        "reason": rag_gate_result.get("reason"),
+                        "gate_checks": rag_gate_result.get("gate_checks"),
+                        "target_flight_no": rag_gate_result.get("target_flight_no"),
+                    },
+                )
+
+            # ── V2.8: Offline RAG answer trace step ──
+            rag_answer_meta = result.get("grounded_state_summary", {}).get("_rag_answer_meta") if result else None
+            if rag_answer_meta:
+                await mgr.add_step(
+                    tool_name="_offline_rag_answer",
+                    tool_args={
+                        "query": user_message[:200],
+                        "top_k": 3,
+                    },
+                    tool_result={
+                        "sources": rag_answer_meta.get("sources", []),
+                        "retrieved_chunk_ids": [
+                            c.get("chunk_id") for c in rag_answer_meta.get("retrieved_chunks", [])
+                        ],
+                        "answer_preview": (result.get("answer") or "")[:200] if result else "",
+                        "validation": rag_answer_meta.get("validation"),
+                        "reflection_applied": rag_answer_meta.get("reflection_applied"),
                     },
                 )
 
@@ -605,14 +642,53 @@ class AirlineCustomerServiceRuntime:
                 timeout_ms=app_settings.ROUTER_SHADOW_TIMEOUT_MS,
             )
 
-        # ── 2. V2.1: Task Gateway 决策 ──
-        decision = decide_turn(normalized, session, merged_context)
-        decision_reason = decision.reason
-        route = {"route": "unknown"}  # default，各分支覆盖
+        # ═══════════════════════════════════════════════════════════════
+        # V2.8: Gated RAG Integration V1 — safe explicit flight_no queries
+        # ═══════════════════════════════════════════════════════════════
+        rag_gate_result: dict | None = None
+        _rag_gate_allowed = False
+        if app_settings.RAG_GATED_INTEGRATION_ENABLED:
+            from app.routing.rag_gate import should_route_to_rag
+            shadow_dec = (
+                shadow_router_result.get("decision")
+                if shadow_router_result and shadow_router_result.get("ok")
+                else None
+            )
+            rag_gate_result = should_route_to_rag(
+                message=message,
+                shadow_decision=shadow_dec,
+                normalized_input=normalized,
+                session_summary={
+                    "pending_action": session.get("pending_action"),
+                    "last_order_id": session.get("last_order_id"),
+                    "last_flight_no": session.get("last_flight_no"),
+                },
+            )
+            if rag_gate_result["allowed"]:
+                _rag_gate_allowed = True
+                route_name = "offline_flight_rag"
+                memory_used_for_routing = False
+                decision_reason = f"rag_gate_v1: allowed for {rag_gate_result['target_flight_no']}"
+                route = {"route": "offline_flight_rag", "workflow": "rag",
+                         "router_branch": "rag_gate_v1"}
+                result = await self._dispatch_rag_gated(
+                    message, rag_gate_result["target_flight_no"]
+                )
 
-        # ── 2a. Pending 过期清理（不影响 general_chat）──
-        expired_info = handle_expired_pending_for_turn(session)
-        if expired_info["had_expired_pending"] and decision.route == RouteType.PENDING_CONFIRMATION:
+        # ── 2. V2.1: Task Gateway 决策（RAG gate 已命中时跳过）──
+        if not _rag_gate_allowed:
+            decision = decide_turn(normalized, session, merged_context)
+            decision_reason = decision.reason
+            route = {"route": "unknown"}  # default，各分支覆盖
+            expired_info = handle_expired_pending_for_turn(session)
+        else:
+            decision = None
+            expired_info = {"had_expired_pending": False}
+
+        # ── 路由分支 ──
+        if _rag_gate_allowed:
+            pass  # route_name + result already set by RAG gate above
+        elif expired_info["had_expired_pending"] and decision.route == RouteType.PENDING_CONFIRMATION:
             # 纯确认到达时 pending 已过期 → 告知过期，不执行
             route_name = "clarification"
             memory_used_for_routing = False
@@ -796,6 +872,7 @@ class AirlineCustomerServiceRuntime:
             session=session,
             latency_ms=latency_ms,
             shadow_agreement=shadow_agreement,
+            rag_gate_result=rag_gate_result,
         )
 
         return {
@@ -894,6 +971,26 @@ class AirlineCustomerServiceRuntime:
             "shadow_decision_missing_fields": shadow_agreement.get("shadow_missing_fields"),
             "shadow_safety_reason": shadow_agreement.get("safety_reason"),
             "shadow_compatibility_reason": shadow_agreement.get("compatibility_reason"),
+            # V2.8: Gated RAG Integration diagnostics
+            "rag_integration_mode": "gated_v1" if app_settings.RAG_GATED_INTEGRATION_ENABLED else "disabled",
+            "rag_gate_enabled": app_settings.RAG_GATED_INTEGRATION_ENABLED,
+            "rag_gate_allowed": _rag_gate_allowed,
+            "rag_gate_reason": rag_gate_result["reason"] if rag_gate_result else None,
+            "rag_gate_target_flight_no": rag_gate_result["target_flight_no"] if rag_gate_result else None,
+            "rag_sources": (
+                (result.get("grounded_state_summary", {}).get("_rag_answer_meta", {}).get("sources", []))
+                if _rag_gate_allowed else None
+            ),
+            "rag_retrieved_chunk_ids": (
+                [c.get("chunk_id") for c in (
+                    result.get("grounded_state_summary", {}).get("_rag_answer_meta", {}).get("retrieved_chunks", [])
+                )]
+                if _rag_gate_allowed else None
+            ),
+            "rag_answer_validation": (
+                result.get("grounded_state_summary", {}).get("_rag_answer_meta", {}).get("validation")
+                if _rag_gate_allowed else None
+            ),
         }
 
     # ── Scratchpad update ─────────────────────────────────────────────────────
@@ -1829,6 +1926,47 @@ class AirlineCustomerServiceRuntime:
             workflow="unknown", intent_level="query_only",
             tools_executed=[], tools_blocked=[], scenario="general_chat",
             write_action_executed=False)
+
+    # ── Dispatch: Gated RAG V1 ──────────────────────────────────────────────
+
+    async def _dispatch_rag_gated(self, message: str, target_flight_no: str) -> dict:
+        """Call offline RAG for a safe, explicit flight_no knowledge query.
+
+        Does NOT execute tools, modify orders, or create pending_action.
+        Only called when all RAG gate conditions pass.
+        """
+        from app.rag.flight_retriever import search_flight_docs
+        from app.rag.answer_builder import build_rag_answer
+
+        chunks = search_flight_docs(message, top_k=3)
+        rag_result = build_rag_answer(message, chunks)
+
+        return self._dispatch_result(
+            answer=rag_result["answer"],
+            workflow="rag",
+            intent_level="query_only",
+            tools_executed=[],
+            tools_blocked=[],
+            scenario="rag",
+            policies_used=["offline_flight_knowledge_rag"],
+            resolved_order_id=None,
+            pending_action=None,
+            write_action_executed=False,
+            needs_clarification=False,
+            grounded_state_summary={
+                "_rag_answer_meta": {
+                    "target_flight_no": target_flight_no,
+                    "sources": rag_result.get("sources", []),
+                    "retrieved_chunks": [
+                        {"chunk_id": c.get("chunk_id", ""),
+                         "score": c.get("score", 0)}
+                        for c in rag_result.get("retrieved_chunks", [])[:5]
+                    ],
+                    "validation": rag_result.get("validation"),
+                    "reflection_applied": rag_result.get("reflection_applied", False),
+                }
+            },
+        )
 
     # ── Dispatch: order_context_switch ──────────────────────────────────────
 

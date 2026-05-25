@@ -82,6 +82,10 @@ def _build_safe_response(answer: str, session_id: str = "", status: str = "error
         "shadow_real_requires_confirmation": False, "shadow_decision_requires_confirmation": None,
         "shadow_real_pending_action_exists": False, "shadow_decision_missing_fields": None,
         "shadow_safety_reason": None, "shadow_compatibility_reason": None,
+        "rag_integration_mode": "disabled", "rag_gate_enabled": False,
+        "rag_gate_allowed": False, "rag_gate_reason": None,
+        "rag_gate_target_flight_no": None, "rag_sources": None,
+        "rag_retrieved_chunk_ids": None, "rag_answer_validation": None,
     }
 
 
@@ -218,6 +222,15 @@ async def chat(req: ChatRequest):
             shadow_decision_missing_fields=safe_result.get("shadow_decision_missing_fields"),
             shadow_safety_reason=safe_result.get("shadow_safety_reason"),
             shadow_compatibility_reason=safe_result.get("shadow_compatibility_reason"),
+            # V2.8: Gated RAG Integration diagnostics
+            rag_integration_mode=safe_result.get("rag_integration_mode", "disabled"),
+            rag_gate_enabled=safe_result.get("rag_gate_enabled", False),
+            rag_gate_allowed=safe_result.get("rag_gate_allowed", False),
+            rag_gate_reason=safe_result.get("rag_gate_reason"),
+            rag_gate_target_flight_no=safe_result.get("rag_gate_target_flight_no"),
+            rag_sources=safe_result.get("rag_sources"),
+            rag_retrieved_chunk_ids=safe_result.get("rag_retrieved_chunk_ids"),
+            rag_answer_validation=safe_result.get("rag_answer_validation"),
         )
     except Exception:
         logger.exception("ChatResponse construction failed — returning safe fallback")

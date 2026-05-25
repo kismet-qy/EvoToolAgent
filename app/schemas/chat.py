@@ -105,3 +105,12 @@ class ChatResponse(BaseModel):
     shadow_decision_missing_fields: list[str] | None = None
     shadow_safety_reason: str | None = None
     shadow_compatibility_reason: str | None = None
+    # V2.8: Gated RAG Integration diagnostics
+    rag_integration_mode: str = "disabled"
+    rag_gate_enabled: bool = False
+    rag_gate_allowed: bool = False
+    rag_gate_reason: str | None = None
+    rag_gate_target_flight_no: str | None = None
+    rag_sources: list[dict] | None = None
+    rag_retrieved_chunk_ids: list[str] | None = None
+    rag_answer_validation: dict | None = None

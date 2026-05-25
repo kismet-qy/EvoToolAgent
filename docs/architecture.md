@@ -1,224 +1,108 @@
 # EvoToolAgent Architecture
 
-> Generated: 2026-05-24
-> Version: V2.4 + RAG
+> Version: V2.9 (Gated RAG V1)
+> Updated: 2026-05-25
 
 ---
 
 ## Overview
 
-EvoToolAgent is an airline customer-service LLM agent with two orthogonal information channels:
+EvoToolAgent is an observable and evaluable airline customer-service Tool-use Agent Runtime.
+It combines business tools, pending-confirmation safety, offline RAG, shadow routing,
+and a trace system into a single FastAPI application.
 
-1. **Structured business state** — orders, seats, refunds, upgrades managed through SQL database and deterministic tool execution.
-2. **Unstructured flight knowledge** — offline PDF-based RAG for meal service, baggage rules, aircraft types, delay policies, upgrade notes, and route information.
-
----
-
-## System Architecture
+## High-Level Architecture
 
 ```
-                         POST /chat                           POST /rag/query
-                             |                                     |
-                             v                                     v
-              AirlineCustomerServiceRuntime               app/rag/* package
-              (airline_runtime.py)                        (pdf_loader, chunker,
-                   |                                       flight_retriever,
-         +---------+---------+                             answer_builder)
-         |         |         |                                    |
-    input_    intent_    scenario_                          data/rag_index/
-    normalizer router    planner                            flight_chunks.json
-         |         |         |                                    |
-         +----+----+    order_                             data/rag_sources/
-              |       resolver                             flight_knowledge_20.{json,md,pdf}
-         task_gateway      |
-              |       executor.py
-         pending_      policy_checker
-         manager
-            
-              |
-         Trace + TraceStep
-         (trace.py)
+POST /chat
+  |
+  ├── Session Load (memory / Redis)
+  ├── Mem0 Memory Context (optional)
+  ├── Input Normalizer
+  ├── Shadow Router (observational, fast-rule → LLM → regex fallback)
+  ├── RAG Gate (V1: explicit flight_no knowledge queries only)
+  │     ├── Allowed → Offline RAG → answer
+  │     └── Denied  → continue below
+  ├── Task Gateway (decide_turn)
+  ├── Intent Router
+  ├── Order Resolver
+  ├── Scenario Planner + Policy Retriever
+  ├── Pending Manager
+  ├── Tool Executor (order / flight / seat / refund / upgrade / user)
+  ├── Response Postprocessor
+  ├── Session Save
+  └── Trace Writer (independent DB session)
+       │
+       ├── _normalized_input
+       ├── _route_decision
+       ├── tools_executed / tools_blocked
+       ├── _pending_action
+       ├── _write_action
+       ├── _shadow_router_decision
+       ├── _rag_gate_decision
+       ├── _offline_rag_answer
+       ├── _latency_ms
+       └── final_answer
 ```
 
----
+## Component Map
 
-## Component Layers
+| Component | Module | Role |
+|-----------|--------|------|
+| Input Normalizer | `app/agent/input_normalizer.py` | Extract domain, action_type, entities from user message |
+| Shadow Router | `app/routing/fast_shadow_router.py` + `app/routing/llm_router.py` | Classify message route observationally (fast-rule → LLM → regex) |
+| RAG Gate | `app/routing/rag_gate.py` | 12-condition safety gate for Gated RAG V1 |
+| Task Gateway | `app/agent/task_gateway.py` | High-level turn classification (general_chat / pending / seat_selection / business) |
+| Intent Router | `app/agent/intent_router.py` | Detailed route classification and tool permissions |
+| Order Resolver | `app/agent/order_resolver.py` | Resolve order references (explicit order_id vs session context) |
+| Scenario Planner | `app/agent/scenario_planner.py` | Plan subgoals and tool sequences for business scenarios |
+| Policy Retriever | `app/knowledge/policy_retriever.py` | Retrieve policy rules for grounding |
+| Pending Manager | `app/agent/pending_manager.py` | Manage pending_action lifecycle (create / expire / clear) |
+| Tool Executor | `app/agent/executor.py` | Execute registered business tools |
+| Response Postprocessor | `app/agent/response_postprocessor.py` | Format final response |
+| Offline RAG | `app/rag/flight_retriever.py` + `app/rag/answer_builder.py` | Keyword search + focused answer generation |
+| Trace Writer | `app/agent/trace.py` + `app/agent/airline_runtime.py` | Persist trace steps to DB |
+| Session Store | `app/session/` | Memory or Redis-backed session storage |
 
-### 1. Core Runtime (app/agent/)
+## Configuration Flags
 
-The `/chat` request path: `input_normalizer` → `task_gateway` → `intent_router` → `pending_manager` → `order_resolver` → `executor` → `policy_checker` → `scenario_planner` → `plan_executor` → `seat_change_workflow` → `trace`.
+| Flag | Default | Purpose |
+|------|---------|---------|
+| `ROUTER_SHADOW_ENABLED` | `false` | Enable Shadow Router (observational only) |
+| `ROUTER_SHADOW_TIMEOUT_MS` | `1500` | Shadow Router LLM timeout in ms |
+| `RAG_GATED_INTEGRATION_ENABLED` | `false` | Enable Gated RAG V1 in /chat |
+| `MAX_AGENT_STEPS` | `5` | Max LLM agent steps per turn |
+| `USE_REDIS_SESSION` | `false` | Use Redis for sessions (requires Redis) |
 
-Does NOT participate in RAG.
+All safety flags default to `false`. For local demo, set all three Shadow/RAG flags to `true`.
 
-### 2. Business Tools (app/tools/)
+## Safety Layers
 
-- `order_tool.py` — get_order_info, cancel_order
-- `flight_tool.py` — get_flight_info
-- `seat_tool.py` — get_seat_map, change_seat
-- `refund_tool.py` — calculate_refund
-- `upgrade_tool.py` — check_upgrade_eligibility, get_upgrade_options, execute_upgrade
-- `user_tool.py` — get_user_info
+1. **Pending-Confirmation**: State-changing operations require user confirmation before execution
+2. **RAG Gate (V1)**: 12 conditions block RAG from handling orders, writes, pronouns, and confirmations
+3. **Shadow Router**: Observational only — never affects real routing
+4. **Trace System**: Independent DB session — trace failures never affect /chat
+5. **Read-Only Classification**: `READ_ONLY_ROUTES` and `STATE_CHANGING_TOOLS` enforce tool permissions
 
-### 3. RAG Module (app/rag/) — NEW
+## RAG Module (Standalone + Gated)
 
-| File | Responsibility |
-|------|---------------|
-| `pdf_loader.py` | Read PDF into page dicts |
-| `chunker.py` | Split pages into per-flight chunks |
-| `flight_retriever.py` | Keyword/BM25-style search |
-| `answer_builder.py` | Build answer from retrieved chunks |
+The offline RAG module serves two paths:
 
-The RAG module is standalone:
-- No dependency on `/chat` runtime.
-- No vector DB (keyword scoring only).
-- No Mem0.
-- No Chroma/Qdrant.
-- Independent API at `POST /rag/query`.
+1. **`POST /rag/query`** — standalone API, always available
+2. **`POST /chat`** — gated integration (V1), only when `RAG_GATED_INTEGRATION_ENABLED=true` and all 12 gate conditions pass
 
-### 4. API Layer (app/api/)
+The RAG module uses keyword/BM25-style retrieval (no vector DB) over 20 flight records.
+See `docs/gated_rag_v1.md` for full gating rules.
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/chat` | POST | Main agent conversation |
-| `/tools/call` | POST | Direct tool invocation |
-| `/traces/{id}` | GET | Trace record query |
-| `/rag/query` | POST | Offline flight knowledge RAG query |
+## Router Shadow Mode
 
-### 5. Evaluation (app/eval/)
-
-Two eval paths:
-
-| Runner | Runtime Used | Status |
-|--------|-------------|--------|
-| `scripts/run_smoke_eval.py` | `AirlineCustomerServiceRuntime.handle_message()` | Active (V2.4) |
-| `app/eval/runtime_runner.py` | `AirlineCustomerServiceRuntime.handle_message()` | New |
-| `scripts/run_eval.py` → `app/eval/runner.py` | `loop.py` (legacy LLM loop) | Legacy |
-| `scripts/run_rag_eval.py` | Direct `app/rag/*` function calls | New |
-
----
-
-## Offline Flight Knowledge RAG
-
-### Purpose
-
-Business tools handle **structured state** (order/seat/refund/upgrade).  
-Offline PDF RAG handles **unstructured flight knowledge** (meal, baggage, aircraft, cabin service, route info).
-
-### What it is NOT
-
-- NOT real-time flight API integration.
-- NOT live internet search.
-- NOT web crawling.
-- NOT Mem0 RAG.
-- NOT vector database search.
-
-### Data Source
-
-`data/rag_sources/flight_knowledge_20.json` — 20 simulated flight records covering:
-- 5 Shanghai → Beijing flights
-- 3 Beijing → Shanghai flights
-- 9 other city pairs (Guangzhou, Shenzhen, Chengdu, Xi'an, Kunming, Harbin)
-- 3+ flights with delay-policy-heavy notes
-- 3+ flights with no meal service
-- 3+ flights with business/premium economy upgrade notes
-
-### Retrieval Method
-
-Keyword/BM25-style lexical scoring with:
-- Exact flight_no match: +10 bonus
-- Route keywords: +3 per match
-- Domain terms (meal, baggage, aircraft, delay, upgrade): +1.5 to +2.5 per match
-- Word overlap: +0.5 per common word
-
-No embeddings. No vector search.
-
-### API
+The Shadow Router pipeline (`route_message_dry_run`):
 
 ```
-POST /rag/query
-{
-  "query": "MU201 有餐食吗",
-  "top_k": 3
-}
+1. fast_route_message() → "fast_rule" backend (sync, ~0.3ms)
+2. LLM routing → "llm" backend (async, ~200-1500ms)
+3. Regex fallback → "regex_fallback" backend (sync)
 ```
 
-Response includes answer text, source citations (source_file, page, chunk_id), and retrieved chunk details.
-
-### Example Questions
-
-- "MU201 有什么信息"
-- "MU201 有餐食吗"
-- "MU201 行李能带多少"
-- "有哪些上海到北京的航班"
-- "哪些航班可以升舱到商务舱"
-- "ZZ999 有什么信息" (expect: not found)
-- "MU801 延误了怎么办"
-
----
-
-## Data Flow per Component
-
-### /chat (structured business)
-
-```
-User → ChatRequest → AirlineCustomerServiceRuntime.handle_message()
-→ normalized_input → task_gateway → intent_router → dispatch
-→ order_resolver → executor → tools → policy_checker
-→ answer_generator → ChatResponse
-```
-
-### /rag/query (unstructured knowledge)
-
-```
-User → RAGQueryRequest → retriever.search_flight_docs()
-→ chunk_index (JSON) → answer_builder.build_rag_answer()
-→ RAGQueryResponse (with sources)
-```
-
----
-
-## LLM Router (experimental)
-
-A lightweight LLM-based message classifier routes user queries into one of five capabilities:
-
-| Route | Purpose | Example |
-|-------|---------|---------|
-| `business_tool` | Order/seat/refund/upgrade operations | "帮我把 order_001 换到 14A" |
-| `offline_flight_rag` | Flight knowledge queries | "MU201 有餐食吗" |
-| `policy_rag` | Policy/rules questions | "商务舱和高级经济舱有什么区别" |
-| `general_chat` | Greetings, thanks, chitchat | "你好" |
-| `clarification` | Ambiguous, missing context | "这趟航班能带多少行李" |
-
-### Architecture
-
-```
-POST /routing/dry-run  (app/api/routing.py)
-        │
-        v
-route_message_dry_run()  (app/routing/llm_router.py)
-        │
-        ├── LLM classify (DeepSeek, temperature=0)
-        │     └── fallback → regex-based keyword routing
-        │
-        v
-RouterDecision {route, workflow, confidence, is_write_action, ...}
-```
-
-### Key rules
-
-- `is_write_action=true` for state-changing operations ("取消", "换到", "升到")
-- `requires_confirmation=true` for all write actions
-- `missing_fields` populated when context is insufficient
-- Router classifies only — it does NOT execute tools or call RAG
-
-### Current status: dry-run phase
-
-The router is **dry-run only**. It classifies messages via `POST /routing/dry-run` but does not control where requests are sent. The `/chat` endpoint still uses its own `task_gateway → intent_router` chain.
-
-### Future integration plan
-
-1. **Dry-run** (current) — classifier available for testing
-2. **Shadow mode** — router runs alongside `/chat`, outputs compared but not enforced
-3. **Gated integration** — `AirlineCustomerServiceRuntime` delegates to router for initial classification
-
-This router does NOT replace `task_gateway` or `intent_router` yet.
+Shadow Router runs alongside every /chat request when `ROUTER_SHADOW_ENABLED=true`.
+It never affects real routing, tool execution, or the final answer.
