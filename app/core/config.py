@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     STRICT_EVAL_TEMPERATURE: float = 0.0
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/evotoolagent.db"
+    AUTO_SEED_ON_STARTUP: bool = False
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 10
+    DB_POOL_RECYCLE: int = 3600
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
     USE_REDIS_SESSION: bool = False

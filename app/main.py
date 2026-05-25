@@ -5,17 +5,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from app.api import chat, tools, traces, rag, routing
+from app.api import chat, tools, traces, rag, routing, health
 from app.storage.database import init_db, close_db
 from app.storage.database import async_session
 from app.storage.seed import seed_database
+from app.core.config import settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    async with async_session() as db:
-        await seed_database(db)
+    if settings.AUTO_SEED_ON_STARTUP:
+        async with async_session() as db:
+            await seed_database(db)
     yield
     await close_db()
 
@@ -32,6 +34,7 @@ app.include_router(tools.router, tags=["Tools"])
 app.include_router(traces.router, tags=["Traces"])
 app.include_router(rag.router, tags=["RAG"])
 app.include_router(routing.router, tags=["Routing"])
+app.include_router(health.router, tags=["Health"])
 
 # 静态文件 — 聊天界面
 _static_dir = os.path.join(os.path.dirname(__file__), "static")

@@ -1,5 +1,20 @@
 version: "3.9"
 
+# ── EvoToolAgent Docker Compose ──────────────────────────────────────────────
+#
+# Usage:
+#   docker compose up --build
+#
+# After first start, seed the database:
+#   docker compose exec backend python scripts/init_backend.py --reset
+#
+# Health check:
+#   curl http://127.0.0.1:8000/health
+#
+# Infra check:
+#   docker compose exec backend python scripts/check_backend_infra.py
+# ──────────────────────────────────────────────────────────────────────────────
+
 services:
   backend:
     build: .

@@ -387,23 +387,47 @@ python scripts/run_eval.py --tasks data/eval_tasks/airline_seat.json
 
 业务评测 `airline_seat.json` 中存在少量 pre-existing 复杂场景失败（如 `S05-05`：模糊"随便换一个"请求在 scenario_agent 路径下会触发自动推荐并执行换座），这些失败属于 scenario_agent 路径的历史遗留行为，已记录为 known limitation，不在近期修复计划中。
 
-## PostgreSQL / Redis / Docker（可选）
+## Backend Infrastructure
 
-### PostgreSQL
+### Database
 
-`.env` 中切换：
+默认使用 SQLite。PostgreSQL 通过 `DATABASE_URL` 切换：
 
 ```env
 # SQLite（默认）
 DATABASE_URL=sqlite+aiosqlite:///./data/evotoolagent.db
 
-# PostgreSQL
+# PostgreSQL（本地或 Docker）
 DATABASE_URL=postgresql+asyncpg://evotool:evotool@localhost:5432/evotoolagent
 ```
 
-`asyncpg` 已在 `requirements.txt` 中声明。
+连接池配置（仅 PostgreSQL 生效，SQLite 忽略）：
 
-### Redis Session Store
+```env
+DB_POOL_SIZE=5
+DB_MAX_OVERFLOW=10
+DB_POOL_RECYCLE=3600
+```
+
+### Database Init & Seed
+
+应用启动时自动创建表。数据填充需显式执行：
+
+```bash
+# 仅创建表（安全，不修改数据）
+python scripts/init_backend.py
+
+# 数据库为空时自动填充
+python scripts/init_backend.py --seed-if-empty
+
+# 清空并重新填充
+python scripts/init_backend.py --reset
+```
+
+`AUTO_SEED_ON_STARTUP=false`（默认）确保生产环境不会意外重置数据。
+本地开发可设为 `true` 以便每次重启自动填充。
+
+### Redis Session Store（可选）
 
 ```env
 REDIS_URL=redis://localhost:6379/0
@@ -411,14 +435,37 @@ USE_REDIS_SESSION=true
 ```
 
 若 Redis 不可用，`APP_ENV=local` 时自动降级为 memory store（见 `app/session/factory.py`）。
+Redis 默认禁用，不影响现有功能。
+
+### Health Check
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+返回 DB 连接状态、Redis 连接状态（若启用）、session backend 类型、RAG gate 状态。
+
+### Infra Diagnostic
+
+```bash
+python scripts/check_backend_infra.py
+```
+
+非零退出码表示启用的依赖不可用。不会启动服务器、不会运行 eval、不会填充数据。
 
 ### Docker Compose
 
 ```bash
-docker compose up -d
+docker compose up --build
 ```
 
-启动 backend + PostgreSQL + Redis 全套服务。`.env` 中需使用 Docker 内部 hostname 的数据库地址：
+启动 backend + PostgreSQL + Redis。首次启动后需填充数据：
+
+```bash
+docker compose exec backend python scripts/init_backend.py --reset
+```
+
+`.env` 中需使用 Docker 内部 hostname：
 
 ```env
 DATABASE_URL=postgresql+asyncpg://evotool:evotool@postgres:5432/evotoolagent
@@ -528,7 +575,10 @@ curl -s http://127.0.0.1:8000/routing/dry-run \
 - [x] Order-aware RAG V2 — `order_id` → `flight_no` → RAG chaining (V2.10)
 - [ ] Policy RAG — 在 /chat 中解释退改规则
 - [ ] Embedding / 向量检索 — 适用于更大规模非结构化政策文档
-- [ ] PostgreSQL + Redis + Docker 本地全链路验证
+- [x] Database init/seed safety (Phase 1)
+- [x] Health endpoint with DB/Redis probes (Phase 1)
+- [x] Infra diagnostic script (Phase 1)
+- [ ] PostgreSQL + Redis + Docker 本地全链路验证 (Phase 2+)
 - [ ] Agent trace 可视化面板
 - [ ] tau-bench 标准评测集接入
 - [ ] 修复 scenario_agent 路径中模糊请求的自动推荐问题（known limitation）
