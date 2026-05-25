@@ -250,7 +250,23 @@ python scripts/run_eval_suite_v2_7.py --suite all
 
 报告输出到 `reports/v2_7/`：`routing_eval_report.json`, `rag_eval_report.json`, `summary_report.md` 等。
 
-**注意**：V2.7 评测套件仍在建设中。不要声称所有 case 都通过。
+## Current Eval Status (V3.0 Final)
+
+| Eval | Cases | Result | Notes |
+|------|-------|--------|-------|
+| Smoke Eval | 17 | **17/17** | Core business paths, trace + state verification |
+| Gated RAG Chat | 12 | **12/12** | 6 allowed + 6 denied |
+| RAG Scale (metadata) | 30 | **29/30** | Exact flight hit 14/14 |
+| RAG Scale (BM25) | 30 | **29/30** | Exact flight hit 14/14 |
+| RAG (V2.7) | 56 | **56/56** | Keyword retrieval accuracy |
+| Routing (V2.7) | 60 | **56/60** | Route classification accuracy |
+| Shadow Router | 15 | **15/15** | 0 timeouts, fast_rule mode |
+
+```bash
+python scripts/run_smoke_eval.py              # Business: 17/17
+python scripts/run_gated_rag_chat_eval.py     # Gated RAG: 12/12
+python scripts/run_rag_scale_eval.py          # RAG Scale: 29/30
+python scripts/run_shadow_router_eval.py      # Shadow Router: 15/15
 
 ## Evaluation Harness（V2.4）
 
@@ -417,36 +433,55 @@ APP_ENV=docker
 
 ### 数据源
 
-`data/rag_sources/flight_knowledge_20.json` — 20 条模拟航班记录，包含上海⇄北京、广州、深圳、成都、西安、昆明、哈尔滨等航线。
+- **小规模 demo**：`data/rag_sources/flight_knowledge_20.json` — 20 条模拟航班记录
+- **规模化 demo**：`data/rag_sources/flight_knowledge_200.json` — 200 条合成航班记录
+
+### 检索器后端
+
+通过 `RAG_RETRIEVER_BACKEND` 配置可切换检索器：
+
+| 后端 | 说明 |
+|------|------|
+| `metadata_keyword`（默认） | 基于元数据过滤 + 领域关键词加权 |
+| `bm25` | 本地 BM25 算法 + 航班号预过滤（无外部依赖） |
+
+```bash
+RAG_RETRIEVER_BACKEND=metadata_keyword   # 默认
+# 或
+RAG_RETRIEVER_BACKEND=bm25              # 本地 BM25
+```
+
+检索器抽象层（`app/rag/retrievers.py`）支持在不修改 `/rag/query` 或 Gated RAG 的情况下切换后端。
 
 ### 构建索引
 
 ```bash
-python scripts/generate_rag_sources.py      # 生成 PDF + MD
-python scripts/build_rag_index.py            # 构建 chunk index
+python scripts/generate_rag_sources.py        # 20-record PDF + MD
+python scripts/build_rag_index.py              # 20-record chunk index
+
+python scripts/generate_rag_scale_sources.py   # 200-record JSON + MD + PDF
+python scripts/build_rag_scale_index.py        # 200-record chunk index
 ```
 
-### API
+### 为什么先不用向量检索/Embedding
 
-```
-POST /rag/query
-{"query": "MU201 有餐食吗", "top_k": 3}
-```
+1. 当前航班知识查询有很强的元数据键（航班号），精确匹配比语义近邻更安全可靠
+2. BM25 是本地确定性算法，可复现、可调试、无外部 API 依赖
+3. Embedding / 混合检索适合更大规模的非结构化政策文档，属于未来计划
+4. 这是"规模化模拟"（scale-up simulation），不是声称生产级规模
 
-### RAG Eval
+### RAG 规模
 
-10 个 case，覆盖 flight_no 查询、餐食、行李、机型、航线搜索、升舱、延误政策、未知航班等场景。
-
-```bash
-python scripts/run_rag_eval.py
-```
+- **20-record demo**: `flight_knowledge_20.json` → `flight_chunks.json` → `/rag/query` + Gated RAG V1
+- **200-record scale demo**: `flight_knowledge_200.json` → `flight_chunks_200.json` → scale eval
+- **检索器**: 默认 `metadata_keyword`，可选 `bm25`（通过 `RAG_RETRIEVER_BACKEND` 配置）
+- **规模模拟**: 200 条记录覆盖 8 条航线 × 6 种机型 × 多种服务模式，是"规模化模拟"而非生产级规模
 
 ### 当前限制
 
-- **纯关键词检索**，无向量语义搜索
 - **离线模拟数据**，非实时航班
-- **未接入 /chat 主链路**，LLM Router 处于 dry-run 阶段（`POST /routing/dry-run`）
-- **20 条记录**，覆盖范围有限
+- **纯关键词/BM25 检索**，无向量语义搜索
+- **未接入 /chat 主链路**（Gated RAG V1 通过独立路径接入 `/chat`，不经过业务工具）
 
 ## LLM Router (experimental, dry-run)
 
@@ -459,17 +494,21 @@ curl -s http://127.0.0.1:8000/routing/dry-run \
   -d '{"message":"MU201 有餐食吗"}'
 ```
 
-当前为 dry-run 阶段——仅分类，不控制实际路由。
+当前已进入 Shadow Mode 阶段：Router 在 `/chat` 每个请求旁路运行，分类结果记录到 trace 和响应诊断字段中，不控制实际路由。Gated RAG V1 使用 Shadow Router 的分类结果进行安全门禁判断。
 
 ## 后续计划
 
 - [x] Trace v1.0 接入 /chat 主链路（V2.4）
-- [ ] 添加 agent trace 可视化面板（前端展示 trace steps）
-- [ ] 在本地 Docker 环境完成 PostgreSQL + Redis 全链路验证
-- [ ] 接入 tau-bench 标准评测集并跑通 baseline
-- [ ] 将 SOP 检索结果注入 agent 规划流程
+- [x] Router Shadow Mode — 观测性路由分类（V2.8）
+- [x] Gated RAG V1 — 安全门禁 RAG 集成（V2.9）
+- [x] RAG Scale-up V1 — 200 条合成记录 + BM25 检索器（V2.9）
+- [ ] Order-aware RAG — `order_id` → `flight_no` → RAG chaining
+- [ ] Policy RAG — 在 /chat 中解释退改规则
+- [ ] Embedding / 向量检索 — 适用于更大规模非结构化政策文档
+- [ ] PostgreSQL + Redis + Docker 本地全链路验证
+- [ ] Agent trace 可视化面板
+- [ ] tau-bench 标准评测集接入
 - [ ] 修复 scenario_agent 路径中模糊请求的自动推荐问题（known limitation）
-- [ ] 添加多轮跨 session 的用户记忆能力（Mem0 实际接入）
 
 ## 简历描述
 

@@ -101,9 +101,19 @@ When enabled, the `/chat` response includes:
 }
 ```
 
+## Retriever Backend
+
+Gated RAG V1 uses the default retriever (`RAG_RETRIEVER_BACKEND=metadata_keyword`) configured in `.env`.
+The retriever abstraction (`app/rag/retrievers.py`) supports pluggable backends:
+
+| Backend | Description |
+|---------|-------------|
+| `metadata_keyword` | Metadata pre-filtering + domain keyword scoring (default) |
+| `bm25` | Local BM25 with flight_no pre-filtering, no external dependencies |
+
 ## Future (V2+)
 
 - Order-aware RAG: `order_id` → `flight_no` → RAG chaining
 - Policy RAG: explain rules (e.g. "退票规则是什么") without requiring order context
 - Pronoun/context RAG: resolve "这趟航班" from session context
-- Semantic/vector search replacing keyword-only retrieval
+- Semantic/vector search for larger unstructured policy documents

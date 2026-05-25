@@ -1,6 +1,6 @@
 # Gated RAG Chat Eval V1 Report
 
-**Generated**: 2026-05-25T05:30:09.760695+00:00
+**Generated**: 2026-05-25T08:05:17.657321+00:00
 
 ## Summary
 
