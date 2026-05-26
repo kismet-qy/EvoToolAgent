@@ -21,6 +21,11 @@ from datetime import datetime, timezone
 
 
 async def run():
+    from app.eval.session_cleanup import clear_eval_sessions
+    n = await clear_eval_sessions()
+    if n:
+        print(f"Cleared Redis eval session keys: {n}")
+
     cases_path = os.path.join(
         os.path.dirname(__file__), "..", "data", "eval", "v3_3", "dialogue_state_cases.json"
     )

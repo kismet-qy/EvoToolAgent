@@ -146,6 +146,11 @@ async def run_state_checks(case: dict) -> dict:
 async def run_smoke(cases_path: str, reset_db: bool = False):
     await init_db()
 
+    from app.eval.session_cleanup import clear_eval_sessions
+    n = await clear_eval_sessions()
+    if n:
+        print(f"Cleared Redis eval session keys: {n}")
+
     cases = load_cases_sync(cases_path)
     runtime = AirlineCustomerServiceRuntime()
 

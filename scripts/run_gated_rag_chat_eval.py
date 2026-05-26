@@ -29,6 +29,11 @@ async def run():
         print("ERROR: ROUTER_SHADOW_ENABLED is false. Set it to true in .env.")
         sys.exit(1)
 
+    from app.eval.session_cleanup import clear_eval_sessions
+    n = await clear_eval_sessions()
+    if n:
+        print(f"Cleared Redis eval session keys: {n}")
+
     # Load cases
     cases_path = os.path.join(
         os.path.dirname(__file__), "..", "data", "eval", "v2_8", "gated_rag_chat_cases.json"

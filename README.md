@@ -538,6 +538,20 @@ To return to memory store: `Remove-Item Env:USE_REDIS_SESSION`
 
 See `.env.redis.example` for a complete example configuration.
 
+### MCP Server (Phase C, optional)
+
+Minimal stdio MCP server exposing safe tools. Dangerous writes (change_seat, cancel_order, execute_upgrade) go through `airline_chat` for full pending confirmation safety.
+
+```bash
+python scripts/seed_db.py --reset
+python scripts/mcp_server.py                # stdio MCP server
+
+# Eval
+python scripts/run_mcp_tools_eval.py
+```
+
+Exposed tools: `airline_chat`, `get_order_info`, `get_flight_info`, `calculate_refund`, `search_flight_docs`. See [docs/mcp_integration.md](docs/mcp_integration.md).
+
 非零退出码表示启用的依赖不可用。不会启动服务器、不会运行 eval、不会填充数据。
 
 ### Docker Compose

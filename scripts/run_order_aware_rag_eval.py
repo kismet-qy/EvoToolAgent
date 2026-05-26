@@ -26,6 +26,11 @@ async def run():
         print("ERROR: RAG_GATED_INTEGRATION_ENABLED is false. Set it to true in .env.")
         sys.exit(1)
 
+    from app.eval.session_cleanup import clear_eval_sessions
+    n = await clear_eval_sessions()
+    if n:
+        print(f"Cleared Redis eval session keys: {n}")
+
     # Load cases
     cases_path = os.path.join(
         os.path.dirname(__file__), "..", "data", "eval", "v2_10", "order_aware_rag_cases.json"

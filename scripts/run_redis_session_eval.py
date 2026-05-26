@@ -31,6 +31,11 @@ async def run():
         print("Set USE_REDIS_SESSION=true and ensure Redis is running to run this eval.")
         return
 
+    from app.eval.session_cleanup import clear_eval_sessions
+    n = await clear_eval_sessions()
+    if n:
+        print(f"Cleared Redis eval session keys: {n}")
+
     from app.agent.airline_runtime import AirlineCustomerServiceRuntime
     from app.storage.database import async_session, init_db
     from app.storage.seed import seed_database

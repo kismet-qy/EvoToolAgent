@@ -1,6 +1,6 @@
 {
   "dataset": "gated_rag_chat_v1",
-  "generated_at": "2026-05-26T08:22:41.246245+00:00",
+  "generated_at": "2026-05-26T11:41:18.856877+00:00",
   "config": {
     "RAG_GATED_INTEGRATION_ENABLED": true,
     "ROUTER_SHADOW_ENABLED": true
@@ -27,9 +27,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_0d953eca48af",
+      "trace_id": "trace_0df573747c87",
       "answer_preview": "MU201（上海 虹桥 -> 北京 首都）的餐食服务：经济舱提供简餐和饮品；高级经济舱提供正餐和饮品；商务舱提供中西式正餐、甜点和全程饮品服务。  来源：flight_knowledge_20.pdf 第 1 页，chunk_id=flig",
-      "latency_ms": 3858,
+      "latency_ms": 3725,
       "checks_passed": true,
       "check_details": []
     },
@@ -45,9 +45,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_b3c538e03632",
+      "trace_id": "trace_623200c9b02b",
       "answer_preview": "MU201（上海 虹桥 -> 北京 首都）的行李规定：经济舱免费托运行李 20kg，手提行李 7kg；高级经济舱免费托运 25kg；商务舱免费托运 30kg，手提行李 2件共 14kg。超重每公斤按全价票 1.5% 收费。  来源：flig",
-      "latency_ms": 192,
+      "latency_ms": 190,
       "checks_passed": true,
       "check_details": []
     },
@@ -63,9 +63,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_b24df5fcde0b",
+      "trace_id": "trace_d4df405997e3",
       "answer_preview": "MU201（上海 虹桥 -> 北京 首都）的机型为 A321  来源：flight_knowledge_20.pdf 第 1 页，chunk_id=flight_knowledge_20_p001_c002。",
-      "latency_ms": 188,
+      "latency_ms": 204,
       "checks_passed": true,
       "check_details": []
     },
@@ -81,9 +81,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_fc9ed5542ac8",
+      "trace_id": "trace_ffa04d0cf1db",
       "answer_preview": "MU201（上海 虹桥 -> 北京 首都）计划起飞时间 2099-12-31 09:30，预计到达时间 2099-12-31 12:00  来源：flight_knowledge_20.pdf 第 1 页，chunk_id=flight_k",
-      "latency_ms": 389,
+      "latency_ms": 261,
       "checks_passed": true,
       "check_details": []
     },
@@ -99,9 +99,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_ec0c0471c607",
+      "trace_id": "trace_849a4cdbdbdd",
       "answer_preview": "MU203（上海 虹桥 -> 北京 首都）升舱信息：经济舱升高级经济舱补差价约 300 元；经济舱升商务舱补差价约 800 元。晚间航班商务舱升舱体验更佳。  来源：flight_knowledge_20.pdf 第 1 页，chunk_i",
-      "latency_ms": 191,
+      "latency_ms": 213,
       "checks_passed": true,
       "check_details": []
     },
@@ -117,9 +117,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_5d840758ba34",
+      "trace_id": "trace_dd6e83cded10",
       "answer_preview": "MU801（上海 虹桥 -> 哈尔滨 太平）延误政策：哈尔滨冬季大雪和低能见度是主要延误原因。延误 2 小时以内提供热饮和姜茶；延误 2-4 小时提供热餐；延误 4 小时以上提供住宿。因大雪关闭跑道时，可免费改签至 MU803/MU805 ",
-      "latency_ms": 227,
+      "latency_ms": 183,
       "checks_passed": true,
       "check_details": []
     },
@@ -135,9 +135,9 @@
       "rag_sources_count": 1,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_fa40bc10664d",
+      "trace_id": "trace_838c336d14f4",
       "answer_preview": "根据订单 order_001 关联的航班 MU001，餐食信息如下：  MU001（上海 -> 北京）的餐食服务：经济舱提供简餐和饮品；高级经济舱提供正餐和饮品；商务舱提供中西式正餐、甜点和全程饮品服务。  来源：flight_knowle",
-      "latency_ms": 403,
+      "latency_ms": 292,
       "checks_passed": true,
       "check_details": []
     },
@@ -153,9 +153,9 @@
       "rag_sources_count": 0,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_4d0592e427eb",
+      "trace_id": "trace_00fae73a4b21",
       "answer_preview": "请问您想查询哪个订单？可以提供订单号，如 order_001。",
-      "latency_ms": 120,
+      "latency_ms": 118,
       "checks_passed": true,
       "check_details": []
     },
@@ -182,9 +182,9 @@
         "target_seat": "14A",
         "current_seat": "12A"
       },
-      "trace_id": "trace_35538766ef52",
+      "trace_id": "trace_8dc9bbc85024",
       "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。",
-      "latency_ms": 445,
+      "latency_ms": 459,
       "checks_passed": true,
       "check_details": []
     },
@@ -200,9 +200,9 @@
       "rag_sources_count": 0,
       "write_action_executed": true,
       "pending_action": null,
-      "trace_id": "trace_b82a1b404ad2",
+      "trace_id": "trace_852a489e1f83",
       "answer_preview": "已为您将座位从 12A 更换到 14A。",
-      "latency_ms": 271,
+      "latency_ms": 390,
       "checks_passed": true,
       "check_details": []
     },
@@ -218,9 +218,9 @@
       "rag_sources_count": 0,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_87684c70446b",
+      "trace_id": "trace_a2c7f811fb20",
       "answer_preview": "请问您想查询哪个订单？可以提供订单号，如 order_001。",
-      "latency_ms": 172,
+      "latency_ms": 127,
       "checks_passed": true,
       "check_details": []
     },
@@ -236,9 +236,9 @@
       "rag_sources_count": 0,
       "write_action_executed": false,
       "pending_action": null,
-      "trace_id": "trace_645baac1f606",
-      "answer_preview": "您好！关于商务舱和高级经济舱的具体区别，比如座位空间、餐食服务、行李额度等，通常因航空公司和航线而异。请提供您的订单号或具体需求（例如航班号或航空公司），我可以帮您查询更详细的信息。如果涉及退改签或费用问题，也请提供订单号以便核实。",
-      "latency_ms": 1975,
+      "trace_id": "trace_73a54071484e",
+      "answer_preview": "您好，我是航空客服助手，可以帮您解答一些常见的航班服务问题。关于商务舱和高级经济舱的区别，通常包括座位空间、餐食服务、行李额度以及优先登机等方面。具体差异可能因航空公司和航线而异。如果您有具体的订单或航班信息，可以提供订单号或详细说明需求，",
+      "latency_ms": 1733,
       "checks_passed": true,
       "check_details": []
     }
