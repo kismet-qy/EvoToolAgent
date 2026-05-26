@@ -71,19 +71,19 @@ async def prepare_seat_change(
 
     # Target seat available → create pending_action
     result["available"] = True
-    pending = {
-        "action_name": "change_seat",
-        "action": "change_seat",
-        "order_id": order_id,
-        "target_seat": target_seat,
-        "current_seat": result["current_seat"],
-        "status": "waiting_confirmation",
-        "created_user_turn": current_user_turn,
-        "expires_after_user_turns": 3,
-        "source": "explicit_seat_change_request",
-    }
-    session_scratchpad["pending_action"] = pending
-    session_scratchpad["confirmation_state"] = "pending_action"
+    from app.agent.session_state import create_pending_action
+    pending = create_pending_action(
+        action="change_seat",
+        workflow="seat",
+        order_id=order_id,
+        current_turn=current_user_turn,
+        source="explicit_seat_change_request",
+        expires_after_user_turns=3,
+        target_seat=target_seat,
+        current_seat=result["current_seat"],
+    )
+    from app.agent.session_state import set_pending_action_with_focus
+    set_pending_action_with_focus(session_scratchpad, pending)
     session_scratchpad["seat_workflow_stage"] = "waiting_confirmation"
     result["pending_action_created"] = True
     result["pending_action"] = pending
@@ -205,7 +205,6 @@ async def verify_order_seat(order_id: str, expected_seat: str, db_session) -> tu
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def is_pending_action_expired(pending_action: dict, current_user_turn: int) -> bool:
-    """检查 pending_action 是否过期（按用户轮次计）。"""
-    created = pending_action.get("created_user_turn", 0)
-    expires = pending_action.get("expires_after_user_turns", 3)
-    return current_user_turn - created > expires
+    """Check if pending_action has expired (delegates to centralized checker)."""
+    from app.agent.session_state import is_pending_expired
+    return is_pending_expired(pending_action, current_user_turn)

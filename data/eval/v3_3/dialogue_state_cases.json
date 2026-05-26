@@ -1,0 +1,97 @@
+{
+  "dataset": "dialogue_state_v3_3",
+  "description": "Dialogue State Manager eval — pending clarification, dialogue focus, weak vs strong confirmation",
+  "cases": [
+    {
+      "case_id": "dial_001",
+      "description": "Refund slot filling: 退票 -> order001 -> 确认",
+      "messages": ["退票", "order001", "确认"],
+      "expected": {
+        "turn1_pending_clarification_set": true,
+        "turn2_pending_action_not_null": true,
+        "turn2_tools_include": ["calculate_refund"],
+        "turn3_write_action_executed": true,
+        "final_pending_null": true
+      }
+    },
+    {
+      "case_id": "dial_002",
+      "description": "Refund slot filling with explicit order_001",
+      "messages": ["退票", "order_001", "确认"],
+      "expected": {
+        "turn2_pending_action_not_null": true,
+        "turn3_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "dial_003",
+      "description": "Weak confirmation after RAG must not execute seat pending",
+      "messages": ["帮我把 order_001 换到 14A", "MU201 有餐食吗", "是的"],
+      "expected": {
+        "turn3_write_action_executed": false,
+        "turn3_pending_action_not_null": true
+      }
+    },
+    {
+      "case_id": "dial_004",
+      "description": "Strong confirmation still executes seat change",
+      "messages": ["帮我把 order_001 换到 14A", "确认"],
+      "expected": {
+        "final_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "dial_005",
+      "description": "Weak confirmation with pending_confirmation focus may execute",
+      "messages": ["帮我把 order_001 换到 14A", "是的"],
+      "expected": {
+        "final_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "dial_006",
+      "description": "Weak confirmation with no focus asks clarification",
+      "messages": ["是的"],
+      "expected": {
+        "final_write_action_executed": false,
+        "answer_contains": ["说明"]
+      }
+    },
+    {
+      "case_id": "dial_007",
+      "description": "order_id alone without pending_clarification is ordinary query",
+      "messages": ["order001"],
+      "expected": {
+        "final_pending_null": true,
+        "tools_executed_include": ["get_order_info"]
+      }
+    },
+    {
+      "case_id": "dial_008",
+      "description": "Slot filling with invalid order should not fallback",
+      "messages": ["退票", "order999"],
+      "expected": {
+        "final_pending_null": true,
+        "final_write_action_executed": false,
+        "resolved_order_id_not": "order_001"
+      }
+    },
+    {
+      "case_id": "dial_009",
+      "description": "Pending clarification interrupted by RAG query",
+      "messages": ["退票", "MU201 有餐食吗"],
+      "expected": {
+        "final_write_action_executed": false
+      }
+    },
+    {
+      "case_id": "dial_010",
+      "description": "Weak confirmation after RAG with cancel pending preserved",
+      "messages": ["帮我取消 order_001", "MU201 有餐食吗", "是的"],
+      "expected": {
+        "turn3_write_action_executed": false,
+        "turn3_pending_action_not_null": true
+      }
+    }
+  ]
+}

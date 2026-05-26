@@ -97,9 +97,9 @@ def route_intent(
 
     if is_pure_confirmation:
         if pending_action:
-            created_turn = pending_action.get("created_turn", 0)
-            current_turn = state.get("turn", 0)
-            if created_turn and current_turn - created_turn > 2:
+            from app.agent.session_state import is_pending_expired
+            current_turn = state.get("current_user_turn", state.get("turn", 0))
+            if is_pending_expired(pending_action, current_turn):
                 return {
                     "route": "clarification", "workflow": "unknown",
                     "reason": "pending_action 已过期",

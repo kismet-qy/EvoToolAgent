@@ -24,18 +24,128 @@ def set_pending_action(session: dict, pending: dict) -> None:
 
 
 def clear_pending_action(session: dict) -> dict | None:
-    old = session.pop("pending_action", None)
+    old = session.get("pending_action")
+    session["pending_action"] = None
     session["confirmation_state"] = "none"
     return old
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Canonical pending_action schema — V3.3 centralized
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_WF_FROM_ACTION = {
+    "change_seat": "seat",
+    "cancel_order": "refund_cancel",
+    "refund_cancel": "refund_cancel",
+    "execute_upgrade": "upgrade",
+}
+
+
+def normalize_pending_action(pending: dict, current_turn: int | None = None) -> dict:
+    """Normalize any pending_action dict to the canonical schema.
+
+    Always ensures: created_user_turn, expires_after_user_turns,
+    action, action_name, workflow, status.
+    Converts legacy created_turn/expires_after_turns fields.
+    """
+    p = dict(pending)  # shallow copy to avoid mutating caller's dict
+
+    # ── created_user_turn ──
+    if "created_user_turn" not in p or not p.get("created_user_turn"):
+        legacy = p.get("created_turn", 0)
+        p["created_user_turn"] = legacy if legacy else (current_turn or 0)
+
+    # ── expires_after_user_turns ──
+    if "expires_after_user_turns" not in p or not p.get("expires_after_user_turns"):
+        legacy = p.get("expires_after_turns", 0)
+        p["expires_after_user_turns"] = legacy if legacy else 3
+
+    # ── action / action_name ──
+    if not p.get("action_name"):
+        p["action_name"] = p.get("action", "")
+    if not p.get("action"):
+        p["action"] = p.get("action_name", "")
+
+    # ── workflow ──
+    if not p.get("workflow"):
+        action = p.get("action_name") or p.get("action", "")
+        p["workflow"] = _WF_FROM_ACTION.get(action, "order_flight")
+
+    # ── status ──
+    if not p.get("status"):
+        p["status"] = "waiting_confirmation"
+
+    return p
+
+
+def create_pending_action(
+    action: str,
+    workflow: str = "",
+    order_id: str = "",
+    current_turn: int = 0,
+    source: str = "",
+    expires_after_user_turns: int = 3,
+    **kwargs,
+) -> dict:
+    """Create a canonical pending_action dict.
+
+    All pending creation MUST use this function.
+    Extra fields (target_seat, current_seat, refund_amount, etc.) go via **kwargs.
+    """
+    wf = workflow or _WF_FROM_ACTION.get(action, "order_flight")
+    pending = {
+        "action": action,
+        "action_name": action,
+        "workflow": wf,
+        "order_id": order_id,
+        "status": "waiting_confirmation",
+        "created_user_turn": current_turn,
+        "expires_after_user_turns": expires_after_user_turns,
+        "source": source,
+    }
+    pending.update(kwargs)
+    return pending
+
+
+def is_pending_expired(pending: dict, current_turn: int) -> bool:
+    """Single canonical expiration check.
+
+    Normalizes the pending first, so any schema variant is handled correctly.
+    Returns True if pending has expired.
+    """
+    p = normalize_pending_action(pending)
+    created = p["created_user_turn"]
+    expires = p["expires_after_user_turns"]
+    return created > 0 and (current_turn - created) > expires
 
 
 def has_valid_pending_action(session: dict, current_turn: int) -> bool:
     pending = get_pending_action(session)
     if not pending:
         return False
-    created = pending.get("created_user_turn") or pending.get("created_turn", 0)
-    expires = pending.get("expires_after_user_turns") or pending.get("expires_after_turns", 3)
-    return created > 0 and (current_turn - created) <= expires
+    return not is_pending_expired(pending, current_turn)
+
+
+def set_pending_action_with_focus(session: dict, pending: dict) -> None:
+    """Atomically set pending_action AND dialogue_focus to pending_confirmation.
+
+    Must be called by every dangerous-pending creation path (seat change,
+    refund/cancel, upgrade) so that the next turn's weak confirmation can
+    find dialogue_focus.type == "pending_confirmation".
+    """
+    p = normalize_pending_action(pending)
+    set_pending_action(session, p)
+    from app.agent.dialogue_state import set_dialogue_focus
+    set_dialogue_focus(session, {
+        "type": "pending_confirmation",
+        "workflow": p.get("workflow", ""),
+        "action": p.get("action", ""),
+        "order_id": p.get("order_id", ""),
+        "target_seat": p.get("target_seat"),
+        "target_cabin": p.get("target_cabin"),
+        "created_turn": session.get("current_user_turn", session.get("turn", 0)),
+    })
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

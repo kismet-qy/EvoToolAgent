@@ -1,24 +1,24 @@
 # EvoToolAgent — Final Project Summary
 
-> Version: V3.0-final | Updated: 2026-05-25
-
----
+**Stable Version**: v3.3-dialogue-state-stable
+**Date**: 2026-05-26
 
 ## 1. Project Positioning
 
-EvoToolAgent is an **observable and evaluable** airline customer-service Tool-use Agent Runtime.
-It demonstrates:
+EvoToolAgent is a **controlled airline customer-service Tool-use Agent Runtime**. It combines semantic routing, deterministic business workflows, offline flight knowledge RAG, pending-confirmation safety mechanism, dialogue state management, trace logging, and a multi-layer eval harness into a single Python/FastAPI application.
 
+It demonstrates:
 - LLM Agent architecture with deterministic routing, tool-use, and safety gating
 - Comprehensive evaluation harness with trace + state verification
 - Incremental feature integration via safety-gated observation (Shadow → Gated RAG → Scale-up)
+- Dialogue state management with strong/weak/focus-matched confirmation
 - Pluggable retriever abstraction supporting metadata-keyword and BM25 backends
 
 ## 2. Core Architecture
 
 ```
-/chat business runtime + pending confirmation + trace system + eval harness
-    + offline PDF RAG + shadow router + gated RAG V1 + RAG scale-up V1
+/chat business runtime + pending confirmation + dialogue state + trace system
+    + eval harness + offline PDF RAG + shadow router + gated RAG V1/V2
 ```
 
 ### Layer Map
@@ -26,8 +26,10 @@ It demonstrates:
 | Layer | Component | Role |
 |-------|-----------|------|
 | Input | `input_normalizer` | Extract domain, action_type, entities |
+| Confirmation | Strong priority gate | Early return for 确认 (before all routing) |
 | Routing | `task_gateway` + `intent_router` | Deterministic route classification |
 | Safety | `pending_manager` + `policy_checker` | Two-phase confirmation for writes |
+| Dialogue | `dialogue_state` | pending_clarification, dialogue_focus, confirmation strength |
 | Resolution | `order_resolver` | 8-level order reference priority chain |
 | Execution | `executor` + 6 tools | Tool calls with hard gate on state changes |
 | Verification | `seat_change_workflow` | Post-write DB state assertion |
@@ -35,7 +37,7 @@ It demonstrates:
 | Knowledge | offline RAG | Keyword-based flight document retrieval |
 | Shadow | fast-rule → LLM → regex router | Observational route classification |
 | Gating | `rag_gate` | 12-condition safety gate for RAG in /chat |
-| Retrieval | `retrievers` | Plugable metadata_keyword + BM25 backends |
+| Retrieval | `retrievers` | Pluggable metadata_keyword + BM25 backends |
 | Evaluation | `eval/` harness | 4-layer checks: text → trace → pending → DB |
 
 ## 3. Implemented Capabilities
@@ -45,41 +47,57 @@ It demonstrates:
 - 6 registered tools: user, order, flight, seat, refund, upgrade
 - All state-changing operations require pending-confirmation
 
+### Dialogue State Manager (V3.3)
+- `pending_action` — canonical schema with `created_user_turn` + `expires_after_user_turns`
+- `pending_clarification` — slot-filling for missing fields
+- `dialogue_focus` — pending_confirmation / non_pending_interruption / rag_answered / slot_filling
+- `expired_pending_action` — consumed by strong confirmation for explicit "expired" message
+- Strong confirmation (确认, 确认退票, etc.) — always executes valid pending, early return
+- Weak confirmation (是的, 对, 可以) — executes only when focus is pending_confirmation
+- Focus-matched action confirmation (退票, 换座, 升舱) — confirms only when focus matches workflow
+- Centralized `create_pending_action()`, `normalize_pending_action()`, `is_pending_expired()`
+- Atomic `set_pending_action_with_focus()` for all dangerous-prepare paths
+
 ### Safety
 - Pending-confirmation two-phase mechanism for all writes
-- Policy checker validates 5-6 business rules before execution
-- Executor hard gate: only `execute` intent allows state-modifying tools
+- Strong confirmation priority gate at the very beginning of handle_message
+- Read-only dispatch never clears pending_action
+- Expired pending returns explicit "已过期" message
+- Invalid order_id never fallback to another order
+- Action-intent words do not execute pending without focus match
 
 ### Observability
-- Per-turn trace records: normalized_input, route_decision, tools, pending_action, write_action, shadow, RAG, latency
+- Per-turn trace records: normalized_input, route_decision, tools, pending_action, write_action, shadow, RAG, dialogue_state, latency
+- `_cg_debug` confirmation gate debug: pending_at_turn_start, pending_normalized, pending_expired, dialogue_focus_at_turn_start
 - Independent DB session — trace failure never affects /chat
 - Queryable via `GET /traces/{trace_id}`
 
 ### Evaluation Harness
 - tau-bench-style: DB reset/seed → multi-turn → trace_id → 4-layer checks
 - Smoke eval: 17/17 core business paths
+- Session Context eval: 12/12 multi-turn session consistency
+- Dialogue State eval: 10/10 weak/strong/focus-matched confirmation
 - Trace checker: forbidden_tools_before_confirm, expected_tools_after_confirm
 - State verifier: DB final state assertion (seat, refund, upgrade)
 
 ### RAG
 - Standalone offline flight knowledge: `POST /rag/query`
-- Gated RAG V1: explicit flight_no knowledge queries in `/chat` via 12-condition gate
-- Order-aware RAG V2: order_id → flight_no → RAG chaining via 7-condition gate
+- Gated RAG V1: explicit flight_no knowledge queries in `/chat`
+- Order-aware RAG V2: order_id → flight_no → RAG chaining
 - RAG scale-up V1: 200 synthetic records with metadata_keyword and BM25 backends
-- Answer builder with field-aware focus detection, validation, and deterministic refinement
 
 ### Shadow Router
 - Fast-rule → LLM → regex pipeline, observational only
-- 9 fast-rule categories, 0 LLM timeouts, avg 0.3ms latency
-- Compatibility-aware agreement logic (action_prepare, pending_action)
 
 ## 4. Final Validated Metrics
 
 | Eval | Cases | Result | Notes |
 |------|-------|--------|-------|
 | Smoke Eval | 17 | **17/17** | Core business paths, trace + state verification |
-| Gated RAG Chat Eval | 12 | **12/12** | 6 allowed + 6 denied, all gating correct |
-| Order-aware RAG V2 Eval | 10 | **TBD** | 5 allowed + 5 denied, order→flight→RAG |
+| Gated RAG Chat Eval | 12 | **12/12** | 6 allowed + 6 denied |
+| Order-aware RAG Eval | 10 | **10/10** | 5 allowed + 5 denied, order→flight→RAG |
+| Session Context Eval | 12 | **12/12** | Multi-turn session consistency |
+| Dialogue State Eval | 10 | **10/10** | Weak/strong/focus-matched confirmation |
 | RAG Scale Eval (meta) | 30 | **29/30** | Exact flight hit 14/14 |
 | RAG Scale Eval (bm25) | 30 | **29/30** | Exact flight hit 14/14 |
 | RAG Eval (V2.7) | 56 | **56/56** | Keyword retrieval accuracy |
@@ -89,7 +107,7 @@ It demonstrates:
 ## 5. Known Boundaries
 
 ### What this project IS
-- A complete Agent runtime with deterministic routing, safety gates, and evaluation
+- A complete Agent runtime with deterministic routing, safety gates, dialogue state, and evaluation
 - A demonstration of incremental safety-gated feature integration
 - A scale-up simulation with 200 synthetic flight records
 
@@ -100,40 +118,52 @@ It demonstrates:
 - Full vector/semantic search (metadata + BM25 keyword retrieval only)
 
 ### Intentionally Not Implemented (Yet)
-- ~~Order-aware RAG~~ → **Implemented V2.10** (see `docs/order_aware_rag_v2.md`)
 - Policy RAG integrated into /chat (planned, rules explanation only)
 - Embedding/vector DB retrieval (planned for larger unstructured policy documents)
 - PostgreSQL/Redis/Docker production verification (code ready, needs env)
+- MCP for agent-to-agent communication
 - Authentication, rate limiting, CI/CD (production hardening)
 
 ## 6. Safety Guarantees
 
-1. RAG cannot write state — returns `write_action_executed: false`, `intent_level: query_only`
-2. V1 RAG gate blocks all orders, pronouns, writes, confirmations, and pending cases (12 conditions)
-3. V2 order-aware RAG gate adds 7 conditions for safe order_id-based knowledge queries
-4. Shadow Router is observational only — never affects real routing
-5. Trace is isolated — independent DB session
-6. All gating flags default to `false` for safety
-7. Business writes always require pending-confirmation two-phase
+1. Dangerous writes never execute directly — always require pending confirmation
+2. Strong confirmation processed first, before all routing (cannot be bypassed)
+3. Weak confirmation gated by dialogue_focus (RAG interruption blocks execution)
+4. Action-intent words (退票/换座/升舱) can confirm only when focus matches workflow
+5. RAG cannot write state — returns `write_action_executed: false`, `intent_level: query_only`
+6. Read-only dispatch never clears pending_action
+7. Expired pending always returns explicit "已过期" message
+8. Trace is isolated — independent DB session
+9. All gating flags default to `false` for safety
 
 ## 7. Key Files
 
 | File | Purpose |
 |------|---------|
-| `app/agent/airline_runtime.py` | Main /chat runtime with Shadow + Gated RAG |
-| `app/routing/rag_gate.py` | 12-condition safety gate for RAG V1 |
-| `app/routing/fast_shadow_router.py` | Deterministic fast-rule routing (9 categories) |
-| `app/routing/llm_router.py` | LLM router: fast-rule → LLM → regex |
+| `app/agent/airline_runtime.py` | Main /chat runtime with strong confirmation + dialogue state |
+| `app/agent/dialogue_state.py` | Confirmation classification, focus resolution, focus-matched action |
+| `app/agent/session_state.py` | Canonical pending schema, centralized expiration, atomic setter |
+| `app/agent/pending_manager.py` | Pending lifecycle: create, expire, recover |
+| `app/agent/seat_change_workflow.py` | Seat change state machine: prepare → execute → verify |
+| `app/agent/intent_router.py` | Deterministic route classification |
+| `app/agent/order_resolver.py` | 8-level order reference priority chain |
+| `app/agent/task_gateway.py` | Pre-router gate: seat selection, confirmation, business signal |
+| `app/routing/rag_gate.py` | Safety gate for RAG integration |
 | `app/rag/retrievers.py` | Retriever abstraction: metadata_keyword + BM25 |
-| `app/rag/flight_retriever.py` | Keyword-based flight document search |
-| `app/rag/answer_builder.py` | Focused RAG answer with validation + refinement |
 | `app/eval/trace_checker.py` | Trace tool-call safety verification |
 | `app/eval/state_verifier.py` | DB final state assertion |
 | `scripts/run_smoke_eval.py` | Smoke eval (17 cases) |
-| `scripts/run_gated_rag_chat_eval.py` | Gated RAG integration eval (12 cases) |
-| `scripts/run_order_aware_rag_eval.py` | Order-aware RAG V2 eval (10 cases) |
-| `scripts/run_rag_scale_eval.py` | RAG scale eval (30 cases, 2 backends) |
-| `scripts/run_shadow_router_eval.py` | Shadow Router eval (15 cases) |
-| `docs/gated_rag_v1.md` | Full gating rules and examples |
-| `docs/current_capabilities.md` | Full capability matrix |
-| `docs/demo_commands.md` | Step-by-step demo instructions |
+| `scripts/run_dialogue_state_eval.py` | Dialogue State eval (10 cases) |
+| `scripts/run_session_context_eval.py` | Session Context eval (12 cases) |
+| `scripts/run_gated_rag_chat_eval.py` | Gated RAG eval (12 cases) |
+| `scripts/run_order_aware_rag_eval.py` | Order-aware RAG eval (10 cases) |
+
+## 8. Next Phases
+
+- [ ] PostgreSQL + Redis + Docker local full-chain verification
+- [ ] MCP for agent-to-agent communication
+- [ ] Policy RAG in /chat (rules explanation)
+- [ ] Embedding / vector retrieval for larger unstructured policy documents
+- [ ] Agent trace visualization panel
+- [ ] tau-bench standard eval integration
+- [ ] Production hardening: auth, rate limiting, monitoring, CI/CD

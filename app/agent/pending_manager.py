@@ -2,6 +2,13 @@
 
 消除散落在 router/runtime/workflow 中的过期判断。"""
 
+from app.agent.session_state import (
+    normalize_pending_action, create_pending_action,
+    is_pending_expired as _is_pending_expired,
+    set_pending_action, clear_pending_action,
+    set_expired_pending_action,
+)
+
 
 # ── 读取 ──────────────────────────────────────────────────────────────────────
 
@@ -10,21 +17,21 @@ def get_pending(session: dict) -> dict | None:
 
 
 def pending_created_turn(pending: dict) -> int:
-    return pending.get("created_user_turn") or pending.get("created_turn", 0)
+    p = normalize_pending_action(pending)
+    return p["created_user_turn"]
 
 
 def pending_expires_after(pending: dict) -> int:
-    return pending.get("expires_after_user_turns") or pending.get("expires_after_turns", 3)
+    p = normalize_pending_action(pending)
+    return p["expires_after_user_turns"]
 
 
 def is_pending_expired(session: dict, pending: dict | None = None) -> bool:
     p = pending or get_pending(session)
     if not p:
         return False
-    created = pending_created_turn(p)
-    expires = pending_expires_after(p)
     current = session.get("current_user_turn", session.get("turn", 0))
-    return created > 0 and current - created > expires
+    return _is_pending_expired(p, current)
 
 
 # ── 清理 ──────────────────────────────────────────────────────────────────────
@@ -52,21 +59,18 @@ def create_pending(
     source: str = "", expires_after: int = 3, payload: dict | None = None,
 ) -> dict:
     """创建统一的 pending_action。"""
-    pending = {
-        "action": action,
-        "action_name": action,
-        "order_id": order_id,
-        "target_seat": target_seat,
-        "status": "waiting_confirmation",
-        "created_user_turn": session.get("current_user_turn", session.get("turn", 0)),
-        "created_turn": session.get("turn", 0),
-        "expires_after_user_turns": expires_after,
-        "expires_after_turns": expires_after,
-        "source": source,
-        "payload": payload or {},
-    }
-    session["pending_action"] = pending
-    session["confirmation_state"] = "pending_action"
+    current_turn = session.get("current_user_turn", session.get("turn", 0))
+    pending = create_pending_action(
+        action=action,
+        order_id=order_id or "",
+        current_turn=current_turn,
+        source=source,
+        expires_after_user_turns=expires_after,
+        target_seat=target_seat,
+        payload=payload or {},
+    )
+    from app.agent.session_state import set_pending_action_with_focus
+    set_pending_action_with_focus(session, pending)
     return pending
 
 

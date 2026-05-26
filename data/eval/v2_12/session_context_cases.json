@@ -4,8 +4,8 @@
   "cases": [
     {
       "case_id": "sctx_001",
-      "description": "Multi-turn refund: cancel -> order -> cancel -> confirm",
-      "messages": ["退票", "order001", "退票", "确认"],
+      "description": "Multi-turn refund: cancel -> order -> cancel (focus-matched action confirm)",
+      "messages": ["退票", "order001", "退票"],
       "expected": {
         "final_route": "pending_action",
         "final_write_action_executed": true,

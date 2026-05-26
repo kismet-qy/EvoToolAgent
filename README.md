@@ -44,6 +44,11 @@
 - **Pending 有超时机制**——过期后需重新发起请求
 - **意图路由有"隐式推荐拒绝"检测**——防止 LLM 自行推荐操作被误认为确认
 
+## Dialogue State Manager (V3.3)
+
+轻量级对话状态管理，跟踪 `pending_clarification`（等待填充字段）、`dialogue_focus`（当前关注焦点）、以及强弱确认区分。
+弱确认（是的/对/可以）不会盲目执行危险操作。详见 [docs/dialogue_state_manager.md](docs/dialogue_state_manager.md)。
+
 ## 核心功能
 
 | 功能 | 说明 | Smoke Eval |
@@ -270,6 +275,33 @@ python scripts/run_eval_suite_v2_7.py --suite all
 ```
 
 报告输出到 `reports/v2_7/`：`routing_eval_report.json`, `rag_eval_report.json`, `summary_report.md` 等。
+
+## Current Stable Version: v3.3-dialogue-state-stable
+
+> **All 5 eval suites passing**: Smoke 17/17 · Gated RAG 12/12 · Order-aware RAG 10/10 · Session Context 12/12 · Dialogue State 10/10
+
+The system is a controlled airline customer-service Tool-use Agent Runtime. It combines semantic routing, business workflows, pending confirmation, dialogue state management, RAG, trace logging, and an eval harness. Dangerous operations never execute directly — they go through deterministic workflow and pending confirmation.
+
+See [docs/demo_stable_v3_3.md](docs/demo_stable_v3_3.md) for full demo flows, [docs/frontend_demo_checklist.md](docs/frontend_demo_checklist.md) for acceptance checklist, [docs/final_project_summary.md](docs/final_project_summary.md) for architecture summary.
+
+### Demo Commands
+
+```bash
+python scripts/seed_db.py --reset
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+# Open http://127.0.0.1:8000
+```
+
+### Eval Commands
+
+```bash
+python scripts/seed_db.py --reset
+python scripts/run_smoke_eval.py              # 17/17
+python scripts/run_gated_rag_chat_eval.py     # 12/12
+python scripts/run_order_aware_rag_eval.py    # 10/10
+python scripts/run_session_context_eval.py    # 12/12
+python scripts/run_dialogue_state_eval.py     # 10/10
+```
 
 ## Current Eval Status (V3.0 Final)
 
