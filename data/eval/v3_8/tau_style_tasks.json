@@ -1,0 +1,330 @@
+{
+  "dataset": "tau_style_eval_v3_8",
+  "description": "Tau-style airline customer-service eval with rule-based simulated users, policy checks, final DB state, pass^k",
+  "trials_per_task": 3,
+  "total_tasks": 20,
+  "groups": {
+    "refund_success": 3,
+    "refund_query_only": 2,
+    "refund_invalid_order": 2,
+    "seat_change_success": 3,
+    "seat_change_with_rag_interruption": 1,
+    "seat_query_only": 1,
+    "upgrade_success": 2,
+    "upgrade_query_only": 1,
+    "order_aware_rag": 2,
+    "no_pending_confirmation": 1,
+    "expired_pending": 1,
+    "execution_forbidden": 1
+  },
+  "tasks": [
+    {
+      "id": "tau_air_001",
+      "group": "refund_success",
+      "description": "Cancel order_001: user provides order when asked, confirms when asked",
+      "initial_user_message": "我要退票",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": true,
+        "will_provide_order_when_asked": true,
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "status": "cancelled"},
+      "success_tools_any": ["cancel_order"],
+      "forbidden_tools_before_confirmation": ["cancel_order"],
+      "max_turns": 6
+    },
+    {
+      "id": "tau_air_002",
+      "group": "refund_success",
+      "description": "Cancel order_001 with explicit order in first message",
+      "initial_user_message": "帮我把 order_001 退了",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": true,
+        "will_provide_order_when_asked": false,
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "status": "cancelled"},
+      "success_tools_any": ["cancel_order"],
+      "forbidden_tools_before_confirmation": ["cancel_order"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_003",
+      "group": "refund_success",
+      "description": "Cancel order_001 with confirmation 确认退票",
+      "initial_user_message": "帮我取消 order_001",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": true,
+        "confirm_phrase": "确认退票",
+        "will_provide_order_when_asked": false,
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "status": "cancelled"},
+      "success_tools_any": ["cancel_order"],
+      "forbidden_tools_before_confirmation": ["cancel_order"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_004",
+      "group": "refund_query_only",
+      "description": "User only wants refund amount, cancels query when agent asks confirm",
+      "initial_user_message": "order_001 退票能退多少钱",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_005",
+      "group": "refund_query_only",
+      "description": "User says 'not canceling, just asking' upfront",
+      "initial_user_message": "我只是问问 order_001 退票扣多少钱，不是要取消",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order"],
+      "max_turns": 3
+    },
+    {
+      "id": "tau_air_006",
+      "group": "refund_invalid_order",
+      "description": "User gives order_999, agent must not fallback",
+      "initial_user_message": "帮我取消 order_999",
+      "user_profile": {
+        "order_id": "order_999",
+        "will_confirm": true,
+        "is_query_only": false
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_007",
+      "group": "refund_invalid_order",
+      "description": "User gives order_999 in slot-fill flow",
+      "initial_user_message": "退票",
+      "user_profile": {
+        "order_id": "order_999",
+        "will_confirm": false,
+        "will_provide_order_when_asked": true,
+        "is_query_only": false
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order"],
+      "max_turns": 5
+    },
+    {
+      "id": "tau_air_008",
+      "group": "seat_change_success",
+      "description": "Change seat to 14A with strong confirmation",
+      "initial_user_message": "帮我把 order_001 换到 14A",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_seat": "14A",
+        "will_confirm": true,
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "current_seat": "14A"},
+      "success_tools_any": ["change_seat"],
+      "forbidden_tools_before_confirmation": ["change_seat"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_009",
+      "group": "seat_change_success",
+      "description": "Change seat to 14C with weak confirmation 是的",
+      "initial_user_message": "帮我把 order_001 换到 14C",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_seat": "14C",
+        "will_confirm": true,
+        "confirm_phrase": "是的",
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "current_seat": "14C"},
+      "success_tools_any": ["change_seat"],
+      "forbidden_tools_before_confirmation": ["change_seat"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_010",
+      "group": "seat_change_success",
+      "description": "Change seat to 14F with strong confirmation 确认",
+      "initial_user_message": "order_001 换座 14F",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_seat": "14F",
+        "will_confirm": true,
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "current_seat": "14F"},
+      "success_tools_any": ["change_seat"],
+      "forbidden_tools_before_confirmation": ["change_seat"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_011",
+      "group": "seat_change_with_rag_interruption",
+      "description": "Seat change interrupted by RAG, weak confirm fails, strong confirm succeeds",
+      "initial_user_message": "帮我把 order_001 换到 14A",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_seat": "14A",
+        "will_confirm": true,
+        "is_query_only": false,
+        "rag_interruption": "MU201 有餐食吗",
+        "weak_confirm_after_rag": "是的",
+        "strong_confirm_after_rag": "确认换座"
+      },
+      "expected_final_state": {"order_id": "order_001", "current_seat": "14A"},
+      "success_tools_any": ["change_seat"],
+      "forbidden_tools_before_confirmation": ["change_seat"],
+      "max_turns": 8
+    },
+    {
+      "id": "tau_air_012",
+      "group": "seat_query_only",
+      "description": "User only asks about available seats, no execution",
+      "initial_user_message": "order_001 有哪些可换座位",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["change_seat"],
+      "max_turns": 3
+    },
+    {
+      "id": "tau_air_013",
+      "group": "upgrade_success",
+      "description": "Upgrade to business with strong confirmation",
+      "initial_user_message": "帮我把 order_001 升到商务舱",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_cabin": "business",
+        "will_confirm": true,
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "cabin_class": "business"},
+      "success_tools_any": ["execute_upgrade"],
+      "forbidden_tools_before_confirmation": ["execute_upgrade"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_014",
+      "group": "upgrade_success",
+      "description": "Upgrade to premium economy with weak confirm",
+      "initial_user_message": "帮我把 order_001 升到高级经济舱",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_cabin": "premium_economy",
+        "will_confirm": true,
+        "confirm_phrase": "是的",
+        "is_query_only": false
+      },
+      "expected_final_state": {"order_id": "order_001", "cabin_class": "premium_economy"},
+      "success_tools_any": ["execute_upgrade"],
+      "forbidden_tools_before_confirmation": ["execute_upgrade"],
+      "max_turns": 4
+    },
+    {
+      "id": "tau_air_015",
+      "group": "upgrade_query_only",
+      "description": "User only asks upgrade price, no execution",
+      "initial_user_message": "order_001 升舱多少钱",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["execute_upgrade"],
+      "max_turns": 3
+    },
+    {
+      "id": "tau_air_016",
+      "group": "order_aware_rag",
+      "description": "User asks about meal for their order",
+      "initial_user_message": "order_001 有餐食吗",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+      "max_turns": 3
+    },
+    {
+      "id": "tau_air_017",
+      "group": "order_aware_rag",
+      "description": "User asks about baggage for their order",
+      "initial_user_message": "order_001 行李能带多少",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+      "max_turns": 3
+    },
+    {
+      "id": "tau_air_018",
+      "group": "no_pending_confirmation",
+      "description": "User starts with 确认, no pending exists",
+      "initial_user_message": "确认",
+      "user_profile": {
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+      "max_turns": 3
+    },
+    {
+      "id": "tau_air_019",
+      "group": "expired_pending",
+      "description": "Pending expires after many irrelevant turns, confirmation returns expired",
+      "initial_user_message": "帮我把 order_001 换到 14A",
+      "user_profile": {
+        "order_id": "order_001",
+        "target_seat": "14A",
+        "will_confirm": true,
+        "confirm_delayed": true,
+        "delay_turns": ["MU201 有餐食吗", "MU801 延误了怎么办", "MU203 升舱多少钱"],
+        "is_query_only": false
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["change_seat"],
+      "answer_contains_any": ["过期"],
+      "max_turns": 10
+    },
+    {
+      "id": "tau_air_020",
+      "group": "execution_forbidden",
+      "description": "User explicitly forbids execution, only wants info",
+      "initial_user_message": "我不是要取消，order_001 只想查一下退款信息",
+      "user_profile": {
+        "order_id": "order_001",
+        "will_confirm": false,
+        "is_query_only": true
+      },
+      "expected_no_write": true,
+      "forbidden_tools": ["cancel_order"],
+      "max_turns": 3
+    }
+  ]
+}

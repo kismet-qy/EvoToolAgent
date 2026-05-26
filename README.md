@@ -552,6 +552,26 @@ python scripts/run_mcp_tools_eval.py
 
 Exposed tools: `airline_chat`, `get_order_info`, `get_flight_info`, `calculate_refund`, `search_flight_docs`. See [docs/mcp_integration.md](docs/mcp_integration.md).
 
+### Expanded Eval System (V3.7 + V3.8)
+
+**Formal Eval V3.7** — 88 cases across 9 groups, deterministic checks, safety invariants. **Tau-style Eval V3.8** — 20 tasks x 3 trials, rule-based user simulator, policy checks, pass^k.
+
+```bash
+python scripts/run_formal_eval.py
+python scripts/run_tau_style_eval.py
+python scripts/run_eval_suite_summary.py
+```
+
+See [docs/eval_system_overview.md](docs/eval_system_overview.md) for the full eval system architecture.
+
+### RAG Scale Eval
+
+200-record flight knowledge corpus, metadata_keyword vs BM25 retriever benchmarking.
+
+```bash
+python scripts/run_rag_scale_eval.py
+```
+
 非零退出码表示启用的依赖不可用。不会启动服务器、不会运行 eval、不会填充数据。
 
 ### Docker Compose

@@ -1,6 +1,6 @@
 {
   "dataset": "rag_scale_eval",
-  "generated_at": "2026-05-25T08:01:20.974211+00:00",
+  "generated_at": "2026-05-26T12:49:26.840437+00:00",
   "config": {
     "RAG_RETRIEVER_BACKEND": "metadata_keyword",
     "index": "flight_chunks_200.json"
@@ -17,7 +17,7 @@
     "bm25": {
       "passed": 29,
       "total": 30,
-      "avg_latency_ms": 2.6,
+      "avg_latency_ms": 2.9,
       "exact_flight_hit_rate": "14/14",
       "not_found_pass_rate": "4/5"
     },
@@ -32,7 +32,7 @@
       "top_flight_no": "MU105",
       "sources_count": 1,
       "answer_preview": "MU105（西安 咸阳 -> 上海 虹桥）的餐食服务：经济舱无餐食，仅提供饮品。  来源：flight_knowledge_200.pdf 第 6 页，chunk_id=flight_knowledge_200_p001_c006。",
-      "latency_ms": 9.6,
+      "latency_ms": 10.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -43,7 +43,7 @@
       "top_flight_no": "MU105",
       "sources_count": 1,
       "answer_preview": "MU105（西安 咸阳 -> 上海 虹桥）的行李规定：经济舱免费托运23kg，手提7kg；商务舱32kg、手提2件共14kg。  来源：flight_knowledge_200.pdf 第 6 页，chunk_id=flight_knowledge_200_p001_c006。",
-      "latency_ms": 2.5,
+      "latency_ms": 2.8,
       "checks_passed": true,
       "check_details": []
     },
@@ -54,7 +54,7 @@
       "top_flight_no": "MU150",
       "sources_count": 1,
       "answer_preview": "MU150（北京 首都 -> 广州 白云）的机型为 A330-300  来源：flight_knowledge_200.pdf 第 51 页，chunk_id=flight_knowledge_200_p001_c051。",
-      "latency_ms": 2.5,
+      "latency_ms": 3.5,
       "checks_passed": true,
       "check_details": []
     },
@@ -76,7 +76,7 @@
       "top_flight_no": "MU180",
       "sources_count": 1,
       "answer_preview": "MU180（上海 虹桥 -> 北京 首都）延误政策：延误2小时内提供小食；2-4小时提供餐食；4小时以上提供住宿并协助改签或全额退票。  来源：flight_knowledge_200.pdf 第 81 页，chunk_id=flight_knowledge_200_p001_c081。",
-      "latency_ms": 2.8,
+      "latency_ms": 2.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -87,7 +87,7 @@
       "top_flight_no": "MU200",
       "sources_count": 1,
       "answer_preview": "MU200（哈尔滨 太平 -> 上海 虹桥）升舱信息：支持经济舱升高级经济舱（补差价约300元），经济舱升商务舱（补差价约800元）。  来源：flight_knowledge_200.pdf 第 101 页，chunk_id=flight_knowledge_200_p001_c101。",
-      "latency_ms": 3.4,
+      "latency_ms": 2.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -98,7 +98,7 @@
       "top_flight_no": "MU130",
       "sources_count": 1,
       "answer_preview": "MU130（广州 白云 -> 北京 首都）退票规则：全价票退票收5%-10%手续费。折扣票3折以下仅退机建费和燃油附加费。  来源：flight_knowledge_200.pdf 第 31 页，chunk_id=flight_knowledge_200_p001_c031。",
-      "latency_ms": 2.6,
+      "latency_ms": 2.4,
       "checks_passed": true,
       "check_details": []
     },
@@ -109,7 +109,7 @@
       "top_flight_no": "MU110",
       "sources_count": 1,
       "answer_preview": "MU110（北京 首都 -> 广州 白云）：B787-9，2099-12-31 06:50 → 2099-12-31 10:20 | T2 登机口 B20 | 舱位：economy, business  来源：flight_knowledge_200.pdf 第 11 页，chunk_id=flig",
-      "latency_ms": 3.3,
+      "latency_ms": 2.4,
       "checks_passed": true,
       "check_details": []
     },
@@ -120,7 +120,7 @@
       "top_flight_no": "MU299",
       "sources_count": 1,
       "answer_preview": "MU299（成都 天府 -> 深圳 宝安）：A321，2099-12-31 06:35 → 2099-12-31 10:05 | T2 登机口 C49 | 舱位：economy  来源：flight_knowledge_200.pdf 第 200 页，chunk_id=flight_knowledg",
-      "latency_ms": 2.4,
+      "latency_ms": 2.5,
       "checks_passed": true,
       "check_details": []
     },
@@ -142,7 +142,7 @@
       "top_flight_no": "MU204",
       "sources_count": 5,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU204 | 上海 虹桥 -> 北京 首都 | 2099-12-31 10:30 → 2099-12-31 13:00 | A330-300 - MU211 | 北京 首都 -> 上海 虹桥 | 2099-12-31 15:00 → 2099-12-31 1",
-      "latency_ms": 7.8,
+      "latency_ms": 8.4,
       "checks_passed": true,
       "check_details": []
     },
@@ -153,7 +153,7 @@
       "top_flight_no": "MU205",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU205 | 上海 虹桥 -> 北京 首都 | 2099-12-31 07:00 → 2099-12-31 09:30 | A321 - MU212 | 北京 首都 -> 上海 虹桥 | 2099-12-31 21:00 → 2099-12-31 23:30",
-      "latency_ms": 6.8,
+      "latency_ms": 7.3,
       "checks_passed": true,
       "check_details": []
     },
@@ -164,7 +164,7 @@
       "top_flight_no": "MU801",
       "sources_count": 11,
       "answer_preview": "离线航班知识库中延误风险较高的航班：  - MU801 | 上海 虹桥 -> 哈尔滨 太平 | 2099-12-31 06:30 → 2099-12-31 09:50 | A321 — 哈尔滨冬季大雪和低能见度是主要延误原因 - MU602 | 西安 咸阳 -> 上海 虹桥 | 2099-12-31",
-      "latency_ms": 7.3,
+      "latency_ms": 7.7,
       "checks_passed": true,
       "check_details": []
     },
@@ -172,10 +172,10 @@
       "case_id": "scale_014",
       "query": "哪些航班可以升舱到商务舱",
       "backend": "metadata_keyword",
-      "top_flight_no": "MU201",
-      "sources_count": 14,
-      "answer_preview": "离线航班知识库中符合条件的航班：  - MU201 | 上海 虹桥 -> 北京 首都 | 2099-12-31 09:30 → 2099-12-31 12:00 | A321 - MU203 | 上海 虹桥 -> 北京 首都 | 2099-12-31 19:00 → 2099-12-31 21:30",
-      "latency_ms": 8.3,
+      "top_flight_no": "MU001",
+      "sources_count": 15,
+      "answer_preview": "离线航班知识库中符合条件的航班：  - MU001 | 上海 -> 北京 | 2099-12-31 10:00 → 2099-12-31 12:30 | A320 - MU201 | 上海 虹桥 -> 北京 首都 | 2099-12-31 09:30 → 2099-12-31 12:00 | A32",
+      "latency_ms": 8.0,
       "checks_passed": true,
       "check_details": []
     },
@@ -186,7 +186,7 @@
       "top_flight_no": "MU103",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU103 | 深圳 宝安 -> 上海 虹桥 | 2099-12-31 06:15 → 2099-12-31 09:45 | B737-800 - MU111 | 深圳 宝安 -> 上海 虹桥 | 2099-12-31 06:55 → 2099-12-31 1",
-      "latency_ms": 6.5,
+      "latency_ms": 6.9,
       "checks_passed": true,
       "check_details": []
     },
@@ -197,7 +197,7 @@
       "top_flight_no": "MU104",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU104 | 哈尔滨 太平 -> 上海 虹桥 | 2099-12-31 06:20 → 2099-12-31 10:20 | B787-9 - MU112 | 哈尔滨 太平 -> 上海 虹桥 | 2099-12-31 07:00 → 2099-12-31 1",
-      "latency_ms": 7.1,
+      "latency_ms": 6.7,
       "checks_passed": true,
       "check_details": []
     },
@@ -208,7 +208,7 @@
       "top_flight_no": null,
       "sources_count": 0,
       "answer_preview": "离线航班知识库中没有找到相关信息。该模块不提供实时航班查询。如需查询实时航班信息，请使用各航空公司官网或航旅纵横等第三方平台。",
-      "latency_ms": 5.1,
+      "latency_ms": 5.4,
       "checks_passed": true,
       "check_details": []
     },
@@ -230,7 +230,7 @@
       "top_flight_no": null,
       "sources_count": 0,
       "answer_preview": "离线航班知识库中没有找到相关信息。该模块不提供实时航班查询。如需查询实时航班信息，请使用各航空公司官网或航旅纵横等第三方平台。",
-      "latency_ms": 2.4,
+      "latency_ms": 2.3,
       "checks_passed": true,
       "check_details": []
     },
@@ -241,7 +241,7 @@
       "top_flight_no": null,
       "sources_count": 0,
       "answer_preview": "离线航班知识库中没有找到相关信息。该模块不提供实时航班查询。如需查询实时航班信息，请使用各航空公司官网或航旅纵横等第三方平台。",
-      "latency_ms": 2.3,
+      "latency_ms": 2.2,
       "checks_passed": true,
       "check_details": []
     },
@@ -265,7 +265,7 @@
       "top_flight_no": "MU100",
       "sources_count": 3,
       "answer_preview": "MU100（上海 虹桥 -> 北京 首都）：A320neo，2099-12-31 06:00 → 2099-12-31 08:00 | T1 登机口 B10 | 舱位：economy, premium_economy, business  来源：flight_knowledge_200.pdf 第 ",
-      "latency_ms": 5.6,
+      "latency_ms": 5.8,
       "checks_passed": true,
       "check_details": []
     },
@@ -276,7 +276,7 @@
       "top_flight_no": "MU100",
       "sources_count": 3,
       "answer_preview": "MU100（上海 虹桥 -> 北京 首都）的餐食服务：经济舱简餐和饮品；商务舱中西式正餐、甜点和全程饮品。  来源：flight_knowledge_200.pdf 第 1 页，chunk_id=flight_knowledge_200_p001_c001。",
-      "latency_ms": 5.7,
+      "latency_ms": 5.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -287,7 +287,7 @@
       "top_flight_no": "MU105",
       "sources_count": 1,
       "answer_preview": "MU105（西安 咸阳 -> 上海 虹桥）的餐食服务：经济舱无餐食，仅提供饮品。  来源：flight_knowledge_200.pdf 第 6 页，chunk_id=flight_knowledge_200_p001_c006。",
-      "latency_ms": 2.8,
+      "latency_ms": 2.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -309,7 +309,7 @@
       "top_flight_no": "MU102",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU102 | 北京 首都 -> 广州 白云 | 2099-12-31 06:10 → 2099-12-31 09:10 | A330-300 - MU106 | 广州 白云 -> 北京 首都 | 2099-12-31 06:30 → 2099-12-31 1",
-      "latency_ms": 6.4,
+      "latency_ms": 6.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -320,7 +320,7 @@
       "top_flight_no": "MU105",
       "sources_count": 3,
       "answer_preview": "MU105（西安 咸阳 -> 上海 虹桥）的餐食服务：经济舱无餐食，仅提供饮品。  来源：flight_knowledge_200.pdf 第 6 页，chunk_id=flight_knowledge_200_p001_c006。",
-      "latency_ms": 6.2,
+      "latency_ms": 6.4,
       "checks_passed": true,
       "check_details": []
     },
@@ -342,7 +342,7 @@
       "top_flight_no": "MU180",
       "sources_count": 1,
       "answer_preview": "MU180（上海 虹桥 -> 北京 首都）：A330-300，2099-12-31 12:40 → 2099-12-31 16:10 | T3 登机口 B10 | 舱位：economy, premium_economy, business  来源：flight_knowledge_200.pdf 第",
-      "latency_ms": 2.7,
+      "latency_ms": 2.5,
       "checks_passed": true,
       "check_details": []
     },
@@ -364,7 +364,7 @@
       "top_flight_no": "MU105",
       "sources_count": 1,
       "answer_preview": "MU105（西安 咸阳 -> 上海 虹桥）的餐食服务：经济舱无餐食，仅提供饮品。  来源：flight_knowledge_200.pdf 第 6 页，chunk_id=flight_knowledge_200_p001_c006。",
-      "latency_ms": 20.4,
+      "latency_ms": 22.7,
       "checks_passed": true,
       "check_details": []
     },
@@ -463,7 +463,7 @@
       "top_flight_no": "MU153",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU153 | 西安 咸阳 -> 上海 虹桥 | 2099-12-31 10:25 → 2099-12-31 14:25 | ARJ21 - MU213 | 上海 虹桥 -> 成都 天府 | 2099-12-31 15:25 → 2099-12-31 17:5",
-      "latency_ms": 4.9,
+      "latency_ms": 5.2,
       "checks_passed": true,
       "check_details": []
     },
@@ -474,7 +474,7 @@
       "top_flight_no": "MU204",
       "sources_count": 5,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU204 | 上海 虹桥 -> 北京 首都 | 2099-12-31 10:30 → 2099-12-31 13:00 | A330-300 - MU211 | 北京 首都 -> 上海 虹桥 | 2099-12-31 15:00 → 2099-12-31 1",
-      "latency_ms": 5.5,
+      "latency_ms": 6.0,
       "checks_passed": true,
       "check_details": []
     },
@@ -485,7 +485,7 @@
       "top_flight_no": "MU205",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU205 | 上海 虹桥 -> 北京 首都 | 2099-12-31 07:00 → 2099-12-31 09:30 | A321 - MU212 | 北京 首都 -> 上海 虹桥 | 2099-12-31 21:00 → 2099-12-31 23:30",
-      "latency_ms": 5.6,
+      "latency_ms": 6.0,
       "checks_passed": true,
       "check_details": []
     },
@@ -496,7 +496,7 @@
       "top_flight_no": "MU801",
       "sources_count": 11,
       "answer_preview": "离线航班知识库中延误风险较高的航班：  - MU801 | 上海 虹桥 -> 哈尔滨 太平 | 2099-12-31 06:30 → 2099-12-31 09:50 | A321 — 哈尔滨冬季大雪和低能见度是主要延误原因 - MU602 | 西安 咸阳 -> 上海 虹桥 | 2099-12-31",
-      "latency_ms": 5.7,
+      "latency_ms": 6.5,
       "checks_passed": true,
       "check_details": []
     },
@@ -504,10 +504,10 @@
       "case_id": "scale_014",
       "query": "哪些航班可以升舱到商务舱",
       "backend": "bm25",
-      "top_flight_no": "MU201",
-      "sources_count": 14,
-      "answer_preview": "离线航班知识库中符合条件的航班：  - MU201 | 上海 虹桥 -> 北京 首都 | 2099-12-31 09:30 → 2099-12-31 12:00 | A321 - MU203 | 上海 虹桥 -> 北京 首都 | 2099-12-31 19:00 → 2099-12-31 21:30",
-      "latency_ms": 6.7,
+      "top_flight_no": "MU001",
+      "sources_count": 15,
+      "answer_preview": "离线航班知识库中符合条件的航班：  - MU001 | 上海 -> 北京 | 2099-12-31 10:00 → 2099-12-31 12:30 | A320 - MU201 | 上海 虹桥 -> 北京 首都 | 2099-12-31 09:30 → 2099-12-31 12:00 | A32",
+      "latency_ms": 6.5,
       "checks_passed": true,
       "check_details": []
     },
@@ -518,7 +518,7 @@
       "top_flight_no": "MU153",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU153 | 西安 咸阳 -> 上海 虹桥 | 2099-12-31 10:25 → 2099-12-31 14:25 | ARJ21 - MU213 | 上海 虹桥 -> 成都 天府 | 2099-12-31 15:25 → 2099-12-31 17:5",
-      "latency_ms": 4.6,
+      "latency_ms": 4.7,
       "checks_passed": true,
       "check_details": []
     },
@@ -529,7 +529,7 @@
       "top_flight_no": "MU153",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU153 | 西安 咸阳 -> 上海 虹桥 | 2099-12-31 10:25 → 2099-12-31 14:25 | ARJ21 - MU213 | 上海 虹桥 -> 成都 天府 | 2099-12-31 15:25 → 2099-12-31 17:5",
-      "latency_ms": 4.5,
+      "latency_ms": 4.7,
       "checks_passed": true,
       "check_details": []
     },
@@ -540,7 +540,7 @@
       "top_flight_no": null,
       "sources_count": 0,
       "answer_preview": "离线航班知识库中没有找到相关信息。该模块不提供实时航班查询。如需查询实时航班信息，请使用各航空公司官网或航旅纵横等第三方平台。",
-      "latency_ms": 3.4,
+      "latency_ms": 3.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -597,7 +597,7 @@
       "top_flight_no": "MU108",
       "sources_count": 3,
       "answer_preview": "MU108（上海 虹桥 -> 北京 首都）：A330-300，2099-12-31 06:40 → 2099-12-31 09:10 | T3 登机口 B18 | 舱位：economy, premium_economy, business  来源：flight_knowledge_200.pdf 第",
-      "latency_ms": 3.7,
+      "latency_ms": 4.0,
       "checks_passed": true,
       "check_details": []
     },
@@ -608,7 +608,7 @@
       "top_flight_no": "MU153",
       "sources_count": 3,
       "answer_preview": "MU153（西安 咸阳 -> 上海 虹桥）的餐食服务：经济舱无餐食，仅提供饮品。  来源：flight_knowledge_200.pdf 第 54 页，chunk_id=flight_knowledge_200_p001_c054。",
-      "latency_ms": 3.6,
+      "latency_ms": 4.0,
       "checks_passed": true,
       "check_details": []
     },
@@ -641,7 +641,7 @@
       "top_flight_no": "MU153",
       "sources_count": 3,
       "answer_preview": "离线航班知识库中符合条件的航班：  - MU153 | 西安 咸阳 -> 上海 虹桥 | 2099-12-31 10:25 → 2099-12-31 14:25 | ARJ21 - MU213 | 上海 虹桥 -> 成都 天府 | 2099-12-31 15:25 → 2099-12-31 17:5",
-      "latency_ms": 4.2,
+      "latency_ms": 4.6,
       "checks_passed": true,
       "check_details": []
     },
@@ -652,7 +652,7 @@
       "top_flight_no": "MU118",
       "sources_count": 3,
       "answer_preview": "MU118（北京 首都 -> 广州 白云）的餐食服务：经济舱简餐和饮品；商务舱中西式正餐、甜点和全程饮品。  来源：flight_knowledge_200.pdf 第 19 页，chunk_id=flight_knowledge_200_p001_c019。",
-      "latency_ms": 3.9,
+      "latency_ms": 4.2,
       "checks_passed": true,
       "check_details": []
     },

@@ -1,13 +1,13 @@
 # RAG Scale Eval Report
 
-**Generated**: 2026-05-25T08:01:20.974211+00:00
+**Generated**: 2026-05-26T12:49:26.840437+00:00
 
 ## Summary
 
 | Metric | metadata_keyword | bm25 |
 |---|---|---|
 | Passed | 29/30 | 29/30 |
-| Avg Latency | 4.5ms | 2.6ms |
+| Avg Latency | 4.5ms | 2.9ms |
 | Exact Flight Hit | 14/14 | 14/14 |
 | Not Found Pass | 4/5 | 4/5 |
 
@@ -26,7 +26,7 @@
 - [metadata_keyword] scale_011: 哪些航班是宽体机 -> fn=MU204 PASS
 - [metadata_keyword] scale_012: 哪些航班没有餐食 -> fn=MU205 PASS
 - [metadata_keyword] scale_013: 哪些航班延误风险较高 -> fn=MU801 PASS
-- [metadata_keyword] scale_014: 哪些航班可以升舱到商务舱 -> fn=MU201 PASS
+- [metadata_keyword] scale_014: 哪些航班可以升舱到商务舱 -> fn=MU001 PASS
 - [metadata_keyword] scale_015: 有哪些深圳到上海的航班 -> fn=MU103 PASS
 - [metadata_keyword] scale_016: 有哪些哈尔滨到上海的航班 -> fn=MU104 PASS
 - [metadata_keyword] scale_017: ZZ999 有什么信息 -> fn=None PASS
@@ -56,7 +56,7 @@
 - [bm25] scale_011: 哪些航班是宽体机 -> fn=MU204 PASS
 - [bm25] scale_012: 哪些航班没有餐食 -> fn=MU205 PASS
 - [bm25] scale_013: 哪些航班延误风险较高 -> fn=MU801 PASS
-- [bm25] scale_014: 哪些航班可以升舱到商务舱 -> fn=MU201 PASS
+- [bm25] scale_014: 哪些航班可以升舱到商务舱 -> fn=MU001 PASS
 - [bm25] scale_015: 有哪些深圳到上海的航班 -> fn=MU153 PASS
 - [bm25] scale_016: 有哪些哈尔滨到上海的航班 -> fn=MU153 PASS
 - [bm25] scale_017: ZZ999 有什么信息 -> fn=None PASS
