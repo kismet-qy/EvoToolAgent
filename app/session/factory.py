@@ -16,7 +16,7 @@ def get_session_store() -> SessionStore:
     if settings.USE_REDIS_SESSION:
         try:
             from app.session.redis_store import RedisSessionStore
-            _store = RedisSessionStore(settings.REDIS_URL)
+            _store = RedisSessionStore(settings.REDIS_URL, ttl_seconds=settings.SESSION_TTL_SECONDS)
             return _store
         except Exception as e:
             if settings.APP_ENV == "docker":

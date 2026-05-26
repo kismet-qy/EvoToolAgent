@@ -164,6 +164,20 @@ python scripts/run_smoke_eval.py             # Expected: 17/17
 
 To return to SQLite: unset `$env:DATABASE_URL` or restore `.env` default.
 
+## Redis Session Store (optional)
+
+MemorySessionStore is the default. Redis stores runtime dialogue state (pending_action, dialogue_focus, pending_clarification, expired_pending_action) for persistence across restarts. Business data stays in the database.
+
+```powershell
+$env:USE_REDIS_SESSION="true"
+$env:REDIS_URL="redis://localhost:6379/0"
+
+python scripts/check_redis_session.py
+python scripts/run_redis_session_eval.py
+```
+
+To return to memory: `Remove-Item Env:USE_REDIS_SESSION`
+
 ## Known Limits
 
 - This is a controlled airline customer service Agent Runtime, not an open-ended web browsing agent.

@@ -178,6 +178,17 @@ Key guarantees:
 - Redis is not enabled in this phase
 - Docker is not part of this phase
 
+### Redis Session Store (Phase B)
+
+Redis stores runtime dialogue state with auto-expiry (TTL). All session fields survive JSON round-trip: `pending_action`, `expired_pending_action`, `pending_clarification`, `dialogue_focus`, `last_order_id`, `last_workflow`, `turn`.
+
+```powershell
+$env:USE_REDIS_SESSION="true"
+$env:REDIS_URL="redis://localhost:6379/0"
+python scripts/check_redis_session.py        # write/read/TTL/delete
+python scripts/run_redis_session_eval.py      # 5 persistence cases
+```
+
 ## 9. Next Phases
 
 - [ ] PostgreSQL + Redis + Docker local full-chain verification

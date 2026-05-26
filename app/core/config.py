@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
     USE_REDIS_SESSION: bool = False
+    SESSION_TTL_SECONDS: int = 86400
     # App
     APP_ENV: str = "local"
     MAX_AGENT_STEPS: int = 5

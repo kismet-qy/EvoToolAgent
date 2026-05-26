@@ -508,7 +508,35 @@ To return to SQLite, unset `DATABASE_URL` or restore `.env` default:
 DATABASE_URL=sqlite+aiosqlite:///./data/evotoolagent.db
 ```
 
-See `.env.postgres.example` for a complete example configuration. Redis is not enabled in this phase.
+See `.env.postgres.example` for a complete example configuration.
+
+### Redis Session Store (optional)
+
+MemorySessionStore is the default. Redis is an opt-in session store for dialogue state persistence across restarts.
+
+Redis stores runtime conversation state (pending_action, dialogue_focus, pending_clarification, etc.), not business data. Business data and trace data remain in the database.
+
+```powershell
+# PowerShell: activate Redis session
+$env:USE_REDIS_SESSION="true"
+$env:REDIS_URL="redis://localhost:6379/0"
+
+# Check Redis session
+python scripts/check_redis_session.py
+
+# Run Redis session persistence eval
+python scripts/run_redis_session_eval.py
+
+# Regression (with Redis session active)
+python scripts/seed_db.py --reset
+python scripts/run_smoke_eval.py            # Expected: 17/17
+python scripts/run_dialogue_state_eval.py    # Expected: 10/10
+python scripts/run_session_context_eval.py   # Expected: 12/12
+```
+
+To return to memory store: `Remove-Item Env:USE_REDIS_SESSION`
+
+See `.env.redis.example` for a complete example configuration.
 
 非零退出码表示启用的依赖不可用。不会启动服务器、不会运行 eval、不会填充数据。
 

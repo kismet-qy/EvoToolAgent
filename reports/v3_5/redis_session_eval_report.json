@@ -1,0 +1,355 @@
+{
+  "dataset": "redis_session_v3_5",
+  "generated_at": "2026-05-26T08:45:11.041080+00:00",
+  "redis_backend": "redis://localhost:6379/0",
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "case_id": "redis_001",
+      "description": "Seat pending + strong confirm after session reload",
+      "messages": [
+        "帮我把 order_001 换到 14A",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 换到 14A",
+          "route": "action_prepare",
+          "workflow": "seat",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [],
+          "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。"
+        },
+        {
+          "turn": 2,
+          "message": "确认",
+          "route": "pending_action",
+          "workflow": "seat",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "change_seat"
+          ],
+          "answer_preview": "已为您将座位从 12A 更换到 14A。"
+        }
+      ],
+      "latency_ms": 4225,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "redis_002",
+      "description": "Weak confirmation with pending_confirmation focus after reload",
+      "messages": [
+        "帮我把 order_001 换到 14A",
+        "是的"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 换到 14A",
+          "route": "action_prepare",
+          "workflow": "seat",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [],
+          "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。"
+        },
+        {
+          "turn": 2,
+          "message": "是的",
+          "route": "pending_action",
+          "workflow": "seat",
+          "pending_action": null,
+          "write_action_executed": true,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "change_seat"
+          ],
+          "answer_preview": "已为您将座位从 12A 更换到 14A。"
+        }
+      ],
+      "latency_ms": 722,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "redis_003",
+      "description": "Pending clarification persists across reload",
+      "messages": [
+        "退票",
+        "order001"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "退票",
+          "route": "clarification",
+          "workflow": "unknown",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "请提供订单号或相关订单信息。"
+        },
+        {
+          "turn": 2,
+          "message": "order001",
+          "route": "action_prepare",
+          "workflow": "refund_cancel",
+          "pending_action": {
+            "action": "cancel_order",
+            "action_name": "cancel_order",
+            "workflow": "refund_cancel",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 2,
+            "expires_after_user_turns": 2,
+            "source": "direct_execution_request",
+            "target_seat": null
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "好的，已为您查询到订单 order_001 的信息。  订单详情如下： - 航班：MU001（上海 → 北京） - 出发时间：2099年12月31日 10:00 - 舱位：经济舱 - 当前座位：12A - 已支付金额：1200元 - 退票政"
+        }
+      ],
+      "latency_ms": 2833,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "redis_004",
+      "description": "RAG interruption preserves pending, focus changes after reload",
+      "messages": [
+        "帮我把 order_001 换到 14A",
+        "MU201 有餐食吗",
+        "是的"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 换到 14A",
+          "route": "action_prepare",
+          "workflow": "seat",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [],
+          "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。"
+        },
+        {
+          "turn": 2,
+          "message": "MU201 有餐食吗",
+          "route": "general_chat",
+          "workflow": "unknown",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "您好，请问您指的是航班 MU201 的餐食服务吗？为了准确查询，请您提供订单号或具体说明您的需求，例如是否已购票、航班日期等，我将尽力协助。"
+        },
+        {
+          "turn": 3,
+          "message": "是的",
+          "route": "clarification",
+          "workflow": "order_flight",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "我已保留之前的待确认操作。如需执行，请明确说：确认换座、确认退票或确认升舱。"
+        }
+      ],
+      "latency_ms": 2056,
+      "checks_passed": true,
+      "check_details": []
+    },
+    {
+      "case_id": "redis_005",
+      "description": "Expired pending returns expired after reload",
+      "messages": [
+        "帮我把 order_001 换到 14A",
+        "MU201 有餐食吗",
+        "MU801 延误了怎么办",
+        "MU203 升舱多少钱",
+        "确认"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "message": "帮我把 order_001 换到 14A",
+          "route": "action_prepare",
+          "workflow": "seat",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [],
+          "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。"
+        },
+        {
+          "turn": 2,
+          "message": "MU201 有餐食吗",
+          "route": "general_chat",
+          "workflow": "unknown",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "您好！请问您是想查询航班MU201的餐食服务信息吗？为了准确帮您查询，请提供您的订单号或具体需求（如出发日期、航线等），我将为您核实相关信息。"
+        },
+        {
+          "turn": 3,
+          "message": "MU801 延误了怎么办",
+          "route": "simple_rule",
+          "workflow": "order_flight",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": "order_001",
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info"
+          ],
+          "answer_preview": "您好，您提到的MU801航班目前查询到的状态是“计划中”，没有显示延误信息。请问您是否记错了航班号？您的订单信息显示是MU001航班（上海→北京），该航班当前状态正常，没有延误。  如果您指的是MU001航班，目前没有延误情况，请放心。如果"
+        },
+        {
+          "turn": 4,
+          "message": "MU203 升舱多少钱",
+          "route": "clarification",
+          "workflow": "order_flight",
+          "pending_action": {
+            "action": "change_seat",
+            "action_name": "change_seat",
+            "workflow": "seat",
+            "order_id": "order_001",
+            "status": "waiting_confirmation",
+            "created_user_turn": 1,
+            "expires_after_user_turns": 3,
+            "source": "explicit_seat_change_request",
+            "target_seat": "14A",
+            "current_seat": "12A"
+          },
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "您已有待确认的操作。如需继续，请明确说：确认换座。"
+        },
+        {
+          "turn": 5,
+          "message": "确认",
+          "route": "clarification",
+          "workflow": "order_flight",
+          "pending_action": null,
+          "write_action_executed": false,
+          "resolved_order_id": null,
+          "tools_executed": [],
+          "answer_preview": "之前的待确认操作已过期，请重新提出办理请求。"
+        }
+      ],
+      "latency_ms": 4726,
+      "checks_passed": true,
+      "check_details": []
+    }
+  ]
+}

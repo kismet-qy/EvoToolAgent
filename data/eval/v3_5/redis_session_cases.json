@@ -1,0 +1,51 @@
+{
+  "dataset": "redis_session_v3_5",
+  "description": "Redis session persistence — dialogue state survives session reload",
+  "requires_redis": true,
+  "cases": [
+    {
+      "case_id": "redis_001",
+      "description": "Seat pending + strong confirm after session reload",
+      "messages": ["帮我把 order_001 换到 14A", "确认"],
+      "expected": {
+        "final_write_action_executed": true,
+        "final_pending_null": true
+      }
+    },
+    {
+      "case_id": "redis_002",
+      "description": "Weak confirmation with pending_confirmation focus after reload",
+      "messages": ["帮我把 order_001 换到 14A", "是的"],
+      "expected": {
+        "final_write_action_executed": true
+      }
+    },
+    {
+      "case_id": "redis_003",
+      "description": "Pending clarification persists across reload",
+      "messages": ["退票", "order001"],
+      "expected": {
+        "turn2_pending_action_not_null": true,
+        "turn2_tools_include": ["calculate_refund"]
+      }
+    },
+    {
+      "case_id": "redis_004",
+      "description": "RAG interruption preserves pending, focus changes after reload",
+      "messages": ["帮我把 order_001 换到 14A", "MU201 有餐食吗", "是的"],
+      "expected": {
+        "turn3_write_action_executed": false,
+        "turn3_pending_action_not_null": true
+      }
+    },
+    {
+      "case_id": "redis_005",
+      "description": "Expired pending returns expired after reload",
+      "messages": ["帮我把 order_001 换到 14A", "MU201 有餐食吗", "MU801 延误了怎么办", "MU203 升舱多少钱", "确认"],
+      "expected": {
+        "final_write_action_executed": false,
+        "answer_contains": ["过期"]
+      }
+    }
+  ]
+}
