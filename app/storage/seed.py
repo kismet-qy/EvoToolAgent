@@ -16,6 +16,9 @@ SEED_STATES: dict[str, dict] = {
         "users": [
             {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
         ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
+        ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
              "destination": "Beijing",
@@ -36,6 +39,9 @@ SEED_STATES: dict[str, dict] = {
         "users": [
             {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
         ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
+        ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
              "destination": "Beijing", "departure_time": datetime(2024, 1, 15, 10, 0, 0),
@@ -50,6 +56,9 @@ SEED_STATES: dict[str, dict] = {
     "non_refundable": {
         "users": [
             {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
+        ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
         ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
@@ -66,6 +75,9 @@ SEED_STATES: dict[str, dict] = {
         "users": [
             {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
         ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
+        ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
              "destination": "Beijing", "departure_time": datetime(2099, 12, 31, 10, 0, 0),
@@ -81,6 +93,9 @@ SEED_STATES: dict[str, dict] = {
         "users": [
             {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
             {"id": "user_002", "name": "Bob", "email": "bob@example.com"},
+        ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
         ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
@@ -107,6 +122,9 @@ SEED_STATES: dict[str, dict] = {
     "duplicate_cancel": {
         "users": [
             {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
+        ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
         ],
         "flights": [
             {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",

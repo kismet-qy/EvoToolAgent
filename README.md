@@ -483,6 +483,33 @@ curl http://127.0.0.1:8000/health
 python scripts/check_backend_infra.py
 ```
 
+### PostgreSQL Local Verification (optional)
+
+SQLite is the default local DB. PostgreSQL is an opt-in local verification mode.
+
+```powershell
+# PowerShell: activate PostgreSQL (requires local PostgreSQL running)
+$env:DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/evotoolagent"
+
+# Check connection + table init
+python scripts/check_postgres_compat.py
+
+# Reset and seed
+python scripts/init_backend.py --reset
+python scripts/seed_db.py --reset
+
+# Run evals against PostgreSQL
+python scripts/run_smoke_eval.py
+# Expected: 17/17
+```
+
+To return to SQLite, unset `DATABASE_URL` or restore `.env` default:
+```
+DATABASE_URL=sqlite+aiosqlite:///./data/evotoolagent.db
+```
+
+See `.env.postgres.example` for a complete example configuration. Redis is not enabled in this phase.
+
 非零退出码表示启用的依赖不可用。不会启动服务器、不会运行 eval、不会填充数据。
 
 ### Docker Compose

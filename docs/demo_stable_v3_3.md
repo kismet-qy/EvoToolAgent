@@ -148,6 +148,22 @@ Expected: Both return refund amount only. No pending_action created.
 ```
 Expected: Returns "当前没有待确认的操作，请先告诉我要办理的业务。"
 
+## PostgreSQL Local Verification (optional)
+
+SQLite is the default local DB. PostgreSQL is an opt-in local verification mode. Business data and trace data are stored in PostgreSQL when enabled. Redis is not enabled in this phase.
+
+```powershell
+# PowerShell: activate PostgreSQL
+$env:DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/evotoolagent"
+
+python scripts/check_postgres_compat.py     # connection + table init
+python scripts/init_backend.py --reset       # reset and seed via init_backend
+python scripts/seed_db.py --reset            # reset and seed via seed_db
+python scripts/run_smoke_eval.py             # Expected: 17/17
+```
+
+To return to SQLite: unset `$env:DATABASE_URL` or restore `.env` default.
+
 ## Known Limits
 
 - This is a controlled airline customer service Agent Runtime, not an open-ended web browsing agent.

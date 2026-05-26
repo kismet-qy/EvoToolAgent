@@ -158,7 +158,27 @@ It demonstrates:
 | `scripts/run_gated_rag_chat_eval.py` | Gated RAG eval (12 cases) |
 | `scripts/run_order_aware_rag_eval.py` | Order-aware RAG eval (10 cases) |
 
-## 8. Next Phases
+## 8. PostgreSQL Local Verification
+
+SQLite is the default local DB. PostgreSQL is supported as an opt-in local verification path via `DATABASE_URL`:
+
+```powershell
+$env:DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/evotoolagent"
+python scripts/check_postgres_compat.py
+python scripts/seed_db.py --reset
+python scripts/run_smoke_eval.py
+```
+
+Key guarantees:
+- SQLite remains the default — no config change needed for local dev
+- PostgreSQL uses the same SQLAlchemy models, seed data, and eval harness
+- `asyncpg` is already in `requirements.txt`
+- `scripts/check_postgres_compat.py` verifies connection, table init, and row counts
+- `.env.postgres.example` provides a complete example configuration
+- Redis is not enabled in this phase
+- Docker is not part of this phase
+
+## 9. Next Phases
 
 - [ ] PostgreSQL + Redis + Docker local full-chain verification
 - [ ] MCP for agent-to-agent communication
