@@ -1,59 +1,65 @@
-# EvoToolAgent — Interview Talk Track
+# EvoToolAgent — 面试话术
 
-## 30-Second Pitch
+## 30 秒电梯演讲
 
-EvoToolAgent is a controlled Tool-use Agent Runtime for airline customer service. It handles order queries, refunds, seat changes, cabin upgrades, and flight knowledge questions across multi-turn conversations. Unlike a simple LLM wrapper, it enforces safety through pending confirmation, dialogue state tracking, and deterministic workflows. Dangerous write operations never execute directly from LLM output. The system includes PostgreSQL, Redis, MCP integration, and a 10-suite deterministic eval framework.
+EvoToolAgent 是一个面向航空客服的受控 Tool-use Agent 运行时系统。它能在多轮对话中处理订单查询、退票、换座、升舱和航班知识问答。和简单的 LLM 包装不同，它通过 pending confirmation、对话状态跟踪和确定性工作流来保障安全——危险写操作永远不会从 LLM 输出直接执行。系统包含 PostgreSQL、Redis、MCP 集成，以及 10 层确定性评测框架。
 
-## 2-Minute Architecture
+## 2 分钟架构说明
 
-The system runs on FastAPI, accepting requests through `/chat` or via MCP's `airline_chat` tool. Each request flows through: input normalization → strong confirmation gate → slot-filling → dialogue state check → intent routing → workflow dispatch. Business tools (order, flight, seat, refund, upgrade) operate through SQLAlchemy async with PostgreSQL or SQLite. Offline flight knowledge RAG uses metadata_keyword and BM25 retrieval. Session state (pending_action, dialogue_focus) persists through MemoryStore or Redis. Per-turn traces are written to an independent DB session. A 10-suite deterministic eval framework validates every layer.
+系统运行在 FastAPI 上，通过 `/chat` 或 MCP 的 `airline_chat` 工具接收请求。每个请求经过：输入归一化 → 强确认门控 → 槽位填充 → 对话状态检查 → 意图路由 → 工作流调度。业务工具（订单、航班、座位、退款、升舱）通过 SQLAlchemy async 操作 PostgreSQL 或 SQLite。离线航班知识 RAG 使用 metadata_keyword 和 BM25 检索。会话状态（pending_action、dialogue_focus）通过 MemoryStore 或 Redis 持久化。每轮对话的 Trace 写入独立 DB 会话。10 层确定性评测框架验证每一层。
 
-## 5-Minute Deep Dive
+## 5 分钟深潜
 
-### Request Flow for "帮我把 order_001 换到 14A"
+### "帮我把 order_001 换到 14A"的请求流程
 
-1. Session loaded from Redis/Memory → normalization extracts action_type=seat_change, target_seat=14A
-2. Strong confirmation gate: not triggered (no "确认" keyword)
-3. Dialogue state: no existing focus
-4. Router: action_prepare/seat → dispatches to seat_change_workflow
-5. Workflow: get_order_info → get_seat_map → seat 14A available → create pending_action
-6. `set_pending_action_with_focus` atomically sets pending_action AND dialogue_focus=pending_confirmation
-7. Answer: "已将找到座位14A，请确认是否换座"
+1. 从 Redis/Memory 加载会话 → 归一化提取 action_type=seat_change, target_seat=14A
+2. 强确认门控：未触发（没有"确认"关键词）
+3. 对话状态：无现有 focus
+4. 路由器：action_prepare/seat → 调度到 seat_change_workflow
+5. 工作流：get_order_info → get_seat_map → 座位 14A 可用 → 创建 pending_action
+6. `set_pending_action_with_focus` 原子地设置 pending_action 和 dialogue_focus=pending_confirmation
+7. 回答："已找到座位14A，请确认是否换座"
 
-### Why pending_action and dialogue_focus Are Separated
+### 为什么 pending_action 和 dialogue_focus 是分开的
 
-`pending_action` tracks WHAT operation needs confirmation. `dialogue_focus` tracks WHAT the last assistant response was about. They can diverge: after a RAG interruption, pending_action still exists (seat change pending), but dialogue_focus becomes non_pending_interruption. This prevents "是的" from accidentally executing the old pending.
+`pending_action` 跟踪**什么操作**需要确认。`dialogue_focus` 跟踪上一条助理回复**关于什么**。它们可以不同：RAG 插话后，pending_action 仍然存在（换座待确认），但 dialogue_focus 变成了 non_pending_interruption。这防止"是的"意外执行旧的 pending。
 
-### Weak Confirmation Safety
+### 弱确认安全
 
-Weak confirmation ("是的", "对", "可以") only executes when dialogue_focus.type is "pending_confirmation". After a RAG/general_chat turn, focus changes to "non_pending_interruption", blocking weak confirmation. The user must say "确认换座" (strong confirmation) to execute.
+弱确认（"是的"、"对"、"可以"）仅在 dialogue_focus.type 为 "pending_confirmation" 时执行。RAG/通用聊天轮次后，focus 变为 "non_pending_interruption"，阻止弱确认。用户必须说"确认换座"（强确认）才能执行。
 
-### Redis: What It Adds and What Broke
+### Redis：加了什么，坏了什么
 
-Redis stores session state across process restarts. During development, we found that Redis session keys from previous eval runs polluted subsequent tests. We added `clear_eval_sessions()` that scans for known eval prefixes and deletes them before each suite runs.
+Redis 跨进程重启存储会话状态。开发过程中发现：之前 eval 运行的 Redis session key 污染了后续测试。我们加了 `clear_eval_sessions()`，在每套 eval 运行前扫描已知 eval 前缀并删除。
 
-### PostgreSQL: What It Exposed
+### PostgreSQL：暴露了什么问题
 
-SQLite doesn't enforce foreign keys by default. PostgreSQL does. Our seed data had orders referencing passenger_001 without creating the passenger row first. PostgreSQL rejected the insert. We fixed seed insertion order (users → passengers → flights → orders) and added `reset_database` deletion order (child tables before parent tables).
+SQLite 默认不强制外键。PostgreSQL 强制。我们的 seed 数据在创建 passenger_001 之前就在 orders 中引用了它。PostgreSQL 拒绝插入。我们修复了 seed 插入顺序（users → passengers → flights → orders），并修正了 reset_database 的删除顺序（子表先于父表）。
 
-### MCP: Why Dangerous Write Tools Are Not Exposed
+### MCP：为什么不暴露危险写工具
 
-If we exposed `change_seat` directly as an MCP tool, an external agent could bypass the entire safety mechanism: no pending confirmation, no dialogue focus tracking, no expiration, no trace. Instead, we expose `airline_chat` which routes through the full Agent Runtime — preserving all safety guarantees.
+如果直接暴露 `change_seat` 作为 MCP 工具，外部 agent 可以绕过整个安全机制：没有 pending confirmation、没有 dialogue focus 跟踪、没有过期处理、没有 trace。所以我们暴露 `airline_chat`，它通过完整的 Agent Runtime 路由——保留所有安全保障。
 
-### Eval Design Philosophy
+### 评测设计哲学
 
-We don't use LLM-as-judge. Every check is deterministic: route classification, tool calls, write_action_executed, pending_action state, DB state assertions. Formal Eval tests 87 fixed semantic variants. Tau-style Eval runs 20 tasks × 3 trials with a rule-based user simulator and policy checks. This is tau-bench-inspired, not official tau-bench.
+我们不用 LLM 做裁判。每个检查都是确定性的：路由分类、工具调用、write_action_executed、pending_action 状态、DB 状态断言。Formal Eval 测试 87 个固定语义变体。Tau-style Eval 用基于规则的用户模拟器运行 20 个任务 × 3 次试验，进行 policy 检查和 pass^k 一致性验证。这是 tau-bench 风格评测，非官方 tau-bench。
 
-## Interview Q&A
+## 面试问答
 
 **这个项目和普通 workflow 有什么区别？**
-普通 workflow 是固定规则：A→B→C。我们的 Agent 需要理解用户多变的自然语言输入（"退票", "帮我把这个票退了", "这票不坐了帮我退掉"），在运行时动态路由到正确的 workflow，同时跟踪多轮对话状态。
+普通 workflow 是固定规则：A→B→C。我们的 Agent 需要理解用户多变的自然语言输入（"退票"、"帮我把这个票退了"、"这票不坐了帮我退掉"），在运行时动态路由到正确的 workflow，同时跟踪多轮对话状态。
 
 **这个项目为什么算 Agent？**
 因为它具备：环境感知（session、DB、RAG）、自主决策（路由、focus 管理）、工具使用（6 类业务工具 + RAG）、多轮记忆（dialogue state）、安全约束（pending confirmation）。
 
 **为什么不能让 LLM 直接调用 cancel_order？**
 LLM 可能在用户说"退票能退多少钱"时误调用取消，或者在 RAG 问答后误把"是的"当成退票确认。我们的系统通过 pending confirmation 和 dialogue_focus 双重门控防止这类误操作。
+
+**为什么需要 pending_action？**
+它是危险操作的"待执行凭证"。没有它，系统无法区分"用户只是问问"和"用户真的要执行"。pending_action 有过期机制，防止遗留确认被误触发。
+
+**为什么需要 dialogue_focus？**
+因为对话焦点决定了弱确认的语义。"是的"在换座确认提示后是确认，在 RAG 回答后是对 RAG 的回应。没有 dialogue_focus，弱确认就是歧义的。
 
 **为什么长期记忆不能替代 dialogue state？**
 Mem0 等长期记忆是模糊的、语义的，适合"上次聊过什么"。但 dialogue_focus 需要精确到"上一轮助理是否在问确认换座"——这需要确定性状态机，不能靠 embedding 相似度。

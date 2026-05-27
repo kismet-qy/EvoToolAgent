@@ -1,22 +1,22 @@
-# Version v3.8-final-eval-suite
+# 版本 v3.8-final-eval-suite
 
-**Date**: 2026-05-27
+**日期**：2026-05-27
 
-## Stable Capabilities
+## 稳定能力
 
-- Full /chat Agent Runtime with 6 business tools
-- Dialogue State Manager (pending_action, dialogue_focus, pending_clarification, expired_pending_action)
-- Strong/weak/focus-matched confirmation safety
-- Offline Flight RAG (direct + order-aware)
-- PostgreSQL verification mode
-- Redis session store with TTL
-- MCP stdio server (5 tools, safe boundary)
-- Per-turn trace logging
-- 10-suite deterministic eval framework
+- 完整的 /chat Agent Runtime，6 类业务工具
+- 对话状态管理器（pending_action、dialogue_focus、pending_clarification、expired_pending_action）
+- 强确认 / 弱确认 / 焦点匹配确认安全机制
+- 离线航班 RAG（直接 + 订单感知）
+- PostgreSQL 验证模式
+- Redis 会话存储（带 TTL）
+- MCP stdio 服务器（5 工具，安全边界）
+- 每轮 Trace 日志
+- 10 层确定性评测框架
 
-## Final Eval Results
+## 最终评测结果
 
-| Suite | Result |
+| 评测套件 | 结果 |
 |---|---|
 | Smoke Eval | 17/17 |
 | Dialogue State Eval | 10/10 |
@@ -27,9 +27,9 @@
 | Redis Session Eval | 5/5 |
 | MCP Tools Eval | 15/15 |
 | Formal Eval V3.7 | 87/87 |
-| Tau-style Eval V3.8 | tasks 20/20 pass^3; trials 60/60 |
+| Tau-style Eval V3.8 | 任务 20/20 pass^3; 试验 60/60 |
 
-## Quick Start
+## 快速启动
 
 ```bash
 pip install -r requirements.txt
@@ -37,7 +37,7 @@ python scripts/seed_db.py --reset
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Eval Commands
+## 评测命令
 
 ```bash
 python scripts/run_eval_suite_summary.py
@@ -48,18 +48,18 @@ python scripts/run_formal_eval.py
 python scripts/run_tau_style_eval.py
 ```
 
-## Known Notes
+## 已知说明
 
-- RAG Scale has one ambiguous case (expectation issue, not retriever bug)
-- Tau-style eval is tau-bench-inspired, not official tau-bench
-- Some colloquial expressions documented as future intent-expansion work
-- Qdrant shutdown warning does not affect results
+- RAG Scale 有一个预期模糊的 case（期望问题，非检索器 bug）
+- Tau-style Eval 是 tau-bench 风格评测，非官方 tau-bench
+- 部分口语化表达已记录为后续意图扩展工作
+- Qdrant 关机警告不影响评测结果
 
-## Next Possible Phases
+## 可能的后续阶段
 
-- Intent paraphrase expansion (colloquial refund/seat/upgrade phrases)
-- LLM-based user simulator for Tau-style eval
-- Official tau-bench adapter
-- Remote MCP HTTP/SSE transport
-- Docker production profile full verification
-- Auth/permission layer
+- 意图改写扩展（口语化退票/换座/升舱表达）
+- 基于 LLM 的用户模拟器（Tau-style Eval）
+- 官方 tau-bench 适配器
+- 远程 MCP HTTP/SSE 传输
+- Docker 生产配置完整验证
+- 认证/权限层

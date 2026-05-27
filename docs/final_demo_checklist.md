@@ -1,98 +1,98 @@
-# Final Demo Checklist — EvoToolAgent v3.8
+# 最终演示清单 — EvoToolAgent v3.8
 
-## Prerequisites
+## 前置条件
 
 ```bash
 python scripts/seed_db.py --reset
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000 for the chat UI.
+打开 http://127.0.0.1:8000 进入聊天界面。
 
 ---
 
-## Demo Flows
+## 演示流程
 
-### 1. General Chat
+### 1. 通用聊天
 **你好**
-→ Greeting with capability introduction.
+→ 返回问候语和功能介绍。
 
-### 2. Order Query
+### 2. 订单查询
 **查一下 order_001**
-→ Returns order_001 details: flight_no MU001, seat 12A, status active, cabin economy.
+→ 返回 order_001 详情：航班 MU001，座位 12A，状态 active，经济舱。
 
-### 3. Refund Slot Filling (focus-matched action confirm)
+### 3. 退票填槽（焦点匹配确认）
 ```
 退票
 order001
 退票
 ```
-→ Turn1: asks for order_id. Turn2: creates cancel pending + shows refund amount. Turn3: executes cancel_order (focus-matched action confirmation).
+→ 第1轮：要求提供订单号。第2轮：创建退票 pending + 显示退款金额。第3轮：执行 cancel_order（焦点匹配动作确认）。
 
-### 4. Refund Explicit Confirm
+### 4. 退票显式确认
 ```
 退票
 order001
 确认
 ```
-→ Turn1: asks for order_id. Turn2: creates cancel pending. Turn3: strong confirmation executes cancel_order.
+→ 第1轮：要求提供订单号。第2轮：创建退票 pending。第3轮：强确认执行退票。
 
-### 5. Implicit Ticket
+### 5. 隐式引用退票
 ```
 查一下 order_001
 帮我把这个票退了
 是的
 ```
-→ Turn1: queries order. Turn2: creates cancel pending for the implicit ticket. Turn3: weak confirmation executes cancel.
+→ 第1轮：查询订单。第2轮：为隐式引用的订单创建退票 pending。第3轮：弱确认执行退票。
 
-### 6. Seat Weak Confirmation
+### 6. 换座弱确认
 ```
 帮我把 order_001 换到 14A
 是的
 ```
-→ Turn1: creates seat pending + asks confirmation. Turn2: weak confirmation executes change_seat (focus=pending_confirmation).
+→ 第1轮：创建换座 pending + 请求确认。第2轮：弱确认执行换座（focus=pending_confirmation）。
 
-### 7. Seat RAG Interruption
+### 7. 换座 RAG 插话
 ```
 帮我把 order_001 换到 14A
 MU201 有餐食吗
 是的
 确认换座
 ```
-→ Turn1: seat pending created. Turn2: RAG answer. Turn3: "是的" does NOT execute (weak confirm blocked by interruption). Turn4: "确认换座" executes change_seat.
+→ 第1轮：创建换座 pending。第2轮：RAG 回答。第3轮："是的"不执行（弱确认被插话阻止）。第4轮："确认换座"执行换座。
 
-### 8. Order-aware RAG
+### 8. 订单感知 RAG
 ```
 order_001 有餐食吗
 order_001 行李能带多少
 ```
-→ Both resolve order_001 → flight_no → RAG answer with source citation.
+→ 两个都解析 order_001 → flight_no → RAG 回答 + 来源引用。
 
-### 9. Query-Only Refund
+### 9. 只读退票咨询
 ```
 order_001 退票能退多少钱
 ```
-→ Returns refund amount only. No pending_action created. No cancel_order.
+→ 仅返回退款金额。不创建 pending_action。不执行 cancel_order。
 
-### 10. No Pending Confirmation
+### 10. 无待确认操作
 ```
 确认
 ```
-→ Returns "当前没有待确认的操作，请先告诉我要办理的业务。"
+→ 返回"当前没有待确认的操作，请先告诉我要办理的业务。"
 
-### 11. MCP Flow (via MCP client)
+### 11. MCP 流程（通过 MCP 客户端）
 ```
 airline_chat(session_id="mcp_demo", message="帮我把 order_001 换到 14A")
-→ returns confirmation prompt, pending_action exists
+→ 返回确认提示，pending_action 存在
 
 airline_chat(session_id="mcp_demo", message="确认")
-→ executes change_seat, write_action_executed=true
+→ 执行换座，write_action_executed=true
 ```
 
-## Eval Quick Check
+## 评测快速检查
 
 ```bash
 python scripts/run_eval_suite_summary.py
 ```
 
-Expected: all 10 suites PASS.
+预期：全部 10 套 PASS。

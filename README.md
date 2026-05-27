@@ -1,117 +1,115 @@
 # EvoToolAgent
 
-**Controlled Tool-use Agent Runtime for Airline Customer Service**
+**面向航空客服业务的受控 Tool-use Agent 后端系统**
 
-EvoToolAgent：面向航空客服业务的受控 Tool-use Agent 后端系统
+基于 FastAPI 的航空客服 Agent Runtime，支持多轮对话状态管理、安全工具执行、离线 RAG、PostgreSQL、Redis 会话持久化、MCP 集成、Trace 日志和分层确定性评测。
 
-A FastAPI-based airline customer-service Agent Runtime supporting multi-turn dialogue state management, safe tool execution, offline RAG, PostgreSQL, Redis session persistence, MCP integration, trace logging, and layered deterministic evaluation.
+## 解决什么问题
 
-## What Problem It Solves
+真正的客服系统不能只是回答问题。它需要查询订单、计算退款、换座、取消订单、升舱、回答航班知识问题。但 LLM 不能直接安全地执行数据库写操作——它可能把"退票能退多少钱"误解为取消请求，或者在 RAG 回答后把"是的"当成换座确认。
 
-Real customer service agents need to query orders, calculate refunds, change seats, cancel orders, upgrade cabins, and answer flight knowledge questions. An LLM alone cannot safely execute database writes — it may misinterpret "退票能退多少钱" as a cancellation request, or treat "是的" after a RAG answer as confirmation of a pending seat change.
+EvoToolAgent 通过 **pending confirmation（待确认操作）**、**dialogue state tracking（对话状态跟踪）** 和 **deterministic workflows（确定性工作流）** 来解决这个问题。危险写操作永远不会直接从原始用户意图执行。每个状态变更都必须通过显式确认门控。
 
-EvoToolAgent solves this through **pending confirmation**, **dialogue state tracking**, and **deterministic workflows**. Dangerous write actions never execute directly from raw user intent. Every state change passes through an explicit confirmation gate.
+## 核心功能
 
-## Core Features
+- 通用聊天、订单查询、航班查询
+- 换座（需确认）
+- 退票咨询（只读，不创建 pending）
+- 退票/取消（需确认）
+- 升舱（需确认）
+- 直接航班 RAG（航班号 + 知识查询）
+- 订单感知 RAG（订单号 → 航班号 → RAG）
+- 对话状态管理器（pending_action、dialogue_focus、pending_clarification、expired_pending_action）
+- Trace 日志（每轮记录 normalized_input、route、tools、pending 生命周期）
+- PostgreSQL 验证模式
+- Redis 会话存储（带 TTL）
+- MCP 安全工具接口
+- 10 层确定性评测框架
 
-- General chat, order query, flight query
-- Seat change with pending confirmation
-- Refund inquiry (query-only, no pending)
-- Refund/cancel with pending confirmation
-- Cabin upgrade with pending confirmation
-- Direct Flight RAG (flight_no + knowledge query)
-- Order-aware RAG (order_id → flight_no → RAG)
-- Dialogue State Manager (pending_action, dialogue_focus, pending_clarification, expired_pending_action)
-- Trace logging (per-turn normalized_input, route, tools, pending lifecycle)
-- PostgreSQL verified mode
-- Redis session store with TTL
-- MCP safe tool interface
-- 10-suite deterministic eval framework
-
-## Architecture
+## 架构
 
 ```
-Frontend / MCP Client
+前端 / MCP 客户端
   ↓
-FastAPI /chat or MCP airline_chat
+FastAPI /chat 或 MCP airline_chat
   ↓
 Agent Runtime
-  ├── Input normalization
-  ├── Strong confirmation priority gate
-  ├── Slot-filling (pending_clarification)
-  ├── Dialogue State Manager
-  ├── Intent Router / RAG Gate
-  └── Workflow Dispatch
-        ├── Business Tools (order, flight, seat, refund, upgrade)
-        └── RAG Retriever (metadata_keyword / BM25)
+  ├── 输入归一化
+  ├── 强确认优先级门控
+  ├── 槽位填充（pending_clarification）
+  ├── 对话状态管理器
+  ├── 意图路由 / RAG 门控
+  └── 工作流调度
+        ├── 业务工具（order, flight, seat, refund, upgrade）
+        └── RAG 检索器（metadata_keyword / BM25）
               ↓
 PostgreSQL / SQLite  +  Redis / Memory Session  +  Trace DB
               ↓
-Eval Harness (10 suites, deterministic checks)
+评测框架（10 层，确定性检查）
 ```
 
-See [docs/architecture.md](docs/architecture.md) for Mermaid diagrams.
+架构图见 [docs/architecture.md](docs/architecture.md)。
 
-## Dialogue State Manager
+## 对话状态管理器
 
-| State | Purpose |
+| 状态 | 用途 |
 |---|---|
-| `pending_action` | Dangerous operation waiting for confirmation. Has `created_user_turn` and `expires_after_user_turns`. |
-| `pending_clarification` | Slot-filling when system needs missing info (e.g. order_id for refund). |
-| `dialogue_focus` | What the assistant's last response was about: `pending_confirmation`, `non_pending_interruption`, `rag_answered`, `slot_filling`. |
-| `expired_pending_action` | Recently expired pending, consumed by strong confirmation for explicit "已过期" response. |
+| `pending_action` | 等待确认的危险操作。包含 `created_user_turn` 和 `expires_after_user_turns`。 |
+| `pending_clarification` | 系统需要补充信息时的槽位填充（如退票需要订单号）。 |
+| `dialogue_focus` | 上一条助理回复关注的话题：`pending_confirmation`、`non_pending_interruption`、`rag_answered`、`slot_filling`。 |
+| `expired_pending_action` | 最近过期的 pending，由强确认消费后返回显式"已过期"消息。 |
 
-### Confirmation Types
+### 确认类型
 
-**Strong confirmation** (always executes valid pending):
+**强确认**（始终执行有效 pending）：
 确认 / 确认退票 / 确认换座 / 确认升舱 / 确认取消 / 执行吧
 
-**Weak confirmation** (executes only when dialogue_focus == pending_confirmation):
+**弱确认**（仅在 dialogue_focus == pending_confirmation 时执行）：
 是的 / 是 / 对 / 可以 / 好的 / 嗯
 
-**Focus-matched action confirmation** (action words match pending workflow):
-退票 (when refund focus), 换座 (when seat focus), 升舱 (when upgrade focus)
+**焦点匹配动作确认**（动作词匹配 pending 工作流）：
+退票（当 refund 焦点）、换座（当 seat 焦点）、升舱（当 upgrade 焦点）
 
-### Key Rules
+### 关键规则
 
-- Strong confirmation runs at the very beginning of handle_message — before slot-filling, RAG, task gateway.
-- Weak confirmation executes only when dialogue_focus.type == "pending_confirmation".
-- After RAG/general_chat interruption, dialogue_focus changes to "non_pending_interruption" — weak confirmation is blocked.
-- Dangerous writes NEVER execute directly. Always require pending confirmation.
+- 强确认在 handle_message 最前面运行——先于槽位填充、RAG、task gateway。
+- 弱确认仅在 dialogue_focus.type == "pending_confirmation" 时执行。
+- RAG/通用聊天插话后，dialogue_focus 变为 "non_pending_interruption"——弱确认被阻止。
+- 危险写操作永远不会直接执行。始终需要 pending confirmation。
 
-## Safety Design
+## 安全设计
 
-- `change_seat`, `cancel_order`, `execute_upgrade` require pending confirmation — never called directly from LLM output.
-- Query-only refund ("退票能退多少钱") does not create a pending_action.
-- Invalid order_id ("order_999") does not fallback to another order.
-- RAG paths are read-only — never execute tools or modify DB.
-- MCP does not expose dangerous write tools directly — they must go through `airline_chat`.
-- Expired pending returns explicit "已过期" message.
+- `change_seat`、`cancel_order`、`execute_upgrade` 需要 pending confirmation——从不从 LLM 输出直接调用。
+- 只读退票咨询（"退票能退多少钱"）不创建 pending_action。
+- 无效订单号（"order_999"）不回退到其他订单。
+- RAG 路径只读——从不执行业务工具或修改数据库。
+- MCP 不直接暴露危险写工具——必须通过 `airline_chat`。
+- 过期 pending 返回显式"已过期"消息。
 
-## RAG Design
+## RAG 设计
 
-Two gated RAG integration modes:
+两种门控 RAG 集成模式：
 
-| Mode | Trigger | Mechanism |
+| 模式 | 触发条件 | 机制 |
 |---|---|---|
-| Direct Flight RAG | User provides explicit flight_no | RAG gate checks safety conditions → query offline knowledge |
-| Order-aware RAG | User provides order_id | Resolve order → flight_no → RAG gate → query with flight_no prefix |
+| 直接航班 RAG | 用户提供显式 flight_no | RAG 门控检查安全条件 → 查询离线知识 |
+| 订单感知 RAG | 用户提供 order_id | 解析订单 → flight_no → RAG 门控 → 航班号前缀查询 |
 
-200-record synthetic flight knowledge corpus. Two retriever backends: `metadata_keyword` (default) and `bm25` (local, no external deps).
+200 条合成航班知识语料。两种检索器后端：`metadata_keyword`（默认）和 `bm25`（本地，无外部依赖）。
 
-## Infrastructure
+## 基础设施
 
-| Component | Default | Optional |
+| 组件 | 默认 | 可选 |
 |---|---|---|
-| Database | SQLite | PostgreSQL (verified) |
-| Session Store | Memory | Redis with TTL (verified) |
-| MCP Server | stdio | — |
+| 数据库 | SQLite | PostgreSQL（已验证） |
+| 会话存储 | Memory | Redis + TTL（已验证） |
+| MCP 服务器 | stdio | — |
 
-See `.env.postgres.example` and `.env.redis.example` for optional configurations.
+可选配置见 `.env.postgres.example` 和 `.env.redis.example`。
 
-## Eval Results
+## 评测结果
 
-| Eval Suite | Result |
+| 评测套件 | 结果 |
 |---|---|
 | Smoke Eval | **17/17** |
 | Dialogue State Eval | **10/10** |
@@ -128,7 +126,7 @@ See `.env.postgres.example` and `.env.redis.example` for optional configurations
 python scripts/run_eval_suite_summary.py
 ```
 
-## Quick Start
+## 快速开始
 
 ```bash
 pip install -r requirements.txt
@@ -136,11 +134,11 @@ python scripts/seed_db.py --reset
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000 for the chat UI.
+打开 http://127.0.0.1:8000 进入聊天界面。
 
-## Eval Commands
+## 评测命令
 
-**Core regression:**
+**核心回归：**
 ```bash
 python scripts/seed_db.py --reset
 python scripts/run_smoke_eval.py
@@ -148,20 +146,20 @@ python scripts/run_dialogue_state_eval.py
 python scripts/run_session_context_eval.py
 ```
 
-**RAG:**
+**RAG：**
 ```bash
 RAG_GATED_INTEGRATION_ENABLED=true python scripts/run_gated_rag_chat_eval.py
 RAG_GATED_INTEGRATION_ENABLED=true python scripts/run_order_aware_rag_eval.py
 python scripts/run_rag_scale_eval.py
 ```
 
-**Expanded:**
+**扩展评测：**
 ```bash
 python scripts/run_formal_eval.py
 python scripts/run_tau_style_eval.py
 ```
 
-**Infrastructure:**
+**基础设施：**
 ```bash
 python scripts/check_postgres_compat.py
 USE_REDIS_SESSION=true python scripts/run_redis_session_eval.py
@@ -169,39 +167,39 @@ python scripts/run_mcp_tools_eval.py
 python scripts/mcp_server.py
 ```
 
-## Documentation
+## 文档
 
-| Doc | Content |
+| 文档 | 内容 |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | Architecture diagrams (Mermaid) |
-| [docs/final_project_summary.md](docs/final_project_summary.md) | Full project overview |
-| [docs/eval_system_overview.md](docs/eval_system_overview.md) | Eval system architecture |
-| [docs/interview_talk_track.md](docs/interview_talk_track.md) | Interview Q&A |
-| [docs/resume_bullets.md](docs/resume_bullets.md) | Resume bullets (CN/EN) |
-| [docs/final_demo_checklist.md](docs/final_demo_checklist.md) | Demo flows |
-| [docs/known_limitations.md](docs/known_limitations.md) | Known limitations |
-| [docs/mcp_integration.md](docs/mcp_integration.md) | MCP integration |
-| [docs/demo_stable_v3_3.md](docs/demo_stable_v3_3.md) | Demo stable version |
+| [docs/architecture.md](docs/architecture.md) | 架构图（Mermaid） |
+| [docs/final_project_summary.md](docs/final_project_summary.md) | 完整项目概览 |
+| [docs/eval_system_overview.md](docs/eval_system_overview.md) | 评测体系架构 |
+| [docs/interview_talk_track.md](docs/interview_talk_track.md) | 面试话术与问答 |
+| [docs/resume_bullets.md](docs/resume_bullets.md) | 简历要点（中英） |
+| [docs/final_demo_checklist.md](docs/final_demo_checklist.md) | 演示流程 |
+| [docs/known_limitations.md](docs/known_limitations.md) | 已知限制 |
+| [docs/mcp_integration.md](docs/mcp_integration.md) | MCP 集成 |
+| [docs/demo_stable_v3_3.md](docs/demo_stable_v3_3.md) | Demo 稳定版 |
 
-## Known Limitations
+## 已知限制
 
-- Not official tau-bench — tau-bench-style domain evaluation with rule-based simulation.
-- RAG is offline/local synthetic data, not live web search.
-- No auth/permission layer yet.
-- Some colloquial expressions documented as future intent-expansion work.
-- Qdrant shutdown warning from mem0 dependency does not affect results.
+- 非官方 tau-bench——是 tau-bench 风格领域评测，基于规则模拟。
+- RAG 为离线合成数据，非实时航班信息。
+- 暂无认证/权限层。
+- 部分口语化表达暂未覆盖，已记录为后续意图扩展工作。
+- mem0 依赖的 Qdrant 关机警告不影响评测结果。
 
-See [docs/known_limitations.md](docs/known_limitations.md) for full list.
+详见 [docs/known_limitations.md](docs/known_limitations.md)。
 
-## Technical Stack
+## 技术栈
 
-| Layer | Technology |
+| 层 | 技术 |
 |---|---|
-| Framework | FastAPI + Uvicorn |
-| LLM | DeepSeek API (OpenAI-compatible) |
-| Database | SQLite (default) / PostgreSQL (verified) |
-| Session | Memory (default) / Redis (verified) |
+| 框架 | FastAPI + Uvicorn |
+| LLM | DeepSeek API（OpenAI 兼容协议） |
+| 数据库 | SQLite（默认）/ PostgreSQL（已验证） |
+| 会话 | Memory（默认）/ Redis（已验证） |
 | ORM | SQLAlchemy 2.0 async |
 | MCP | mcp >= 1.0.0 stdio server |
-| RAG | metadata_keyword / BM25 retrievers |
-| Eval | 10-suite deterministic harness |
+| RAG | metadata_keyword / BM25 检索器 |
+| 评测 | 10 层确定性评测框架 |
