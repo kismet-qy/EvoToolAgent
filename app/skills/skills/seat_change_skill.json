@@ -1,0 +1,38 @@
+{
+  "skill_id": "seat_change",
+  "name": "换座",
+  "version": "1.0",
+  "description": "座位查询与换座。危险写操作 change_seat 必须经过 pending confirmation。弱确认仅在 dialogue_focus=pending_confirmation 时有效。",
+  "domain": "airline",
+  "workflows": ["seat"],
+  "trigger_examples": ["帮我把 order_001 换到 14A", "order_001 换座 14C", "我要换座 order_001 14A"],
+  "query_only_examples": ["order_001 有哪些可换座位", "order_001 靠窗座位有哪些"],
+  "execution_examples": ["帮我把 order_001 换到 14A -> 确认", "帮我把 order_001 换到 14A -> 是的", "帮我把 order_001 换到 14A -> 换座"],
+  "allowed_tools": ["get_order_info", "get_flight_info", "get_seat_map", "change_seat"],
+  "dangerous_tools": ["change_seat"],
+  "forbidden_direct_tools": ["change_seat"],
+  "requires_confirmation": true,
+  "confirmation_rules": [
+    "强确认（确认/确认换座/执行吧）可直接执行 valid pending",
+    "弱确认（是的/对/可以/好的）仅在 dialogue_focus=pending_confirmation 时执行",
+    "RAG/general 插话后 focus 变为 non_pending_interruption，弱确认不能执行旧 pending",
+    "问候/社交短词（你好/谢谢）不是确认，应路由为 general_chat 并保留 pending"
+  ],
+  "state_keys": ["pending_action", "dialogue_focus", "last_order_id", "last_seat", "seat_workflow_stage"],
+  "safety_rules": [
+    "change_seat must not run before confirmation",
+    "weak confirmation only valid when dialogue_focus is pending_confirmation",
+    "RAG/general interruption must overwrite dialogue_focus but preserve pending_action",
+    "seat target must be explicit and valid",
+    "greeting/social short messages must not count as confirmation"
+  ],
+  "failure_modes": [
+    "focus overwrite race: build_dialogue_focus_from_response overwrites pending_confirmation set by set_pending_action_with_focus",
+    "DB isolation: seed not committed before handle_message, order_001 not found -> clarification",
+    "口语化 改到 not in execution patterns"
+  ],
+  "related_eval_suites": ["smoke_eval", "dialogue_state_eval", "formal_eval_v3_7", "tau_style_eval_v3_8"],
+  "related_eval_cases": ["dial_003", "dial_004", "dial_005", "dial_010", "formal_020-032", "tau_air_008-011"],
+  "future_runtime_use": "skill-aware router: seat intent -> seat workflow -> seat_change_skill guard",
+  "owner": "agent_runtime"
+}

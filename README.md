@@ -125,6 +125,17 @@ python scripts/check_chat_stream.py
 
 现有的同步 `POST /chat` 保持不变。详见 [docs/streaming_v3_9.md](docs/streaming_v3_9.md)。
 
+### Skill Registry + EvalTriageSubAgent（v4.0）
+
+零运行时元数据层。6 个 Skill Spec（退票/换座/升舱/RAG/安全确认/MCP 接口），结构化记录工具白名单、危险工具、确认规则、安全约束和 eval 链接。EvalTriageSubAgent 用确定性规则自动分类评测失败。
+
+```bash
+python scripts/check_skill_registry.py       # 校验 skill 元数据
+python scripts/run_eval_triage_agent.py       # 自动分类 eval 失败
+```
+
+详见 [docs/skill_registry_v4_0.md](docs/skill_registry_v4_0.md)、[docs/subagents_v4_0.md](docs/subagents_v4_0.md)、[docs/future_skill_runtime_plan.md](docs/future_skill_runtime_plan.md)。
+
 ## 评测结果
 
 | 评测套件 | 结果 |

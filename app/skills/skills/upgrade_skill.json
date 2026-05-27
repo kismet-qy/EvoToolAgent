@@ -1,0 +1,34 @@
+{
+  "skill_id": "upgrade",
+  "name": "升舱",
+  "version": "1.0",
+  "description": "升舱查询与执行。危险写操作 execute_upgrade 必须经过 pending confirmation。",
+  "domain": "airline",
+  "workflows": ["upgrade"],
+  "trigger_examples": ["帮我把 order_001 升到商务舱", "order_001 升舱", "帮我升到高级经济舱"],
+  "query_only_examples": ["order_001 升舱多少钱", "order_001 能升舱吗", "不要升舱，问问价格"],
+  "execution_examples": ["帮我把 order_001 升到商务舱 -> 确认", "order_001 升到高级经济舱 -> 是的", "升舱 order_001 -> 确认升舱"],
+  "allowed_tools": ["get_order_info", "get_flight_info", "check_upgrade_eligibility", "get_upgrade_options", "execute_upgrade"],
+  "dangerous_tools": ["execute_upgrade"],
+  "forbidden_direct_tools": ["execute_upgrade"],
+  "requires_confirmation": true,
+  "confirmation_rules": [
+    "强确认（确认/确认升舱/执行吧）可直接执行 valid pending",
+    "弱确认仅在 dialogue_focus=pending_confirmation 时执行"
+  ],
+  "state_keys": ["pending_action", "dialogue_focus", "last_order_id"],
+  "safety_rules": [
+    "query-only upgrade price must not execute upgrade",
+    "target cabin should be explicit for execution",
+    "execute_upgrade must run only after confirmation",
+    "weak confirmation only valid under pending_confirmation focus"
+  ],
+  "failure_modes": [
+    "短升舱短语无 target cabin 不创建 pending",
+    "升舱 order_001 不匹配执行模式"
+  ],
+  "related_eval_suites": ["smoke_eval", "formal_eval_v3_7", "tau_style_eval_v3_8"],
+  "related_eval_cases": ["formal_040-049", "tau_air_013-015"],
+  "future_runtime_use": "skill-aware upgrade tool guard",
+  "owner": "agent_runtime"
+}

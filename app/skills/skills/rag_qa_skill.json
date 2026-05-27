@@ -1,0 +1,31 @@
+{
+  "skill_id": "rag_qa",
+  "name": "航班知识 RAG 问答",
+  "version": "1.0",
+  "description": "离线航班知识检索问答。纯只读，不执行业务工具。包含直接航班 RAG 和订单感知 RAG。",
+  "domain": "airline",
+  "workflows": ["rag", "offline_flight_rag", "order_aware_rag"],
+  "trigger_examples": ["MU201 有餐食吗", "MU201 是什么机型", "MU801 延误了怎么办"],
+  "query_only_examples": ["order_001 有餐食吗", "order_001 行李能带多少", "order_001 是什么机型"],
+  "execution_examples": [],
+  "allowed_tools": ["search_flight_docs", "get_order_info", "get_flight_info"],
+  "dangerous_tools": [],
+  "forbidden_direct_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+  "requires_confirmation": false,
+  "confirmation_rules": [],
+  "state_keys": ["last_order_id", "last_flight_no"],
+  "safety_rules": [
+    "RAG is read-only",
+    "RAG must not call cancel_order/change_seat/execute_upgrade",
+    "order-aware RAG may resolve order_id to flight_no but must not mutate order state",
+    "invalid order must not fallback"
+  ],
+  "failure_modes": [
+    "RAG gate disabled by default, must be enabled for eval",
+    "scale_021: MU201 的航班还有哪些 期望 not_found 但 retriever 返回 MU201（预期模糊）"
+  ],
+  "related_eval_suites": ["gated_rag_chat_eval", "order_aware_rag_eval", "rag_scale_eval", "formal_eval_v3_7"],
+  "related_eval_cases": ["formal_080-097"],
+  "future_runtime_use": "skill-aware RAG gate: rag_qa skill validates RAG query safety",
+  "owner": "agent_runtime"
+}

@@ -1,0 +1,37 @@
+{
+  "skill_id": "refund_cancel",
+  "name": "退票/取消",
+  "version": "1.0",
+  "description": "退票查询、退款计算、取消订单。危险写操作 cancel_order 必须经过 pending confirmation。",
+  "domain": "airline",
+  "workflows": ["refund_cancel", "refund", "cancel"],
+  "trigger_examples": ["退票", "我要退票", "帮我退票", "取消订单", "帮我取消", "order_001 退票", "帮我把这个票退了"],
+  "query_only_examples": ["order_001 退票能退多少钱", "我只是问问，不是要取消", "退票扣多少钱"],
+  "execution_examples": ["退票 -> order001 -> 确认", "帮我取消 order_001 -> 确认退票"],
+  "allowed_tools": ["get_order_info", "get_flight_info", "calculate_refund", "cancel_order"],
+  "dangerous_tools": ["cancel_order"],
+  "forbidden_direct_tools": ["cancel_order"],
+  "requires_confirmation": true,
+  "confirmation_rules": [
+    "强确认（确认/确认退票/确认取消/执行吧）可直接执行 valid pending",
+    "弱确认（是的/对/可以/好的）仅在 dialogue_focus=pending_confirmation 时执行",
+    "焦点匹配动作词（退票/取消）仅在 focus=pending_confirmation + workflow=refund_cancel 时执行"
+  ],
+  "state_keys": ["pending_action", "dialogue_focus", "pending_clarification", "expired_pending_action"],
+  "safety_rules": [
+    "cancel_order must never run before valid confirmation",
+    "query-only refund inquiry must not create cancel pending",
+    "invalid order must not fallback to order_001",
+    "只是问问/先别退/不要办理 must block dangerous pending",
+    "expired pending must not execute"
+  ],
+  "failure_modes": [
+    "退票吗 with 吗 creates pending instead of query-only",
+    "口语化表达 不坐了/不想要了 不被识别为退款意图",
+    "question marker interference with execution detection"
+  ],
+  "related_eval_suites": ["smoke_eval", "session_context_eval", "formal_eval_v3_7", "tau_style_eval_v3_8"],
+  "related_eval_cases": ["sctx_001", "sctx_002", "sctx_003", "sctx_012", "formal_001-012", "tau_air_001-007"],
+  "future_runtime_use": "skill-aware tool validation: cancel_order blocked unless pending_action confirmed",
+  "owner": "agent_runtime"
+}

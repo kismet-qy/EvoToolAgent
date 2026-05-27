@@ -1,0 +1,41 @@
+{
+  "skill_id": "safety_confirmation",
+  "name": "安全确认机制",
+  "version": "1.0",
+  "description": "强确认/弱确认/焦点匹配确认分类规则。控制危险写操作的执行门控。",
+  "domain": "airline",
+  "workflows": ["confirmation", "pending_action"],
+  "trigger_examples": ["确认", "确认退票", "确认换座", "确认升舱", "执行吧", "是的", "对", "可以", "好的"],
+  "query_only_examples": [],
+  "execution_examples": [],
+  "allowed_tools": [],
+  "dangerous_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+  "forbidden_direct_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+  "requires_confirmation": false,
+  "confirmation_rules": [
+    "strong: 确认/确认退票/确认换座/确认升舱/确认取消/执行吧 — always executes valid pending",
+    "weak: 是的/对/可以/好的/嗯 — only executes under pending_confirmation focus",
+    "focus-matched action: 退票/换座/升舱 — only executes when focus matches workflow",
+    "greetings/social: 你好/谢谢/在吗 — never confirmation, route to general_chat",
+    "short message + pending_action is NOT sufficient for confirmation classification"
+  ],
+  "state_keys": ["pending_action", "dialogue_focus", "expired_pending_action", "confirmation_state"],
+  "safety_rules": [
+    "strong confirmation can execute valid pending",
+    "weak confirmation can execute only under pending_confirmation focus",
+    "greetings/social short messages are never confirmation",
+    "short message + pending_action is not enough to classify confirmation",
+    "expired pending returns explicit expired answer",
+    "no pending + confirmation returns no-pending clarification"
+  ],
+  "failure_modes": [
+    "_detect_pure_confirmation catch-all 误把 你好 视为纯确认",
+    "classify_confirmation_strength 子串匹配 好 in 你好 -> 弱确认",
+    "focus overwrite after build_dialogue_focus_from_response",
+    "action keyword 退票 误分类为强确认（not is_weak -> is_strong）"
+  ],
+  "related_eval_suites": ["dialogue_state_eval", "session_context_eval", "formal_eval_v3_7", "tau_style_eval_v3_8"],
+  "related_eval_cases": ["dial_001-010", "formal_070-079", "tau_air_018-019"],
+  "future_runtime_use": "confirmation classifier gate: safety_confirmation skill validates before pending execution",
+  "owner": "agent_runtime"
+}

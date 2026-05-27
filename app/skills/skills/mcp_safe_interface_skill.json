@@ -1,0 +1,35 @@
+{
+  "skill_id": "mcp_safe_interface",
+  "name": "MCP 安全接口",
+  "version": "1.0",
+  "description": "MCP stdio 服务器对外暴露的安全工具集。危险写工具不直接暴露，必须通过 airline_chat 进入完整 Agent Runtime。",
+  "domain": "airline",
+  "workflows": ["mcp", "airline_chat"],
+  "trigger_examples": [],
+  "query_only_examples": [],
+  "execution_examples": ["airline_chat(session_id='demo', message='帮我把 order_001 换到 14A') -> airline_chat(session_id='demo', message='确认')"],
+  "allowed_tools": ["airline_chat", "get_order_info", "get_flight_info", "calculate_refund", "search_flight_docs"],
+  "dangerous_tools": [],
+  "forbidden_direct_tools": ["cancel_order", "change_seat", "execute_upgrade"],
+  "requires_confirmation": false,
+  "confirmation_rules": [
+    "MCP 不直接暴露危险写工具",
+    "写意图工作流必须通过 airline_chat 进入",
+    "airline_chat 复用现有运行时和 pending confirmation 机制"
+  ],
+  "state_keys": [],
+  "safety_rules": [
+    "MCP must not expose dangerous write tools directly",
+    "write-intent workflows must enter through airline_chat",
+    "airline_chat reuses existing runtime and pending confirmation",
+    "read-only tools may be exposed directly"
+  ],
+  "failure_modes": [
+    "MCP client bypassing airline_chat if write tools were exposed",
+    "session cross-contamination in Redis"
+  ],
+  "related_eval_suites": ["mcp_tools_eval"],
+  "related_eval_cases": ["mcp_001-015"],
+  "future_runtime_use": "MCP tool registration validation: forbidden_direct_tools blocked at MCP server level",
+  "owner": "agent_runtime"
+}
