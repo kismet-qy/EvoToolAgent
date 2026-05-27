@@ -23,7 +23,7 @@
 ## 运行时
 
 - **LLM 依赖**：答案生成使用 LLM（DeepSeek API）。答案质量取决于模型行为和 temperature。
-- **无流式输出**：所有响应均为同步（不支持 SSE/streaming）。
+- **事件流非 token 流**：v3.9 支持 `/chat/stream` SSE Agent 事件流（路由、pending、工具、最终回答），但不支持 token 级 LLM 流式输出。
 - **单进程**：无水平扩展或负载均衡设计。
 
 ## MCP

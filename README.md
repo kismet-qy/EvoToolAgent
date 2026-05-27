@@ -107,6 +107,24 @@ PostgreSQL / SQLite  +  Redis / Memory Session  +  Trace DB
 
 可选配置见 `.env.postgres.example` 和 `.env.redis.example`。
 
+### SSE Agent Event Streaming（v3.9）
+
+新增 `POST /chat/stream` SSE 端点，流式推送 Agent 运行时事件（非 token 级 LLM 流式）。
+
+事件类型：`start` → `routing` → `pending`（如存在）→ `tools` → `final` → `done`
+
+```bash
+# curl 示例
+curl -N -X POST http://127.0.0.1:8000/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"session_id":"demo","message":"帮我把 order_001 换到 14A"}'
+
+# 检查脚本
+python scripts/check_chat_stream.py
+```
+
+现有的同步 `POST /chat` 保持不变。详见 [docs/streaming_v3_9.md](docs/streaming_v3_9.md)。
+
 ## 评测结果
 
 | 评测套件 | 结果 |

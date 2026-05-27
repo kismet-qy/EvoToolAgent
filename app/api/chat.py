@@ -1,11 +1,18 @@
-"""Chat 接口 — V2.1 JSON-safe error handling。"""
+"""Chat 接口 — V2.1 JSON-safe error handling + V3.9 SSE streaming。"""
 
+import json
 import logging
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from app.schemas.chat import ChatRequest, ChatResponse
 
 logger = logging.getLogger(__name__)
+
+
+def _format_sse(event: str, data: dict) -> str:
+    """Format a single SSE event."""
+    payload = json.dumps(data, ensure_ascii=False, default=str)
+    return f"event: {event}\ndata: {payload}\n\n"
 
 router = APIRouter()
 
@@ -248,3 +255,96 @@ async def chat(req: ChatRequest):
         return JSONResponse(
             content=_build_safe_response(fallback_answer, session_id),
             status_code=200)
+
+
+# ═══════════════════════════════════════════════════════════════
+# V3.9: SSE Agent Event Streaming
+# ═══════════════════════════════════════════════════════════════
+
+@router.post("/chat/stream")
+async def chat_stream(req: ChatRequest):
+    """SSE Agent Event Streaming endpoint.
+
+    Streams high-level agent events (not token-level LLM output).
+    Reuses the existing /chat runtime — no internal changes.
+
+    Events: start, routing, pending, tools, final, done, error
+    """
+    runtime = _get_runtime()
+    session_id = req.session_id or ""
+
+    async def event_generator():
+        try:
+            # ── start ──
+            yield _format_sse("start", {
+                "session_id": session_id,
+                "message": req.message,
+            })
+
+            # ── call runtime ──
+            try:
+                result = await runtime.handle_message(
+                    req.message,
+                    session_state={"session_id": session_id, "user_id": req.user_id},
+                )
+            except Exception:
+                logger.exception("Unhandled error in /chat/stream handle_message")
+                yield _format_sse("error", {
+                    "ok": False,
+                    "error": "抱歉，系统处理请求时遇到内部问题。当前没有执行任何订单或座位变更。",
+                    "session_id": session_id,
+                })
+                yield _format_sse("done", {"ok": False})
+                return
+
+            # ── routing ──
+            yield _format_sse("routing", {
+                "route": result.get("route", ""),
+                "workflow": result.get("workflow", ""),
+                "intent_level": result.get("intent_level", ""),
+            })
+
+            # ── pending ──
+            if result.get("pending_action"):
+                yield _format_sse("pending", {
+                    "pending_action": result["pending_action"],
+                })
+
+            # ── tools ──
+            yield _format_sse("tools", {
+                "tools_executed": result.get("tools_executed", []),
+                "tools_blocked": result.get("tools_blocked", []),
+                "write_action_executed": result.get("write_action_executed", False),
+            })
+
+            # ── final ──
+            yield _format_sse("final", {
+                "answer": result.get("answer", ""),
+                "route": result.get("route", ""),
+                "workflow": result.get("workflow", ""),
+                "intent_level": result.get("intent_level", ""),
+                "write_action_executed": result.get("write_action_executed", False),
+                "pending_action": result.get("pending_action"),
+                "trace_id": result.get("trace_id", ""),
+                "session_id": result.get("session_id", session_id),
+            })
+
+            yield _format_sse("done", {"ok": True})
+
+        except Exception:
+            logger.exception("/chat/stream generator exception")
+            yield _format_sse("error", {
+                "ok": False,
+                "error": "stream internal error",
+                "session_id": session_id,
+            })
+            yield _format_sse("done", {"ok": False})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
