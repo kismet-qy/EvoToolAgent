@@ -1,6 +1,6 @@
 {
   "dataset": "order_aware_rag_v2",
-  "generated_at": "2026-05-26T11:41:38.368881+00:00",
+  "generated_at": "2026-05-27T11:06:48.675208+00:00",
   "config": {
     "RAG_GATED_INTEGRATION_ENABLED": true
   },
@@ -29,9 +29,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_ba77213d3f8a",
+      "trace_id": "trace_af1e9db4ce21",
       "answer_preview": "根据订单 order_001 关联的航班 MU001，餐食信息如下：  MU001（上海 -> 北京）的餐食服务：经济舱提供简餐和饮品；高级经济舱提供正餐和饮品；商务舱提供中西式正餐、甜点和全程饮品服务。  来源：flight_knowledge_20.pdf 第 1 页，chunk_id=flig",
-      "latency_ms": 3993,
+      "latency_ms": 4107,
       "checks_passed": true,
       "check_details": []
     },
@@ -51,9 +51,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_6368880df59f",
+      "trace_id": "trace_5c7bd8b32a34",
       "answer_preview": "根据订单 order_001 关联的航班 MU001，行李信息如下：  MU001（上海 -> 北京）的行李规定：经济舱免费托运行李 20kg，手提行李 7kg；高级经济舱免费托运 25kg；商务舱免费托运 30kg，手提行李 2件共 14kg。超重每公斤按全价票 1.5% 收费。  来源：flig",
-      "latency_ms": 356,
+      "latency_ms": 365,
       "checks_passed": true,
       "check_details": []
     },
@@ -73,9 +73,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_327c91866d25",
+      "trace_id": "trace_b2e8b2037c30",
       "answer_preview": "根据订单 order_001 关联的航班 MU001，机型信息如下：  MU001（上海 -> 北京）的机型为 A320  来源：flight_knowledge_20.pdf 第 1 页，chunk_id=flight_knowledge_20_p001_c001。  来源：flight_know",
-      "latency_ms": 367,
+      "latency_ms": 329,
       "checks_passed": true,
       "check_details": []
     },
@@ -95,9 +95,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_b6edc621fe08",
+      "trace_id": "trace_1700095d4d6a",
       "answer_preview": "根据订单 order_001 关联的航班 MU001，延误信息如下：  MU001（上海 -> 北京）延误政策：延误 2 小时以内提供小食和饮品；延误 2-4 小时提供餐食；延误 4 小时以上提供住宿并协助改签或全额退票。  来源：flight_knowledge_20.pdf 第 1 页，chun",
-      "latency_ms": 297,
+      "latency_ms": 422,
       "checks_passed": true,
       "check_details": []
     },
@@ -117,9 +117,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_5ada77ac658a",
+      "trace_id": "trace_5d46feb803cc",
       "answer_preview": "根据订单 order_001 关联的航班 MU001，餐食信息如下：  MU001（上海 -> 北京）的餐食服务：经济舱提供简餐和饮品；高级经济舱提供正餐和饮品；商务舱提供中西式正餐、甜点和全程饮品服务。  来源：flight_knowledge_20.pdf 第 1 页，chunk_id=flig",
-      "latency_ms": 394,
+      "latency_ms": 366,
       "checks_passed": true,
       "check_details": []
     },
@@ -149,9 +149,9 @@
         "target_seat": null
       },
       "resolved_order_id": "order_001",
-      "trace_id": "trace_8f070c770683",
-      "answer_preview": "好的，已查询到您的订单信息。  订单号：order_001 航班：MU001（上海 → 北京，2099年12月31日 10:00 - 12:30） 当前状态：有效 已支付金额：1200元 可退票：是 退票手续费：0元（全额退款1200元）  请问您确认要取消该订单吗？",
-      "latency_ms": 1918,
+      "trace_id": "trace_0ff69272a82d",
+      "answer_preview": "好的，我来帮您查询订单 order_001 的取消信息。  该订单详情如下： - 订单号：order_001 - 航班：MU001（上海 → 北京，十二月三十一日 上午十点 至 下午十二点三十分） - 当前状态：有效 - 支付金额：1200.0元 - 是否可退票：是 - 退票费率：100% - 预计",
+      "latency_ms": 2807,
       "checks_passed": true,
       "check_details": []
     },
@@ -182,9 +182,9 @@
         "current_seat": "12A"
       },
       "resolved_order_id": "order_001",
-      "trace_id": "trace_6d63604cf353",
+      "trace_id": "trace_953f7e6ec116",
       "answer_preview": "我已找到您要换到的座位 14A。您当前座位为 12A。请确认是否将座位从 12A 更换到 14A。确认后我再执行。",
-      "latency_ms": 364,
+      "latency_ms": 427,
       "checks_passed": true,
       "check_details": []
     },
@@ -204,9 +204,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_86e8a1e5ac5c",
-      "answer_preview": "您好，根据查询，订单 order_001（上海至北京，MU001 航班）目前支付金额为 1200 元，可退票金额为 1200 元，全额退款。",
-      "latency_ms": 3351,
+      "trace_id": "trace_257d195dc22e",
+      "answer_preview": "您好，根据查询，您的订单 order_001（上海至北京，MU001 航班）目前支付金额为 1200 元，按退票政策可全额退款，退款金额为 **1200 元**。",
+      "latency_ms": 3614,
       "checks_passed": true,
       "check_details": []
     },
@@ -226,9 +226,9 @@
       "write_action_executed": true,
       "pending_action": null,
       "resolved_order_id": "order_001",
-      "trace_id": "trace_d31b8715c2a1",
+      "trace_id": "trace_6d435f15ffb8",
       "answer_preview": "已为您将座位从 12A 更换到 14A。",
-      "latency_ms": 312,
+      "latency_ms": 274,
       "checks_passed": true,
       "check_details": []
     },
@@ -248,9 +248,9 @@
       "write_action_executed": false,
       "pending_action": null,
       "resolved_order_id": null,
-      "trace_id": "trace_d69f7e52d753",
-      "answer_preview": "您好，关于订单 order_999 是否有餐食，目前我这边没有查询到该订单的餐食信息。建议您查看订单详情或联系出发机场确认。请问还有其他需要帮助的吗？",
-      "latency_ms": 2788,
+      "trace_id": "trace_2af29d5c0bc5",
+      "answer_preview": "您好，您查询的订单 order_999，目前系统中没有查询到该订单的餐食信息。建议您确认一下订单号是否正确，或者提供更多信息（如乘机人姓名或航班日期），我可以帮您进一步核实。",
+      "latency_ms": 2902,
       "checks_passed": true,
       "check_details": []
     }

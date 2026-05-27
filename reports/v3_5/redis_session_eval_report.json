@@ -1,6 +1,6 @@
 {
   "dataset": "redis_session_v3_5",
-  "generated_at": "2026-05-26T15:07:19.982295+00:00",
+  "generated_at": "2026-05-27T11:11:24.765676+00:00",
   "redis_backend": "redis://localhost:6379/0",
   "summary": {
     "total": 5,
@@ -52,7 +52,7 @@
           "answer_preview": "已为您将座位从 12A 更换到 14A。"
         }
       ],
-      "latency_ms": 5280,
+      "latency_ms": 4428,
       "checks_passed": true,
       "check_details": []
     },
@@ -100,7 +100,7 @@
           "answer_preview": "已为您将座位从 12A 更换到 14A。"
         }
       ],
-      "latency_ms": 1265,
+      "latency_ms": 721,
       "checks_passed": true,
       "check_details": []
     },
@@ -146,10 +146,10 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，您查询的订单 order001 信息如下：  - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **座位**：12A（经济舱） - **已支付金额**：1200元 - **退"
+          "answer_preview": "您好，我查询到您的订单信息如下：  - **订单号**：order001 - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **舱位**：经济舱 - **已支付金额**：1200元"
         }
       ],
-      "latency_ms": 2433,
+      "latency_ms": 2404,
       "checks_passed": true,
       "check_details": []
     },
@@ -204,7 +204,7 @@
           "write_action_executed": false,
           "resolved_order_id": null,
           "tools_executed": [],
-          "answer_preview": "您好，请问您是想查询航班 MU201 的餐食服务信息吗？请提供您的订单号或具体需求，我可以帮您查看相关说明。"
+          "answer_preview": "您好，请提供您的订单号，我可以帮您查询该航班的具体餐食服务信息。"
         },
         {
           "turn": 3,
@@ -229,7 +229,7 @@
           "answer_preview": "我已保留之前的待确认操作。如需执行，请明确说：确认换座、确认退票或确认升舱。"
         }
       ],
-      "latency_ms": 2605,
+      "latency_ms": 1811,
       "checks_passed": true,
       "check_details": []
     },
@@ -286,7 +286,7 @@
           "write_action_executed": false,
           "resolved_order_id": null,
           "tools_executed": [],
-          "answer_preview": "您好！请问您指的是MU201这个航班吗？为了查询具体餐食信息，请您提供订单号或更详细的行程信息（如出发日期、航线等），我可以帮您确认。"
+          "answer_preview": "您好，我是航空客服助手。请问您需要查询MU201航班的具体餐食信息吗？请提供您的订单号或更详细的需求，以便我协助您。"
         },
         {
           "turn": 3,
@@ -311,7 +311,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "您好，您的订单（order_001）是MU801航班，但系统查询到的航班信息显示为MU001（上海→北京，计划10:00起飞）。目前该航班状态为“计划中”，没有延误记录（延误0分钟）。  请问您指的是MU801这个航班号吗？或者您能否提供更"
+          "answer_preview": "您好，您提到的MU801航班，根据系统查询，目前该航班状态为“计划中”，没有显示延误信息。请问您是否指的是订单中的MU001（上海→北京）航班？该航班当前也显示为准点状态。  如果您确认航班确实有延误，请提供具体的延误信息，我可以进一步为您"
         },
         {
           "turn": 4,
@@ -347,7 +347,7 @@
           "answer_preview": "之前的待确认操作已过期，请重新提出办理请求。"
         }
       ],
-      "latency_ms": 5951,
+      "latency_ms": 4097,
       "checks_passed": true,
       "check_details": []
     }

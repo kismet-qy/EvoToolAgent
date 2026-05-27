@@ -1,6 +1,6 @@
 # Order-aware RAG V2 Eval Report
 
-**Generated**: 2026-05-26T11:41:38.368881+00:00
+**Generated**: 2026-05-27T11:06:48.675208+00:00
 
 ## Summary
 

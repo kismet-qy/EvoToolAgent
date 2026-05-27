@@ -40,6 +40,18 @@ from app.agent.dialogue_state import (
     build_dialogue_focus_from_response,
     classify_focus_matched_action_confirmation,
 )
+from app.agent.runtime_support.session_summary import build_session_summary
+from app.agent.runtime_support.scratchpad_helpers import (
+    build_scratchpad_context, build_merged_context, build_merged_summary,
+)
+from app.agent.runtime_support.response_builders import build_dispatch_result
+from app.agent.dispatchers.general_chat import dispatch_general_chat
+from app.agent.dispatchers.rag_dispatcher import dispatch_rag_gated, dispatch_order_aware_rag
+from app.agent.dispatchers.simple_rule import dispatch_simple_rule
+from app.agent.workflows.pending_execution import dispatch_pending_action
+from app.agent.workflows.action_prepare import (
+    dispatch_action_prepare, prepare_upgrade, execute_pending_upgrade,
+)
 from app.knowledge.policy_retriever import retrieve_policies, get_policy_summary
 from app.memory.mem0_adapter import Mem0MemoryAdapter
 from app.core.config import settings as app_settings
@@ -103,78 +115,19 @@ async def _save_session(sid: str, data: dict) -> None:
 
 
 def _session_summary(state: dict) -> dict:
-    return {
-        "session_id": state.get("session_id", ""), "user_id": state.get("user_id", ""),
-        "last_order_id": state.get("last_order_id"), "last_flight_id": state.get("last_flight_id"),
-        "last_seat": state.get("last_seat"), "pending_action": state.get("pending_action"),
-        "last_scenario": state.get("last_scenario"), "last_route": state.get("last_route"),
-        "last_workflow": state.get("last_workflow"), "last_topic": state.get("last_topic"),
-        "turn": state.get("turn", 0),
-    }
+    return build_session_summary(state)
 
 
 def _build_scratchpad_context(session: dict) -> dict:
-    """从 deterministic session state 构建短期上下文（优先级高于 Mem0）。"""
-    return {
-        "last_order_id": session.get("last_order_id"),
-        "last_resolved_order_source": session.get("last_resolved_order_source"),
-        "last_flight_id": session.get("last_flight_id"),
-        "last_flight_no": session.get("last_flight_no"),
-        "last_origin": session.get("last_origin"),
-        "last_destination": session.get("last_destination"),
-        "last_workflow": session.get("last_workflow"),
-        "last_topic": session.get("last_topic"),
-        "last_route": session.get("last_route"),
-        "last_action_type": session.get("last_action_type"),
-        "last_recommended_seat": session.get("last_recommended_seat"),
-        "last_seat_options_summary": session.get("last_seat_options_summary"),
-        "last_refund_summary": session.get("last_refund_summary"),
-        "last_unsupported_capability": session.get("last_unsupported_capability"),
-        "pending_action": session.get("pending_action"),
-        "last_grounded_state_summary": session.get("last_grounded_state_summary"),
-    }
+    return build_scratchpad_context(session)
 
 
 def _build_merged_context(scratchpad: dict, memory_context: dict) -> dict:
-    """合并 session scratchpad + Mem0 memory_context。
-
-    优先级: scratchpad > Mem0（DB 和 deterministic state 优先）。
-    """
-    merged = dict(memory_context)  # copy Mem0 fields
-    # Scratchpad overrides Mem0 (session is more reliable)
-    for key in ("last_order_id", "last_flight_id", "last_workflow", "last_topic",
-                "last_recommended_seat", "last_seat_options_summary",
-                "last_refund_summary"):
-        val = scratchpad.get(key)
-        if val:
-            mem_key = f"recent_{key.removeprefix('last_')}"
-            if not merged.get(mem_key):
-                merged[mem_key] = val
-            merged[f"session_{key}"] = val
-
-    merged["session_context_used"] = bool(scratchpad.get("last_order_id") or scratchpad.get("last_workflow"))
-    merged["merged_context_summary"] = _build_merged_summary(scratchpad, memory_context)
-
-    # Copy all scratchpad fields into merged for direct access
-    merged["_scratchpad"] = scratchpad
-    return merged
+    return build_merged_context(scratchpad, memory_context)
 
 
 def _build_merged_summary(scratchpad: dict, memory_context: dict) -> str:
-    parts = []
-    sid = scratchpad.get("last_order_id")
-    if sid:
-        parts.append(f"[session]订单:{sid}")
-    mid = memory_context.get("recent_order_id")
-    if mid and mid != sid:
-        parts.append(f"[mem0]订单:{mid}")
-    swf = scratchpad.get("last_workflow")
-    if swf:
-        parts.append(f"流程:{swf}")
-    st = scratchpad.get("last_topic") or memory_context.get("recent_topic")
-    if st:
-        parts.append(f"话题:{st}")
-    return "; ".join(parts) if parts else "无上下文"
+    return build_merged_summary(scratchpad, memory_context)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1818,118 +1771,7 @@ class AirlineCustomerServiceRuntime:
     # ── Dispatch helpers (pending_action, knowledge_policy, simple_rule, policy_tool_answer, scenario_agent) ──
 
     async def _dispatch_pending_action(self, message, normalized, route, session, db, merged_context):
-        pending = session.get("pending_action", {})
-        action = pending.get("action_name") or pending.get("action", "none")
-        current_user_turn = session.get("current_user_turn", 0)
-
-        # V2.0.4: delegate to seat_change_workflow for change_seat
-        if action == "change_seat":
-            wf_result = await execute_pending_seat_change(
-                session, message, current_user_turn, db)
-
-            answer = ""
-            if wf_result["stage"] == "verified_success":
-                old = pending.get("current_seat") or session.get("last_seat")
-                new = wf_result["verified_current_seat"]
-                if old:
-                    answer = f"已为您将座位从 {old} 更换到 {new}。"
-                else:
-                    answer = f"已为您成功更换到 {new}。"
-                session["last_seat"] = new
-            elif wf_result.get("pending_action_expired"):
-                answer = "之前的换座请求已过期，请重新提出换座请求。"
-            elif wf_result.get("blocked_reason"):
-                answer = f"换座操作未能完成：{wf_result['blocked_reason']}。当前没有执行任何座位变更。"
-            else:
-                answer = "换座操作未完成。当前没有执行任何座位变更。"
-
-            return self._dispatch_result(
-                answer=answer,
-                workflow="seat",
-                intent_level="execute" if wf_result["write_action_executed"] else "query_only",
-                tools_executed=wf_result.get("tools_executed", []),
-                tools_blocked=wf_result.get("tools_blocked", []),
-                scenario=session.get("last_scenario", "general_query"),
-                resolved_order_id=wf_result.get("order_id"),
-                pending_action=session.get("pending_action"),
-                write_action_executed=wf_result["write_action_executed"],
-                grounded_state_summary={
-                    "post_write_verification_passed": wf_result["post_write_verification_passed"],
-                    "verified_current_seat": wf_result.get("verified_current_seat"),
-                    "expected_target_seat": wf_result.get("expected_target_seat"),
-                },
-            )
-
-        # V2.3: execute_upgrade path
-        if action == "execute_upgrade":
-            return await self._execute_pending_upgrade(session, pending, message, db, merged_context)
-
-        # cancel_order path — only if action explicitly matches
-        if action != "cancel_order":
-            session["pending_action"] = None
-            return self._dispatch_result(
-                answer=f"无法识别的待确认操作类型 ({action})，已清除。请重新提出请求。",
-                workflow="order_flight", intent_level="query_only",
-                tools_executed=[], tools_blocked=[],
-                scenario="unknown_pending_action",
-            )
-
-        # Check expiration for cancel
-        if is_pending_expired(pending, current_user_turn):
-            session["pending_action"] = None
-            return self._dispatch_result(
-                answer="之前的取消请求已过期，请重新提出。",
-                workflow="order_flight", intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="pending_expired",
-                needs_clarification=True)
-
-        order_id = pending.get("order_id")
-        resolution = await resolve_order_reference(message, session, db, merged_context)
-        resolved_id = resolution.get("order_id") or order_id
-        if resolved_id:
-            session["last_order_id"] = resolved_id
-
-        wf = "refund_cancel"
-        executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
-        s_exec, s_blocked, s_warnings, s_results = await self._execute_sensitive_tools(
-            db, wf, "execute", resolved_id, None)
-        executed.extend(s_exec)
-        for k, v in s_results.items():
-            results[k] = v
-
-        write_executed = bool(s_exec)
-        if write_executed:
-            session["pending_action"] = None
-
-        clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
-        if write_executed:
-            # Deterministic template for cancel success — no LLM, no stale contamination
-            refund_info = clean_results.get("cancel_order", {}).get("data", {})
-            refund_amount = refund_info.get("refund_amount", 0) if isinstance(refund_info, dict) else 0
-            answer = f"已为您取消订单 {resolved_id}。"
-            if refund_amount:
-                answer += f"退款金额 {refund_amount} 元。"
-        else:
-            answer = await self._generate_answer(
-                message=message, user_goal="执行取消",
-                scenario="refund_advice", intent_level="execute" if write_executed else "query_only",
-                tool_results=clean_results, policies_summary="",
-                seat_recommendation=None,
-                blocked=s_blocked, warnings=s_warnings,
-                needs_clarification=False, clarification_options=None,
-                pending_confirmed=write_executed, pending_rejected=False,
-                merged_context=merged_context,
-                write_action_executed=write_executed, post_write_verified=True,
-            )
-
-        return self._dispatch_result(
-            answer=answer, workflow=wf, intent_level="execute" if write_executed else "query_only",
-            tools_executed=executed, tools_blocked=s_blocked,
-            scenario="refund_advice", resolved_order_id=resolved_id,
-            pending_action=session.get("pending_action"),
-            write_action_executed=write_executed,
-            resolution_source=resolution.get("resolution_source"),
-        )
+        return await dispatch_pending_action(self, message, normalized, route, session, db, merged_context)
         
 
     async def _dispatch_knowledge_policy(self, message, normalized, route, session, db, merged_context):
@@ -1992,71 +1834,7 @@ class AirlineCustomerServiceRuntime:
         )
 
     async def _dispatch_simple_rule(self, message, normalized, route, session, db, merged_context):
-        wf = route.get("workflow", "order_flight")
-        resolution = await resolve_order_reference(message, session, db, merged_context)
-        resolved_id = resolution.get("order_id")
-        if not resolved_id:
-            # V2.2: fallback — try flight_no query if no order found
-            import re as _re
-            _flight_no_match = _re.search(r'[A-Za-z]{2}\d{3,4}', message)
-            if _flight_no_match:
-                flight_no = _flight_no_match.group(0).upper()
-                tool = TOOL_REGISTRY.get("get_flight_info")
-                if tool:
-                    r = await tool.execute(db, flight_no=flight_no)
-                    if r.status == "ok":
-                        clean = {"get_flight_info": _tool_summary(r)}
-                        answer = await self._generate_answer(
-                            message=message, user_goal=normalized.get("clean_text", message),
-                            scenario="flight_query", intent_level="query_only",
-                            tool_results=clean, policies_summary="",
-                            seat_recommendation=None, blocked=[], warnings=[],
-                            needs_clarification=False, clarification_options=None,
-                            pending_confirmed=False, pending_rejected=False,
-                            merged_context=merged_context,
-                        )
-                        return self._dispatch_result(
-                            answer=answer, workflow="order_flight", intent_level="query_only",
-                            tools_executed=["get_flight_info"], tools_blocked=[],
-                            scenario="flight_query", resolved_order_id=None,
-                            write_action_executed=False)
-            return self._dispatch_result(
-                answer=resolution.get("reason", "无法确定订单。请提供订单号如 order_001。"),
-                workflow=wf, intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="simple_query",
-                needs_clarification=resolution.get("needs_clarification", False),
-                clarification_options=resolution.get("clarification_options"),
-                resolution_source=resolution.get("resolution_source"),
-            )
-        session["last_order_id"] = resolved_id
-        executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
-        if flight_id:
-            session["last_flight_id"] = flight_id
-            self._capture_flight_info(session, results)
-        clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
-        if wf == "seat" and "get_seat_map" not in dict(results):
-            tool = TOOL_REGISTRY.get("get_seat_map")
-            if tool:
-                r = await tool.execute(db, order_id=resolved_id)
-                executed.append("get_seat_map")
-                clean_results["get_seat_map"] = _tool_summary(r)
-        answer = await self._generate_answer(
-            message=message, user_goal=normalized.get("clean_text", message),
-            scenario="simple_query", intent_level="query_only",
-            tool_results=clean_results, policies_summary="",
-            seat_recommendation=None, blocked=[], warnings=[],
-            needs_clarification=False, clarification_options=None,
-            pending_confirmed=False, pending_rejected=False,
-            merged_context=merged_context,
-        )
-        return self._dispatch_result(
-            answer=answer, workflow=wf, intent_level="query_only",
-            tools_executed=executed, tools_blocked=[], scenario="simple_query",
-            resolved_order_id=resolved_id,
-            pending_action=session.get("pending_action"),
-            write_action_executed=False,
-            resolution_source=resolution.get("resolution_source"),
-        )
+        return await dispatch_simple_rule(self, message, normalized, route, session, db, merged_context)
 
     async def _dispatch_policy_tool_answer(self, message, normalized, route, session, db, merged_context):
         wf = route.get("workflow", "order_flight")
@@ -2186,261 +1964,15 @@ class AirlineCustomerServiceRuntime:
     # ── 分发: action_prepare ──────────────────────────────────────────────────
 
     async def _dispatch_action_prepare(self, message, normalized, route, session, db, merged_context):
-        """显式敏感操作请求 → 创建 pending_action，不执行。"""
-        wf = route.get("workflow", "order_flight")
-        target_seat = normalized.get("target_seat")
-        action_name = route.get("sensitive_action", "none")
-        if action_name == "none":
-            action_name = "cancel_order" if wf == "refund_cancel" else ("execute_upgrade" if wf == "upgrade" else "change_seat")
-        current_user_turn = session.get("current_user_turn", 0)
-
-        resolution = await resolve_order_reference(message, session, db, merged_context)
-        resolved_id = resolution.get("order_id")
-        if not resolved_id:
-            reason = resolution.get("reason", "请提供订单号以便执行操作。")
-            return self._dispatch_result(
-                answer=reason,
-                workflow=wf, intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="action_prepare",
-                needs_clarification=True,
-                resolution_source=resolution.get("resolution_source"))
-
-        session["last_order_id"] = resolved_id
-
-        # ── V2.3: upgrade execution ──
-        if wf == "upgrade" or action_name == "execute_upgrade":
-            return await self._prepare_upgrade(message, normalized, session, db, resolved_id, resolution)
-
-        # ── change_seat without target ──
-        if action_name == "change_seat" and not target_seat:
-            return self._dispatch_result(
-                answer=f"好的，您想换座。当前订单 {resolved_id}。请告诉我您想换到哪个座位，例如 11A、12C。",
-                workflow="seat", intent_level="query_only",
-                tools_executed=[], tools_blocked=[],
-                scenario="action_prepare_no_target",
-                resolved_order_id=resolved_id,
-                resolution_source=resolution.get("resolution_source"))
-
-        if action_name == "change_seat" and target_seat:
-            prep_result = await prepare_seat_change(
-                session, resolved_id, target_seat, current_user_turn, db)
-
-            if not prep_result["available"]:
-                return self._dispatch_result(
-                    answer=f"座位 {target_seat} 不可用：{prep_result['blocked_reason']}",
-                    workflow="seat", intent_level="query_only",
-                    tools_executed=[], tools_blocked=[],
-                    scenario="action_prepare_unavailable",
-                    resolved_order_id=resolved_id,
-                    resolution_source=resolution.get("resolution_source"))
-
-            pending = prep_result.get("pending_action")
-            current_seat = prep_result.get("current_seat", "?")
-            answer = f"我已找到您要换到的座位 {target_seat}。您当前座位为 {current_seat}。请确认是否将座位从 {current_seat} 更换到 {target_seat}。确认后我再执行。"
-
-            if pending:
-                set_pending_action_with_focus(session, pending)
-                session["seat_workflow_stage"] = "waiting_confirmation"
-
-            return self._dispatch_result(
-                answer=answer, workflow="seat", intent_level="need_confirmation",
-                tools_executed=[], tools_blocked=[],
-                scenario="action_prepare", resolved_order_id=resolved_id,
-                pending_action=pending, write_action_executed=False,
-                resolution_source=resolution.get("resolution_source"),
-                grounded_state_summary={
-                    "seat_workflow_stage": prep_result["stage"],
-                    "target_seat": target_seat,
-                    "current_seat": current_seat,
-                },
-            )
-
-        # cancel_order path (existing simple logic)
-        executed, results, flight_id = await self._execute_read_only_tools(db, wf, resolved_id)
-        if flight_id:
-            session["last_flight_id"] = flight_id
-            self._capture_flight_info(session, results)
-
-        pending = self._create_pending_action_for_cancel(
-            resolved_id, "direct_execution_request", current_user_turn)
-        if pending:
-            set_pending_action_with_focus(session, pending)
-
-        clean_results = {k: v for k, v in results.items() if not k.startswith("_")}
-        answer = await self._generate_answer(
-            message=message, user_goal=f"请求执行 {action_name}",
-            scenario="action_prepare", intent_level="need_confirmation",
-            tool_results=clean_results, policies_summary="",
-            seat_recommendation=None, blocked=[], warnings=[],
-            needs_clarification=False, clarification_options=None,
-            pending_confirmed=False, pending_rejected=False,
-            merged_context=merged_context,
-        )
-
-        return self._dispatch_result(
-            answer=answer, workflow=wf, intent_level="need_confirmation",
-            tools_executed=executed, tools_blocked=[],
-            scenario="action_prepare", resolved_order_id=resolved_id,
-            pending_action=pending, write_action_executed=False,
-            resolution_source=resolution.get("resolution_source"),
-        )
+        return await dispatch_action_prepare(self, message, normalized, route, session, db, merged_context)
 
     # ── V2.3: upgrade prepare ───────────────────────────────────────────────
 
     async def _prepare_upgrade(self, message, normalized, session, db, resolved_id, resolution):
-        """Prepare upgrade: run eligibility + options, create execute_upgrade pending."""
-        target_cabin = normalized.get("target_cabin")
-        executed = []
-        tool_results = {}
-
-        # Run read-only tools first
-        ro_exec, ro_results, flight_id = await self._execute_read_only_tools(db, "upgrade", resolved_id)
-        executed.extend(ro_exec)
-        tool_results.update(ro_results)
-        if flight_id:
-            session["last_flight_id"] = flight_id
-            self._capture_flight_info(session, tool_results)
-
-        # Run upgrade tools
-        for _tn in ("check_upgrade_eligibility", "get_upgrade_options"):
-            _tool = TOOL_REGISTRY.get(_tn)
-            if _tool:
-                try:
-                    _r = await _tool.execute(db, order_id=resolved_id)
-                    if _r.status == "ok":
-                        tool_results[_tn] = _tool_summary(_r)
-                        executed.append(_tn)
-                except Exception:
-                    pass
-
-        # Determine target cabin from tool results if not explicitly provided
-        if not target_cabin:
-            options_data = tool_results.get("get_upgrade_options", {}).get("data", {})
-            options = options_data.get("options", [])
-            # Prefer business if available
-            for opt in options:
-                if opt.get("target_cabin") == "business":
-                    target_cabin = "business"
-                    break
-            if not target_cabin and options:
-                target_cabin = options[0].get("target_cabin", "")
-
-        # Find price and available seat
-        upgrade_amount = 0
-        target_seat_for_upgrade = None
-        if target_cabin:
-            price_map = {
-                ("economy", "premium_economy"): 300,
-                ("economy", "business"): 800,
-                ("premium_economy", "business"): 500,
-            }
-            order_info = tool_results.get("get_order_info", {}).get("data", {})
-            current_cabin = order_info.get("cabin_class", "economy") if isinstance(order_info, dict) else "economy"
-            upgrade_amount = price_map.get((current_cabin, target_cabin), 0)
-
-            options_data = tool_results.get("get_upgrade_options", {}).get("data", {})
-            for opt in (options_data.get("options", []) if isinstance(options_data, dict) else []):
-                if opt.get("target_cabin") == target_cabin:
-                    seats = opt.get("available_seats", [])
-                    if seats:
-                        target_seat_for_upgrade = seats[0]
-                    break
-
-        if not target_cabin:
-            return self._dispatch_result(
-                answer="请指定要升到的舱位，例如：商务舱、高级经济舱。",
-                workflow="upgrade", intent_level="query_only",
-                tools_executed=executed, tools_blocked=[],
-                scenario="action_prepare_upgrade_no_cabin",
-                resolved_order_id=resolved_id,
-                resolution_source=resolution.get("resolution_source"))
-
-        if not target_seat_for_upgrade:
-            return self._dispatch_result(
-                answer=f"抱歉，{target_cabin} 舱位目前没有可用座位。",
-                workflow="upgrade", intent_level="query_only",
-                tools_executed=executed, tools_blocked=[],
-                scenario="action_prepare_upgrade_no_seat",
-                resolved_order_id=resolved_id,
-                resolution_source=resolution.get("resolution_source"))
-
-        # Create execute_upgrade pending
-        cabin_name = {"business": "商务舱", "premium_economy": "高级经济舱", "economy": "经济舱"}.get(target_cabin, target_cabin)
-        pending = create_pending_action(
-            action="execute_upgrade", workflow="upgrade",
-            order_id=resolved_id,
-            current_turn=session.get("current_user_turn", 0),
-            source="explicit_upgrade_request",
-            expires_after_user_turns=3,
-            target_cabin=target_cabin,
-            target_seat=target_seat_for_upgrade,
-            upgrade_amount=upgrade_amount,
-        )
-        set_pending_action_with_focus(session, pending)
-
-        answer = f"升至{cabin_name}需要补差价 {upgrade_amount} 元，将为你安排 {target_seat_for_upgrade}。请确认是否执行升舱。"
-        return self._dispatch_result(
-            answer=answer, workflow="upgrade", intent_level="need_confirmation",
-            tools_executed=executed, tools_blocked=[],
-            scenario="action_prepare_upgrade", resolved_order_id=resolved_id,
-            pending_action=pending, write_action_executed=False,
-            resolution_source=resolution.get("resolution_source"),
-        )
+        return await prepare_upgrade(self, message, normalized, session, db, resolved_id, resolution)
 
     async def _execute_pending_upgrade(self, session, pending, message, db, merged_context):
-        """Execute pending upgrade on user confirmation."""
-        order_id = pending.get("order_id")
-        target_cabin = pending.get("target_cabin")
-        current_user_turn = session.get("current_user_turn", 0)
-
-        # Check expiration
-        if is_pending_expired(pending, current_user_turn):
-            session["pending_action"] = None
-            return self._dispatch_result(
-                answer="之前的升舱请求已过期，请重新提出。",
-                workflow="upgrade", intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="pending_expired",
-                needs_clarification=True)
-
-        # Run execute_upgrade
-        tool = TOOL_REGISTRY.get("execute_upgrade")
-        if not tool:
-            session["pending_action"] = None
-            return self._dispatch_result(
-                answer="升舱功能暂不可用，请稍后重试。",
-                workflow="upgrade", intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="upgrade_tool_missing")
-
-        try:
-            r = await tool.execute(db, order_id=order_id, target_cabin=target_cabin)
-            if r.status == "ok":
-                session["pending_action"] = None
-                session["confirmation_state"] = "none"
-                data = r.data if isinstance(r.data, dict) else {}
-                new_seat = data.get("new_seat", "")
-                new_cabin = data.get("new_cabin", target_cabin)
-                price = data.get("price_paid", 0)
-                cabin_name = {"business": "商务舱", "premium_economy": "高级经济舱"}.get(new_cabin, new_cabin)
-                answer = f"升舱已完成！已将您的订单 {order_id} 升级至{cabin_name}，座位 {new_seat}，补差价 {price} 元。"
-                return self._dispatch_result(
-                    answer=answer, workflow="upgrade", intent_level="execute",
-                    tools_executed=["execute_upgrade"], tools_blocked=[],
-                    scenario="upgrade_executed", resolved_order_id=order_id,
-                    pending_action=None, write_action_executed=True)
-            else:
-                session["pending_action"] = None
-                return self._dispatch_result(
-                    answer=f"升舱未能完成：{r.message}",
-                    workflow="upgrade", intent_level="query_only",
-                    tools_executed=[], tools_blocked=["execute_upgrade"],
-                    scenario="upgrade_failed", resolved_order_id=order_id)
-        except Exception as e:
-            session["pending_action"] = None
-            return self._dispatch_result(
-                answer=f"升舱操作出现错误：{str(e)}",
-                workflow="upgrade", intent_level="query_only",
-                tools_executed=[], tools_blocked=["execute_upgrade"],
-                scenario="upgrade_error", resolved_order_id=order_id)
+        return await execute_pending_upgrade(self, session, pending, message, db, merged_context)
 
     # ── Dispatch: general_chat ──────────────────────────────────────────────
 
@@ -2480,83 +2012,12 @@ class AirlineCustomerServiceRuntime:
         return templates.get(msg)
 
     async def _dispatch_general_chat(self, message: str) -> dict:
-        """V2.1: 快速模板优先，仅开放对话调 LLM。"""
-        # Fast path: template-based
-        answer = self._fast_chat_reply(message)
-        if answer is not None:
-            return self._dispatch_result(
-                answer=answer,
-                workflow="unknown", intent_level="query_only",
-                tools_executed=[], tools_blocked=[], scenario="general_chat",
-                write_action_executed=False)
-
-        # Slow path: open-ended non-business chat → LLM
-        system_prompt = (
-            "你是 EvoToolAgent，一个航空客服助手。你可以简短回答非业务对话并说明你的能力范围。"
-            "不要声称你执行过任何业务操作。不要编造订单、航班、退款、政策或座位信息。"
-            "如果用户问业务问题，请让用户提供订单号或具体描述需求。"
-        )
-        try:
-            response = await chat_completion(
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": message},
-                ],
-                temperature=0.5, max_tokens=300,
-            )
-            answer = (response or "").strip()
-        except Exception:
-            answer = ""
-
-        if not answer:
-            answer = "我在。我是航空客服助手，可以帮你查询订单、航班、座位、退票等业务。有什么可以帮你的？"
-
-        return self._dispatch_result(
-            answer=str(answer),
-            workflow="unknown", intent_level="query_only",
-            tools_executed=[], tools_blocked=[], scenario="general_chat",
-            write_action_executed=False)
+        return await dispatch_general_chat(self, message)
 
     # ── Dispatch: Gated RAG V1 ──────────────────────────────────────────────
 
     async def _dispatch_rag_gated(self, message: str, target_flight_no: str) -> dict:
-        """Call offline RAG for a safe, explicit flight_no knowledge query.
-
-        Does NOT execute tools, modify orders, or create pending_action.
-        Only called when all RAG gate conditions pass.
-        """
-        from app.rag.flight_retriever import search_flight_docs
-        from app.rag.answer_builder import build_rag_answer
-
-        chunks = search_flight_docs(message, top_k=3)
-        rag_result = build_rag_answer(message, chunks)
-
-        return self._dispatch_result(
-            answer=rag_result["answer"],
-            workflow="rag",
-            intent_level="query_only",
-            tools_executed=[],
-            tools_blocked=[],
-            scenario="rag",
-            policies_used=["offline_flight_knowledge_rag"],
-            resolved_order_id=None,
-            pending_action=None,
-            write_action_executed=False,
-            needs_clarification=False,
-            grounded_state_summary={
-                "_rag_answer_meta": {
-                    "target_flight_no": target_flight_no,
-                    "sources": rag_result.get("sources", []),
-                    "retrieved_chunks": [
-                        {"chunk_id": c.get("chunk_id", ""),
-                         "score": c.get("score", 0)}
-                        for c in rag_result.get("retrieved_chunks", [])[:5]
-                    ],
-                    "validation": rag_result.get("validation"),
-                    "reflection_applied": rag_result.get("reflection_applied", False),
-                }
-            },
-        )
+        return await dispatch_rag_gated(self, message, target_flight_no)
 
     # ── Dispatch: Order-aware RAG V2 ─────────────────────────────────────────
 
@@ -3281,6 +2742,7 @@ class AirlineCustomerServiceRuntime:
             source="seat_selection", expires_after=3)
 
     @staticmethod
+    @staticmethod
     def _dispatch_result(
         answer, workflow="order_flight", intent_level="query_only",
         tools_executed=None, tools_blocked=None, scenario="general_query",
@@ -3289,19 +2751,17 @@ class AirlineCustomerServiceRuntime:
         clarification_options=None, grounded_state_summary=None,
         resolution_source=None,
     ):
-        return {
-            "answer": answer, "workflow": workflow, "intent_level": intent_level,
-            "scenario": scenario, "resolved_order_id": resolved_order_id,
-            "policies_used": policies_used or [],
-            "tools_executed": tools_executed or [],
-            "tools_blocked": tools_blocked or [],
-            "pending_action": pending_action,
-            "write_action_executed": write_action_executed,
-            "needs_clarification": needs_clarification,
-            "clarification_options": clarification_options,
-            "grounded_state_summary": grounded_state_summary or {},
-            "resolution_source": resolution_source,
-        }
+        return build_dispatch_result(
+            answer=answer, workflow=workflow, intent_level=intent_level,
+            tools_executed=tools_executed, tools_blocked=tools_blocked,
+            scenario=scenario, resolved_order_id=resolved_order_id,
+            policies_used=policies_used, pending_action=pending_action,
+            write_action_executed=write_action_executed,
+            needs_clarification=needs_clarification,
+            clarification_options=clarification_options,
+            grounded_state_summary=grounded_state_summary,
+            resolution_source=resolution_source,
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -3385,8 +2845,18 @@ def _extract_refund_amount(clean_results: dict) -> float | None:
 
 
 def _needs_order_clarification(answer: str, workflow: str, action_type: str, normalized: dict) -> bool:
-    """Detect if the system just asked the user for an order_id."""
-    if "请提供订单号" not in answer and "请提供您的订单号" not in answer:
+    """Detect if the system just asked the user for an order_id.
+
+    Uses flexible matching: answer contains '订单号' AND has a
+    request-like word (提供/输入/告知/告诉/请输入), rather than
+    requiring exact phrase '请提供订单号' which varies with LLM output.
+    """
+    has_order_hint = "订单号" in answer or "order" in answer.lower()
+    if not has_order_hint:
+        return False
+    request_words = ["提供", "输入", "告知", "告诉", "请输入", "请提供"]
+    has_request = any(kw in answer for kw in request_words)
+    if not has_request:
         return False
     # Must be in a refund/seat/upgrade context
     msg = normalized.get("raw_text", "")

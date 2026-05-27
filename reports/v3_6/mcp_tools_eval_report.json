@@ -1,6 +1,6 @@
 {
   "dataset": "mcp_tools_v3_6",
-  "generated_at": "2026-05-26T11:40:54.016871+00:00",
+  "generated_at": "2026-05-27T11:11:05.236373+00:00",
   "summary": {
     "total": 15,
     "passed": 15,
@@ -17,7 +17,7 @@
       "case_id": "mcp_002",
       "description": "No dangerous write tools exposed",
       "passed": true,
-      "detail": "forbidden: {'change_seat', 'cancel_order', 'execute_upgrade'}"
+      "detail": "forbidden: {'cancel_order', 'change_seat', 'execute_upgrade'}"
     },
     {
       "case_id": "mcp_003",
