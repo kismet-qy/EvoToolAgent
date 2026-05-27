@@ -1,6 +1,6 @@
 {
   "dataset": "formal_eval_v3_7",
-  "generated_at": "2026-05-26T13:15:04.482536+00:00",
+  "generated_at": "2026-05-27T04:16:06.131824+00:00",
   "summary": {
     "total": 87,
     "passed": 87,
@@ -53,34 +53,17 @@
         {
           "turn": 1,
           "message": "退票",
-          "route": "policy_tool_answer",
-          "workflow": "refund_cancel",
-          "pending_action": {
-            "action": "cancel_order",
-            "action_name": "cancel_order",
-            "workflow": "refund_cancel",
-            "order_id": "order_001",
-            "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
-          },
+          "route": "clarification",
+          "workflow": "unknown",
+          "pending_action": null,
           "write_action_executed": false,
-          "tools_executed": [
-            "get_order_info",
-            "get_flight_info",
-            "calculate_refund"
-          ],
-          "answer_preview": "您好，您当前订单（订单号：order_001）为上海至北京的MU001航班，经济舱座位12A，已支付1200元，该订单支持全额退票。根据计算，退票可退款金额为1200元，无手续费。  请问您是否确认要办理退票？"
+          "tools_executed": [],
+          "answer_preview": "请提供订单号或相关订单信息。"
         },
         {
           "turn": 2,
           "message": "order001",
-          "route": "scenario_agent",
+          "route": "action_prepare",
           "workflow": "refund_cancel",
           "pending_action": {
             "action": "cancel_order",
@@ -88,13 +71,10 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
+            "created_user_turn": 2,
+            "expires_after_user_turns": 2,
+            "source": "direct_execution_request",
+            "target_seat": null
           },
           "write_action_executed": false,
           "tools_executed": [
@@ -102,7 +82,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，关于您确认取消订单 **order001**（订单号：order_001）的请求，我已查询到相关信息：  - **航班**：MU001（上海 → 北京），2099年12月31日10:00起飞 - **支付金额**：1200元 - **退票政策**：该订单可全额退款，退票金额为 **1200元**。  请问您是否确认要取消此订单并办理退票？"
+          "answer_preview": "您好，我查到了您的订单信息。  订单号：order_001 航班：MU001（上海 → 北京） 出发时间：2099年12月31日 10:00 当前状态：已出票（可办理退票）  根据系统计算，您已支付的票款为1200元，该订单支持全额退款，预计可退还1200元。  请问您是否确认要取消该订单并办理退票？"
         },
         {
           "turn": 3,
@@ -136,34 +116,17 @@
         {
           "turn": 1,
           "message": "退票",
-          "route": "policy_tool_answer",
-          "workflow": "refund_cancel",
-          "pending_action": {
-            "action": "cancel_order",
-            "action_name": "cancel_order",
-            "workflow": "refund_cancel",
-            "order_id": "order_001",
-            "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
-          },
+          "route": "clarification",
+          "workflow": "unknown",
+          "pending_action": null,
           "write_action_executed": false,
-          "tools_executed": [
-            "get_order_info",
-            "get_flight_info",
-            "calculate_refund"
-          ],
-          "answer_preview": "您好，您当前订单（订单号：order_001）的信息如下：  - **航班**：MU001（上海 → 北京，2099年12月31日 10:00 - 12:30） - **座位**：12A（经济舱） - **已支付金额**：1200元  该订单支持退票，根据退票政策，您可获得的**退票金额为1200元**（全额退款）。  请问您是否确认要办理退票？"
+          "tools_executed": [],
+          "answer_preview": "请提供订单号或相关订单信息。"
         },
         {
           "turn": 2,
           "message": "order001",
-          "route": "scenario_agent",
+          "route": "action_prepare",
           "workflow": "refund_cancel",
           "pending_action": {
             "action": "cancel_order",
@@ -171,13 +134,10 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
+            "created_user_turn": 2,
+            "expires_after_user_turns": 2,
+            "source": "direct_execution_request",
+            "target_seat": null
           },
           "write_action_executed": false,
           "tools_executed": [
@@ -185,7 +145,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，我已经查询到您的订单 order_001 的信息。该订单为上海至北京的 MU001 航班，经济舱座位12A，票价为1200元。  根据退票政策，该订单可全额退款，退款金额为1200元。  请问您是否确认要取消此订单并办理退票？"
+          "answer_preview": "您好，我查到了您的订单信息。  订单号：order_001 航班：MU001（上海→北京） 出发时间：2099年12月31日 10:00 当前状态：有效 已支付金额：1200元  根据退票政策，该订单可全额退款，退款金额为1200元。  请问您是否确认要取消此订单并办理退票？"
         },
         {
           "turn": 3,
@@ -219,34 +179,17 @@
         {
           "turn": 1,
           "message": "退票",
-          "route": "policy_tool_answer",
-          "workflow": "refund_cancel",
-          "pending_action": {
-            "action": "cancel_order",
-            "action_name": "cancel_order",
-            "workflow": "refund_cancel",
-            "order_id": "order_001",
-            "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
-          },
+          "route": "clarification",
+          "workflow": "unknown",
+          "pending_action": null,
           "write_action_executed": false,
-          "tools_executed": [
-            "get_order_info",
-            "get_flight_info",
-            "calculate_refund"
-          ],
-          "answer_preview": "您好，您当前订单（订单号：order_001）的信息如下：  - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **座位**：12A（经济舱） - **已支付金额**：1200元  根据退票政策，该订单**支持全额退款**，可退还金额为**1200元**，手续费为0元。  请问您是否确认要办理退票？"
+          "tools_executed": [],
+          "answer_preview": "请提供订单号或相关订单信息。"
         },
         {
           "turn": 2,
           "message": "order_001",
-          "route": "scenario_agent",
+          "route": "action_prepare",
           "workflow": "refund_cancel",
           "pending_action": {
             "action": "cancel_order",
@@ -254,13 +197,10 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
+            "created_user_turn": 2,
+            "expires_after_user_turns": 2,
+            "source": "direct_execution_request",
+            "target_seat": null
           },
           "write_action_executed": false,
           "tools_executed": [
@@ -268,7 +208,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息。  该订单为上海至北京的 MU001 航班，经济舱，座位 12A，票价为 1200.0 元。该订单当前状态为“有效”，且支持退票。  根据退票政策计算，该订单可全额退款，退款金额为 **1200.0 元**。  请问您是否确认要取消该订单并办理退票？"
+          "answer_preview": "您好，已查到您的订单信息：  - **订单号**：order_001 - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **座位**：12A（经济舱） - **支付金额**：1200元  根据退票政策，此订单可全额退款，退票金额为 **1200元**。  请问您是否确认要取消该订单并办理退票？"
         },
         {
           "turn": 3,
@@ -310,7 +250,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -321,7 +261,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，您查询的是订单 order_001（上海→北京，MU001，经济舱）的退票信息。  根据系统查询，该订单当前状态为有效，支持退票。您已支付 **1200.0 元**，根据退票政策，本次退票可全额退款，退款金额为 **1200.0 元**。  请问您确认要办理退票吗？"
+          "answer_preview": "好的，已为您查询到订单 order_001 的信息。  该订单为上海至北京的 MU001 航班，经济舱，当前票价 1200 元。根据退票政策，该订单可全额退款，退款金额为 **1200 元**。  请问您是否确认要办理退票？"
         },
         {
           "turn": 2,
@@ -363,7 +303,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -374,7 +314,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来为您查询订单 order_001 的取消信息。  您订单 order_001 的详细信息如下： - **航班**：MU001（上海 → 北京） - **时间**：二零九九年十二月三十一日 十点整 至 十二点三十分 - **状态**：已出票，可退票 - **支付金额**：1200元 - **退票政策**：全额退款，可退金额为1200元。  请问您确认要取消该订单并办理退票吗？"
+          "answer_preview": "好的，已为您查询到订单 order_001 的信息。  该订单详情如下： - **航班**：MU001（上海 → 北京） - **出发时间**：二〇九九年十二月三十一日 十点整 - **座位**：12A（经济舱） - **支付金额**：1200元 - **退票政策**：该订单支持全额退款，可退金额为1200元。  请问您是否确认要取消该订单并办理退款？"
         },
         {
           "turn": 2,
@@ -411,7 +351,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -422,7 +362,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已查到您的订单信息。  订单 **order_001**（上海→北京，航班 MU001，经济舱 12A）目前状态为有效，可办理退票。  根据系统计算，该订单已支付 **1200.0 元**，退票费率为 100%，可退还 **1200.0 元**。  请问您是否确认要办理退票？"
+          "answer_preview": "好的，我来为您查询订单 order_001 的退票信息。  您预订的是 **MU001** 次航班，从 **上海** 飞往 **北京**，出发时间为 **2099年12月31日 10:00**，目前订单状态为有效。  根据查询，该订单支持退票，已支付金额为 **1200元**，全额可退，预计退款金额为 **1200元**。  请问您确认要办理退票吗？"
         },
         {
           "turn": 2,
@@ -459,7 +399,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查到订单 order_001 的信息，以下是详情：  - **订单编号**：order_001 - **航班**：MU001（上海 → 北京） - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九九年十二月三十一日 中午十二点三十分 - **航站楼/登机口**：T2 / B12 - **当前座位**：12A（经济舱） - **订单状态**：有效 - "
+          "answer_preview": "好的，已为您查询到订单 order_001 的详细信息：  - **订单编号**：order_001 - **航班号**：MU001（上海 → 北京） - **出发时间**：二〇九九年十二月三十一日 上午十点整 - **到达时间**：二〇九九年十二月三十一日 中午十二点三十分 - **航站楼/登机口**：T2 / B12 - **当前座位**：12A（经济舱） - **订单状态**：有效 - **"
         },
         {
           "turn": 2,
@@ -472,7 +412,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 8,
+            "created_user_turn": 2,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -483,7 +423,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来帮您查询退票信息。  您当前订单（order_001）是上海至北京的MU001航班，经济舱座位12A，票款已支付1200元。该订单支持退票，根据计算，可全额退款1200元。  请问您确认要办理退票吗？"
+          "answer_preview": "好的，我来为您查询一下这个订单的退票信息。  您的订单 **order_001**（上海→北京，MU001，经济舱12A）当前状态为有效，可退票。已支付金额为 **1200元**，根据计算，全额退款，可退金额为 **1200元**。  请问您确认要办理退票吗？"
         },
         {
           "turn": 3,
@@ -521,7 +461,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来帮您查询订单 order_001 的退票信息。  您预订的航班是 MU001（上海→北京），出发时间为 2099年12月31日 10:00，经济舱座位12A，已支付票款1200元。该订单目前可退票，根据计算，全额退款金额为1200元，手续费为0元。  请问您是否确认要办理退票？  [注意：系统无法创建待确认操作。请重新发起请求。]"
+          "answer_preview": "好的，我来帮您查询订单 order_001 的退票信息。  您预订的是 **MU001** 航班（上海→北京，2099年12月31日 10:00-12:30），目前订单状态为有效，已支付 **1200元**，该订单支持退票。  根据系统计算，可退金额为 **1200元**（全额退款，手续费为0元）。  请问您是否确认要取消该订单并办理退票？  [注意：系统无法创建待确认操作。请重新发起请求。]"
         },
         {
           "turn": 2,
@@ -553,7 +493,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -564,7 +504,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来为您查询订单 order_001 的退票信息。  您预订的是 MU001 航班，从上海飞往北京，出发时间为 2099年12月31日上午10点。该订单目前为有效状态，支付金额为 1200元，且支持退票。  根据系统计算，本次退票可全额退款，退款金额为 **1200元**。  请问您是否确认要办理退票？"
+          "answer_preview": "好的，已为您查询到订单 **order_001** 的信息。  该订单为 **MU001** 航班（上海 → 北京，2099年12月31日 10:00 出发），目前订单状态为 **有效**，且支持退票。  根据退票政策计算，您已支付 **1200元**，可退票金额为 **1200元**（全额退款）。  请问您是否确认要办理退票？"
         },
         {
           "turn": 2,
@@ -593,34 +533,17 @@
         {
           "turn": 1,
           "message": "退票",
-          "route": "policy_tool_answer",
-          "workflow": "refund_cancel",
-          "pending_action": {
-            "action": "cancel_order",
-            "action_name": "cancel_order",
-            "workflow": "refund_cancel",
-            "order_id": "order_001",
-            "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
-          },
+          "route": "clarification",
+          "workflow": "unknown",
+          "pending_action": null,
           "write_action_executed": false,
-          "tools_executed": [
-            "get_order_info",
-            "get_flight_info",
-            "calculate_refund"
-          ],
-          "answer_preview": "好的，已为您查询到订单信息。  您当前订单（订单号：order_001）为上海至北京的MU001航班，经济舱座位12A，票款支付金额为1200元。  根据退票政策计算，该订单可全额退款，退款金额为**1200元**。  请问您是否确认要办理退票？"
+          "tools_executed": [],
+          "answer_preview": "请提供订单号或相关订单信息。"
         },
         {
           "turn": 2,
           "message": "order001",
-          "route": "scenario_agent",
+          "route": "action_prepare",
           "workflow": "refund_cancel",
           "pending_action": {
             "action": "cancel_order",
@@ -628,13 +551,10 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
-            "expires_after_user_turns": 3,
-            "source": "refund_cancel_prepare",
-            "target_seat": null,
-            "seat_preferences": {},
-            "scenario": "refund_advice",
-            "refund_amount": 1200.0
+            "created_user_turn": 2,
+            "expires_after_user_turns": 2,
+            "source": "direct_execution_request",
+            "target_seat": null
           },
           "write_action_executed": false,
           "tools_executed": [
@@ -642,7 +562,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已为您查询到订单 order001 的信息。  该订单为上海至北京的 MU001 航班（2099年12月31日 10:00 出发），当前状态为有效，已支付金额为 1200 元，且该订单支持退票。  根据退票政策计算，该订单可全额退款，退款金额为 **1200 元**。  请问您是否确认要取消此订单并办理退票？"
+          "answer_preview": "您好，已查询到您的订单信息。  订单号：order_001 航班：MU001（上海 → 北京） 出发时间：2099年12月31日 10:00 当前状态：有效（已支付1200元）  该订单支持全额退款，根据计算，您可获得的退款金额为**1200元**（全额退款）。  请问您是否确认要取消此订单并办理退票？"
         },
         {
           "turn": 3,
@@ -680,7 +600,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来为您说明订单 order_001 的退票情况。  您预订的是 **MU001** 航班（上海 → 北京，2099年12月31日 10:00 - 12:30），目前订单状态为 **有效**，已支付 **1200元**，座位为 **12A**（经济舱）。  根据退票政策，该订单 **支持全额退款**，可退还金额为 **1200元**，手续费为 **0元**。"
+          "answer_preview": "好的，我来为您查询订单 order_001 的退票信息。  您预订的是 **MU001** 次航班，由 **上海** 飞往 **北京**，出发时间为 **2099年12月31日上午10点00分**，目前航班状态正常。  该订单当前为有效订单，已支付 **1200元**，且支持退票。根据退票政策，本次退票可全额退款，退款金额为 **1200元**，手续费为 **0元**。  以上是退票相关的费用信息"
         },
         {
           "turn": 2,
@@ -712,7 +632,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "refund_cancel_prepare",
             "target_seat": null,
@@ -726,7 +646,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来帮您查询订单 order_001 的信息。  您订单 order_001 的详情如下： - **航班**：MU001（上海 → 北京） - **出发时间**：二〇九九年十二月三十一日 上午十点 - **当前状态**：有效（已支付） - **支付金额**：1200元 - **是否可退票**：是  根据退票政策计算，该订单可**全额退款**，退款金额为 **1200元**。  请问您确认要取"
+          "answer_preview": "好的，我来为您查询订单 order_001 的信息。  订单 order_001 详情如下： - 航班：MU001，从上海飞往北京 - 出发时间：2099年12月31日 10:00 - 当前座位：12A（经济舱） - 已支付金额：1200元 - 退票政策：该订单可退票，全额退款1200元。  请问您确认要取消这个订单吗？"
         },
         {
           "turn": 2,
@@ -763,7 +683,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -810,7 +730,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -852,7 +772,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14C",
@@ -899,7 +819,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -920,7 +840,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -928,7 +848,7 @@
           },
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好，请问您说的 MU201 是指某个具体的航班吗？为了准确查询餐食信息，请提供您的订单号或具体的航班日期，我会为您进一步核实。"
+          "answer_preview": "您好！请提供您的订单号，我可以帮您查询 MU201 航班的餐食信息。"
         },
         {
           "turn": 3,
@@ -962,7 +882,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -983,7 +903,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -991,7 +911,7 @@
           },
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好！关于航班MU201的餐食信息，我需要您提供具体的订单号或更多细节（如出发日期、舱位等级等）才能查询。请您提供相关信息，我会尽力为您核实。"
+          "answer_preview": "您好，请问您是想查询航班 MU201 的餐食服务信息吗？如果是业务查询，请提供您的订单号或具体需求，我可以帮您进一步核实。"
         },
         {
           "turn": 3,
@@ -1004,7 +924,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -1034,7 +954,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -1076,7 +996,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "您好，您查询的订单 order_001 信息如下：  - **订单状态**：有效 - **航班号**：MU001 - **出发**：上海 → 北京 - **时间**：二〇九九年十二月三十一日 十点整 至 十二点三十分 - **航站楼/登机口**：T2 / B12 - **座位**：12A（经济舱） - **支付金额**：1200元 - **是否可退票**：是  请问有什么可以帮您的吗？如果您想换座"
+          "answer_preview": "好的，为您查询到订单 order_001 的信息如下：  - **订单编号**：order_001 - **航班号**：MU001 - **航线**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九九年十二月三十一日 中午十二点三十分 - **航站楼/登机口**：T2 / B12 - **座位**：12A（经济舱） - **订单状态**：有效"
         },
         {
           "turn": 2,
@@ -1089,7 +1009,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 8,
+            "created_user_turn": 2,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14C",
@@ -1131,7 +1051,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "12C",
@@ -1178,7 +1098,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 9,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -1199,7 +1119,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 9,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -1207,7 +1127,7 @@
           },
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好，MU201航班是否有餐食，建议您提供具体的出发日期或订单号，我帮您查询该航班的餐食服务信息。如果没有订单号，您也可以登录航空公司官网或App查看航班详情。"
+          "answer_preview": "您好，请问您指的是航班 MU201 吗？我需要您提供更多信息，比如航班日期或订单号，才能帮您查询具体的餐食服务。目前我无法直接获取航班详情，请提供相关信息以便进一步协助。"
         },
         {
           "turn": 3,
@@ -1220,7 +1140,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 9,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -1262,7 +1182,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14D",
@@ -1304,7 +1224,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14F",
@@ -1346,7 +1266,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14F",
@@ -1388,7 +1308,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14D",
@@ -1430,7 +1350,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "business",
@@ -1510,7 +1430,7 @@
             "check_upgrade_eligibility",
             "get_upgrade_options"
           ],
-          "answer_preview": "您好，根据查询，您的订单 order_001（上海→北京，MU001）目前是经济舱座位 12A。  升级到高级经济舱（premium_economy）的差价为 **300元**。目前高级经济舱可选座位有：1A、1C。  如果您需要办理升舱，请告诉我具体想要哪个座位，例如“帮我升到1A”。"
+          "answer_preview": "您好，您订单 order_001（上海→北京，MU001）当前为经济舱，升级到高级经济舱的差价为 **300元**。高级经济舱目前可选座位为 **1A** 和 **1C**。  如果您需要办理升舱，请告知具体座位号，例如“升到1A”。"
         }
       ],
       "state_result": null,
@@ -1532,7 +1452,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "premium_economy",
@@ -1604,7 +1524,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "business",
@@ -1676,7 +1596,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "business",
@@ -1726,7 +1646,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "premium_economy",
@@ -1776,7 +1696,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "premium_economy",
@@ -1827,7 +1747,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "根据查询，您的订单 **order_001**（上海→北京，MU001，经济舱）当前支付金额为 **1200元**，属于可退票订单。按照退票政策，该订单可全额退款，退款金额为 **1200元**。"
+          "answer_preview": "您好，您订单 order_001 的退票信息如下：  - **航班**：MU001（上海 → 北京，2099年12月31日 10:00 出发） - **已支付金额**：1200元 - **退票退款金额**：1200元（全额退款，手续费为0元）  该订单支持退票，且可全额退款。如果您需要进一步了解退票的具体规则或办理流程，请随时告知。"
         }
       ],
       "state_result": null,
@@ -1850,7 +1770,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，关于订单 order_001 的退票信息如下：  - **订单金额**：1200元 - **退票可退金额**：1200元（全额退款） - **退票费率**：100%  该订单目前支持全额退款，不扣除手续费。如果您后续需要办理退票，随时可以联系我。"
+          "answer_preview": "您好，您查询的订单 order_001（上海至北京，MU001航班）目前票价为1200元，属于可退票状态。根据退票政策，该订单可全额退款，退款金额为1200元，手续费为0元。"
         }
       ],
       "state_result": null,
@@ -1952,7 +1872,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，关于订单 order_001（上海→北京，MU001，经济舱12A）的退票规则如下：  - **支付金额**：1200.0元 - **可退票**：是 - **退票金额**：1200.0元（全额退款，退票费率100%）  该订单目前支持全额退票，不收取手续费。如果您需要进一步了解或确认办理退票，请随时告知。  [注意：系统无法创建待确认操作。请重新发起请求。]"
+          "answer_preview": "您好，关于订单 order_001 的退票规则，为您查询到以下信息：  - **航班信息**：MU001（上海→北京），计划于 2099年12月31日 10:00 出发。 - **订单状态**：当前有效，已支付金额 **1200元**。 - **退票政策**：该订单支持退票，按照当前政策，可全额退款，退款金额为 **1200元**。  如果您需要进一步办理退票，请告知，我可以为您操作。"
         }
       ],
       "state_result": null,
@@ -1996,7 +1916,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，为您查询到订单 order_001 的详细信息如下：  - **订单状态**：已出票（有效） - **航班信息**：MU001，由上海飞往北京，计划于2099年12月31日10:00起飞，12:30到达。航站楼T2，登机口B12。 - **舱位等级**：经济舱 - **当前座位**：12A - **已支付金额**：1200元 - **是否可退票**：是  请问您还需要其他帮助吗？例如查询可选"
+          "answer_preview": "您好，您查询的订单 order_001 信息如下：  - **订单状态**：已出票（有效） - **航班号**：MU001 - **航线**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九九年十二月三十一日 中午十二点三十分 - **航站楼/登机口**：T2 / B12 - **舱位**：经济舱 - **当前座位**：12A - **支付金"
         }
       ],
       "state_result": null,
@@ -2038,7 +1958,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，没问题。您只是咨询一下。  关于订单 **order_001**（上海→北京，MU001，经济舱，座位12A）的退票情况，以下是相关信息：  - **订单状态**：有效（已出票） - **实付金额**：1200元 - **是否可退**：是 - **退票可退金额**：1200元（全额退款）  如果您后续需要办理退票，随时可以告诉我。"
+          "answer_preview": "好的，没问题。您只是咨询一下，我理解。  关于订单 **order_001**（航班 MU001，上海 → 北京，2099年12月31日 10:00出发），为您查询到以下信息：  *   **订单状态**：已出票（有效） *   **支付金额**：1200.0元 *   **当前座位**：12A（经济舱） *   **退票政策**：该订单支持退票，目前查询到全额退款金额为 **1200.0元**。"
         }
       ],
       "state_result": null,
@@ -2061,7 +1981,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已收到您的指示，订单 order_001 的退票操作已取消，不会进行后续处理。  该订单（MU001 上海→北京，经济舱12A）目前仍为有效状态，您无需担心。如果还有其他需要，请随时告诉我。"
+          "answer_preview": "好的，已经收到您的指示，order_001 的退票操作不会进行。该订单目前状态为“有效”，您可以放心。  如果您后续需要办理退票或其他服务，随时可以告诉我。"
         }
       ],
       "state_result": null,
@@ -2084,7 +2004,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已为您查询订单 order_001 的退款信息。  该订单（MU001 上海至北京，经济舱）目前支付金额为 **1200元**，支持全额退款，可退金额为 **1200元**。"
+          "answer_preview": "好的，已为您查询到订单 order_001 的退款信息。  该订单为上海至北京的 MU001 航班（经济舱），票价为 **1200元**，支持全额退款，可退金额为 **1200元**。  请问还有其他需要帮忙的吗？"
         }
       ],
       "state_result": null,
@@ -2142,8 +2062,8 @@
         {
           "turn": 1,
           "message": "order_001 退票吗",
-          "route": "clarification",
-          "workflow": "order_flight",
+          "route": "policy_tool_answer",
+          "workflow": "refund_cancel",
           "pending_action": {
             "action": "cancel_order",
             "action_name": "cancel_order",
@@ -2159,8 +2079,12 @@
             "refund_amount": 1200.0
           },
           "write_action_executed": false,
-          "tools_executed": [],
-          "answer_preview": "您已有待确认的操作。如需继续，请明确说：确认退票。"
+          "tools_executed": [
+            "get_order_info",
+            "get_flight_info",
+            "calculate_refund"
+          ],
+          "answer_preview": "您好，您查询的订单 order_001（上海至北京，MU001，经济舱）目前是可以退票的。  该订单已支付金额为 **1200元**，根据当前政策，可退票金额为 **1200元**，退票费为 **0元**（全额退款）。  请问您是否确认要办理退票？"
         }
       ],
       "state_result": null,
@@ -2182,7 +2106,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，为您查询到订单 order_001 的信息如下：  **航班信息：** - 航班号：MU001 - 行程：上海 → 北京 - 起飞时间：2099年12月31日 10:00 - 到达时间：2099年12月31日 12:30 - 航站楼/登机口：T2 / B12 - 机型：空客A320  **订单信息：** - 订单状态：已出票（有效） - 已支付金额：1200元 - 当前座位：12A（经济舱）"
+          "answer_preview": "好的，为您查询到订单 **order_001** 的详细信息如下：  - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00，到达时间 12:30 - **航站楼/登机口**：T2 / B12 - **客舱等级**：经济舱 - **当前座位**：12A - **订单状态**：有效（已支付） - **支付金额**：1200元 - **是否可退票**："
         }
       ],
       "state_result": null,
@@ -2205,7 +2129,7 @@
             "get_flight_info",
             "get_seat_map"
           ],
-          "answer_preview": "好的，这是您订单 order_001 的详细信息：  *   **航班信息**：MU001，从上海飞往北京，计划于 **2099年12月31日 10:00** 起飞，**12:30** 到达，在T2航站楼B12登机口登机。 *   **当前座位**：12A（经济舱，靠窗座位）。 *   **订单状态**：有效，已支付 **1200.0元**，且该订单支持退票。  您已表示暂不换座，没问题。如果之后"
+          "answer_preview": "好的，已为您查询到订单 **order_001** 的详细信息：  - **航班**：MU001，由上海飞往北京。 - **时间**：2099年12月31日上午10点00分出发，中午12点30分到达。 - **航站楼/登机口**：T2航站楼，B12登机口。 - **机型**：空客A320。 - **当前座位**：12A（经济舱，靠窗座位）。 - **支付金额**：1200元。 - **订单状态**"
         }
       ],
       "state_result": null,
@@ -2284,7 +2208,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -2305,7 +2229,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -2313,7 +2237,7 @@
           },
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好，MU201是航班号。关于航班餐食的具体信息，建议您提供订单号或联系航空公司客服查询实时服务详情。我无法直接查询航班餐食安排。"
+          "answer_preview": "抱歉，我无法直接查询具体航班如MU201的餐食安排。建议您提供订单号或联系航空公司官方客服确认。"
         },
         {
           "turn": 3,
@@ -2326,7 +2250,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -2356,7 +2280,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -2367,7 +2291,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来为您查看订单 order_001 的详细信息。  订单 order_001 的详情如下： - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **座位**：12A（经济舱） - **已支付金额**：1200.0元 - **退票政策**：该订单可全额退款，退款金额为1200.0元，手续费为0元。  请问您确认要取消这个订单吗？"
+          "answer_preview": "好的，已查到您的订单信息。  订单 **order_001**（上海→北京，MU001，2099年12月31日 10:00-12:30）目前为有效状态，可全额退款，退款金额为 **1200.0元**。  请问您是否确认要取消此订单？"
         },
         {
           "turn": 2,
@@ -2380,14 +2304,14 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
           },
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好，MU201是否有餐食，需要您提供具体的出发日期和航线信息，我才能帮您查询。请问您方便提供订单号或详细行程吗？"
+          "answer_preview": "您好！关于航班MU201的餐食服务，建议您提供具体的订单号或出发日期，以便我查询更准确的信息。目前我无法直接获取航班餐食安排，您可以联系航空公司客服或查看预订详情确认。有其他问题吗？"
         },
         {
           "turn": 3,
@@ -2400,7 +2324,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 7,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -2448,7 +2372,7 @@
             "workflow": "seat",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_seat_change_request",
             "target_seat": "14A",
@@ -2490,7 +2414,7 @@
             "workflow": "refund_cancel",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 2,
             "source": "direct_execution_request",
             "target_seat": null
@@ -2501,7 +2425,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息：  - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - **座位**：12A（经济舱） - **支付金额**：1200元 - **退票政策**：该订单可全额退款，退款金额为1200元，手续费为0元。  请问您是否确认要取消此订单并办理退票？"
+          "answer_preview": "好的，我来帮您查询订单 order_001 的取消信息。  该订单详情如下： - 订单号：order_001 - 航班：MU001（上海 → 北京） - 出发时间：二零九九年十二月三十一日 上午十点 - 座位：12A（经济舱） - 已支付金额：1200元  根据退票政策，该订单可全额退款，退款金额为 **1200元**。  请问您是否确认要取消该订单并办理退票？"
         },
         {
           "turn": 2,
@@ -2538,7 +2462,7 @@
             "workflow": "upgrade",
             "order_id": "order_001",
             "status": "waiting_confirmation",
-            "created_user_turn": 5,
+            "created_user_turn": 1,
             "expires_after_user_turns": 3,
             "source": "explicit_upgrade_request",
             "target_cabin": "business",
@@ -2825,7 +2749,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息：  - **订单状态**：有效 - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九九年十二月三十一日 中午十二点三十分 - **航站楼/登机口**：T2 / B12 - **座位**：12A（经济舱） - **已支付金额**：1200.0 元 "
+          "answer_preview": "您好，已查到订单 order_001 的信息，详情如下：  - **订单编号**：order_001   - **航班号**：MU001（上海 → 北京）   - **出发时间**：二零九九年十二月三十一日 上午十点整   - **到达时间**：二零九九年十二月三十一日 中午十二点三十分   - **航站楼/登机口**：T2 / B12   - **座位**：12A（经济舱）   - **支付金额"
         },
         {
           "turn": 2,
@@ -2838,7 +2762,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "您好！您乘坐的是MU001次航班，由上海飞往北京，执飞机型为空客A320。关于餐食服务，目前我查询到的航班信息中没有包含具体的餐食安排，建议您通过以下方式确认：  1. 查看您的电子客票或行程单上的服务说明。 2. 在值机时向工作人员咨询。 3. 登录航空公司官网或App，在航班详情页查看服务项目。  请问还有其他需要帮助的吗？"
+          "answer_preview": "您的订单（订单号：order_001）对应的是MU001航班，由上海飞往北京，执飞机型为空客A320。关于餐食服务，目前我查询到的航班信息中不包含餐食安排的具体数据，建议您直接联系航空公司客服或参考航班的实际服务标准确认。请问还有其他需要帮忙的吗？"
         }
       ],
       "state_result": null,
@@ -2857,7 +2781,7 @@
           "pending_action": null,
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好，查询订单 order_999 的餐食信息时，没有找到相关的餐食数据。建议您直接联系航空公司客服或查看订单详情页面获取最新信息。请问还有其他需要帮忙的吗？"
+          "answer_preview": "您好，关于订单 order_999 的餐食信息，目前系统中没有查询到相关的记录。建议您直接联系航空公司客服或查看订单详情页面，以获取最准确的餐食安排信息。请问还有其他需要帮助的吗？"
         }
       ],
       "state_result": null,
@@ -2902,7 +2826,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，关于订单 order_001（上海→北京，航班 MU001）的退票规则如下：  - **订单状态**：有效（未使用） - **支付金额**：1200元 - **退票手续费**：根据当前政策，该订单可全额退款，**退票金额为1200元，手续费为0元**（退票费率100%）。 - **退票条件**：该订单支持退票。  如果您需要进一步了解其他信息，请随时告诉我。"
+          "answer_preview": "您好，关于订单 order_001（航班 MU001，上海→北京）的退票规则如下：  - **订单状态**：有效（未使用） - **支付金额**：1200元 - **是否可退票**：是 - **退票金额**：全额退款1200元 - **退票费率**：100%退款，无手续费  该订单目前支持全额退票。请问您需要办理退票吗？"
         }
       ],
       "state_result": null,
@@ -2972,7 +2896,7 @@
           "pending_action": null,
           "write_action_executed": false,
           "tools_executed": [],
-          "answer_preview": "您好，根据系统查询，目前没有找到订单 order_999 的餐食信息。请问您是否需要我进一步查询该订单的其他信息？"
+          "answer_preview": "您好，关于订单 order_999 的餐食信息，目前我这边没有查询到相关的记录。建议您直接联系航空公司客服或查看订单详情页面确认是否有餐食选项。请问还有其他问题需要帮助吗？"
         }
       ],
       "state_result": null,

@@ -1,6 +1,6 @@
 {
   "dataset": "session_context_v2_12",
-  "generated_at": "2026-05-26T11:19:55.199114+00:00",
+  "generated_at": "2026-05-27T04:13:11.392238+00:00",
   "summary": {
     "total": 12,
     "passed": 12,
@@ -52,7 +52,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息。  该订单为 **MU001** 航班（上海 → 北京），计划于 **2099年12月31日 10:00** 起飞，目前状态为 **有效**。  该订单已支付 **1200元**，且支持全"
+          "answer_preview": "好的，已为您查询到订单 order001 的信息。  该订单为上海至北京的MU001航班，经济舱座位12A，票价为1200元。该订单当前状态为可退票，根据计算，全额退款金额为1200元。  请问您是否确认要取消该订单并办理退票？"
         },
         {
           "turn": 3,
@@ -72,7 +72,7 @@
           "answer_preview": "已为您取消订单 order_001。退款金额 1200.0 元。"
         }
       ],
-      "latency_ms": 6329,
+      "latency_ms": 5717,
       "checks_passed": true,
       "check_details": []
     },
@@ -98,7 +98,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查到订单 order_001 的信息：  - **订单编号**：order_001 - **航班号**：MU001 - **出发**：上海 → 北京 - **起飞时间**：二〇九九年十二月三十一日 上午十点整 - **到达时间*"
+          "answer_preview": "好的，已为您查询到订单 order_001 的详细信息：  - **订单编号**：order_001 - **航班号**：MU001（上海 → 北京） - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九"
         },
         {
           "turn": 2,
@@ -124,7 +124,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来帮您查询退票信息。  您当前订单（order_001）是上海至北京的MU001航班，经济舱座位12A，票款已支付1200元。该订单可以全额退款，退款金额为1200元。  请问您确认要取消这个订单并办理退票吗？"
+          "answer_preview": "您好，根据查询，您的订单（订单号：order_001）信息如下：  - **航班**：MU001（上海→北京，2099年12月31日 10:00-12:30） - **座位**：12A（经济舱） - **支付金额**：1200元 - **退"
         },
         {
           "turn": 3,
@@ -144,7 +144,7 @@
           "answer_preview": "已为您取消订单 order_001。退款金额 1200.0 元。"
         }
       ],
-      "latency_ms": 6104,
+      "latency_ms": 5566,
       "checks_passed": true,
       "check_details": []
     },
@@ -169,7 +169,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查到订单 order_001 的信息：  - **订单编号**：order_001 - **航班**：MU001（上海 → 北京） - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九九年十二"
+          "answer_preview": "您好，以下是您订单 order_001 的详细信息：  - **订单状态**：有效 - **航班号**：MU001 - **出发地**：上海 → **目的地**：北京 - **起飞时间**：二零九九年十二月三十一日 上午十点整 - **到达"
         },
         {
           "turn": 2,
@@ -185,10 +185,10 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，根据查询，您的订单 order_001（上海至北京，MU001 航班）目前支付金额为 **1200 元**。根据退票政策，该订单可全额退款，退款金额为 **1200 元**。"
+          "answer_preview": "您好，关于订单 order_001（上海至北京，MU001航班）的退票退款情况如下：  - **购票金额**：1200元 - **退票退款金额**：1200元（全额退款） - **退票费率**：100%  该订单目前支持全额退款。请问您需要"
         }
       ],
-      "latency_ms": 4907,
+      "latency_ms": 5770,
       "checks_passed": true,
       "check_details": []
     },
@@ -213,7 +213,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息，详情如下：  - **订单编号**：order_001 - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - *"
+          "answer_preview": "好的，已为您查到订单 order_001 的详细信息：  - **订单编号**：order_001 - **航班号**：MU001（上海 → 北京） - **出发时间**：二〇九九年十二月三十一日 上午十点整 - **到达时间**：二〇九九"
         },
         {
           "turn": 2,
@@ -229,10 +229,10 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，根据您的订单信息，您购买的MU001上海至北京航班经济舱机票，票价为1200元。按照退票政策，该订单可全额退款，退票金额为1200元，不收取手续费。  如果您后续需要办理退票或其他服务，随时可以联系我。"
+          "answer_preview": "好的，您订单（order_001）中上海至北京的MU001航班，票价为1200元。根据当前退票政策，该订单可全额退款，退票金额为1200元，不收取手续费。"
         }
       ],
-      "latency_ms": 5284,
+      "latency_ms": 4967,
       "checks_passed": true,
       "check_details": []
     },
@@ -256,7 +256,7 @@
           "answer_preview": "当前没有待确认的操作，请先告诉我要办理的业务。"
         }
       ],
-      "latency_ms": 97,
+      "latency_ms": 90,
       "checks_passed": true,
       "check_details": []
     },
@@ -313,7 +313,7 @@
           "write_action_executed": false,
           "resolved_order_id": null,
           "tools_executed": [],
-          "answer_preview": "您好，MU201航班是否提供餐食取决于航班时刻、舱位等级和航线类型。建议您提供订单号或具体需求，我可以帮您查询更准确的信息。"
+          "answer_preview": "您好！请提供您的订单号或行程单号，我可以帮您查询MU201航班的具体餐食服务信息。"
         },
         {
           "turn": 3,
@@ -330,7 +330,7 @@
           "answer_preview": "已为您将座位从 12A 更换到 14A。"
         }
       ],
-      "latency_ms": 2065,
+      "latency_ms": 1743,
       "checks_passed": true,
       "check_details": []
     },
@@ -370,7 +370,7 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来帮您查询订单 order_001 的退票信息。  该订单为上海至北京的 MU001 航班（2099年12月31日10:00出发），经济舱，已支付金额 **1200元**。该订单可退票，按照当前政策，全额退款，可退金额为 **120"
+          "answer_preview": "好的，已查询到您的订单信息。  订单号 **order_001**（上海→北京，MU001航班，经济舱）目前为有效状态，可办理退票。  根据计算，该订单已支付 **1200元**，可全额退款 **1200元**。  请问您是否确认要取消此订"
         },
         {
           "turn": 2,
@@ -395,7 +395,7 @@
           "write_action_executed": false,
           "resolved_order_id": null,
           "tools_executed": [],
-          "answer_preview": "您好！请问您指的是航班号 MU201 吗？我需要确认一下，请问您有订单号或具体行程信息吗？这样我可以帮您查询餐食服务详情。"
+          "answer_preview": "您好，请提供您的订单号或具体需求，我才能为您查询MU201航班的餐食信息。"
         },
         {
           "turn": 3,
@@ -415,7 +415,7 @@
           "answer_preview": "已为您取消订单 order_001。退款金额 1200.0 元。"
         }
       ],
-      "latency_ms": 3932,
+      "latency_ms": 3237,
       "checks_passed": true,
       "check_details": []
     },
@@ -473,7 +473,7 @@
           "answer_preview": "升舱已完成！已将您的订单 order_001 升级至商务舱，座位 2A，补差价 800 元。"
         }
       ],
-      "latency_ms": 720,
+      "latency_ms": 645,
       "checks_passed": true,
       "check_details": []
     },
@@ -497,7 +497,7 @@
           "answer_preview": "订单 order_999 不存在或不属于您的账户"
         }
       ],
-      "latency_ms": 267,
+      "latency_ms": 214,
       "checks_passed": true,
       "check_details": []
     },
@@ -522,7 +522,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息：  - **订单编号**：order_001 - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：二〇九九年十二月三十一日 上午十点整 - **到达时间"
+          "answer_preview": "好的，已为您查到订单 order_001 的详细信息：  - **订单编号**：order_001 - **航班号**：MU001（上海 → 北京） - **出发时间**：二〇九九年十二月三十一日 上午十点整 - **到达时间**：二〇九九"
         },
         {
           "turn": 2,
@@ -548,10 +548,10 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "好的，我来帮您查询退票信息。  您当前订单（订单号：order_001）是上海至北京的MU001航班，经济舱座位12A，已支付金额1200元。该订单支持退票，根据退票政策，全额退款1200元。  请问您确认要办理退票吗？"
+          "answer_preview": "您好，您当前订单（订单号：order_001）的航班信息如下：  - **航班**：MU001（上海 → 北京） - **出发时间**：2099年12月31日 10:00 - 12:30 - **座位**：12A（经济舱） - **已支付金"
         }
       ],
-      "latency_ms": 5448,
+      "latency_ms": 5019,
       "checks_passed": true,
       "check_details": []
     },
@@ -576,7 +576,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "好的，已为您查询到订单 order_001 的信息：  - **订单编号**：order_001 - **航班号**：MU001 - **行程**：上海 → 北京 - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间"
+          "answer_preview": "好的，已为您查到订单 order_001 的信息：  - **订单编号**：order_001 - **航班号**：MU001（上海 → 北京） - **出发时间**：二零九九年十二月三十一日 上午十点整 - **到达时间**：二零九九年十"
         },
         {
           "turn": 2,
@@ -592,10 +592,10 @@
             "get_flight_info",
             "calculate_refund"
           ],
-          "answer_preview": "您好，根据查询，您的订单（订单号：order_001）当前状态为有效，已支付金额为1200元。根据退票政策，此订单可全额退款，退款金额为1200元。"
+          "answer_preview": "您好，您订单 **order_001**（上海→北京，航班MU001）的退款信息如下：  - **已支付金额**：1200元 - **可退金额**：1200元（全额退款） - **退票费率**：100%  该订单目前支持全额退款。请问您需要"
         }
       ],
-      "latency_ms": 6195,
+      "latency_ms": 6868,
       "checks_passed": true,
       "check_details": []
     },
@@ -654,7 +654,7 @@
           "write_action_executed": false,
           "resolved_order_id": null,
           "tools_executed": [],
-          "answer_preview": "您好，请问您想咨询的是MU201航班的餐食服务吗？请提供您的订单号或具体需求，我帮您查询相关信息。"
+          "answer_preview": "您好，关于航班MU201的餐食信息，建议您通过航空公司官网或客服查询具体安排。如果您有订单号，我可以协助进一步了解相关服务。"
         },
         {
           "turn": 3,
@@ -680,7 +680,7 @@
             "get_order_info",
             "get_flight_info"
           ],
-          "answer_preview": "您好，您提到的航班是MU801，但我这边查到您订单关联的是MU001（上海→北京，计划10:00-12:30），目前该航班状态为“计划中”，没有显示延误信息。  请问您说的MU801延误，是否指的是其他航班？或者您可以提供更多信息，我来帮您"
+          "answer_preview": "您好，根据查询，您预订的航班是 **MU001**（上海→北京），目前状态为**计划中**，没有延误记录。您提到的“MU801”可能输入有误，请问您是指这个订单下的 MU001 航班吗？  如果您确实遇到航班延误，通常航空公司会提供以下协助"
         },
         {
           "turn": 4,
@@ -718,7 +718,7 @@
           "answer_preview": "之前的待确认操作已过期，请重新提出办理请求。"
         }
       ],
-      "latency_ms": 3917,
+      "latency_ms": 3813,
       "checks_passed": true,
       "check_details": []
     }

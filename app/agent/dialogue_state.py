@@ -89,6 +89,19 @@ def classify_confirmation_strength(message: str) -> dict:
             "reason": "exact 确认/确定",
         }
 
+    # V3.10: 问候/社交短词 → 不归类为确认
+    _GREETING_EXCLUDE = {
+        "你好", "您好", "hello", "hi", "早上好", "下午好", "晚上好",
+        "你好啊", "在吗", "在不在", "谢谢", "谢谢你", "辛苦了",
+        "算了", "不用了", "晚安", "再见", "拜拜", "嗯嗯", "哦",
+    }
+    if stripped.lower() in _GREETING_EXCLUDE:
+        return {
+            "is_confirmation_like": False,
+            "confirmation_strength": "none",
+            "reason": f"greeting/social: {stripped}",
+        }
+
     # Weak confirmation keywords
     for kw in _WEAK_CONFIRM:
         if stripped == kw:
@@ -98,7 +111,7 @@ def classify_confirmation_strength(message: str) -> dict:
                 "reason": f"weak confirm keyword: {kw}",
             }
 
-    # Short messages with weak keywords embedded
+    # Short messages with weak keywords embedded (exclude greetings already caught above)
     for kw in _WEAK_CONFIRM:
         if kw in stripped and len(stripped) <= 6:
             return {

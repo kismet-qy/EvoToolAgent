@@ -328,6 +328,9 @@ _PURE_CONFIRM_KW = [
 # 单字确认词（仅当整条消息就是这一个字时才算确认）
 _SINGLE_CHAR_CONFIRM = {"可以", "行", "对", "是", "好"}
 
+# 弱确认词（用于纯确认检测中的短消息匹配）
+_WEAK_CONFIRM = ["是的", "对", "嗯", "没错", "可以", "好的", "是", "好", "行"]
+
 # 排除词：包含以下词的肯定不是纯确认
 _NOT_PURE_CONFIRM_KW = [
     "哪飞到哪", "从哪到哪", "从哪飞", "飞到哪", "飞哪",
@@ -383,12 +386,30 @@ def _detect_pure_confirmation(msg: str, pending_action: dict | None) -> tuple[bo
     if stripped in _NEGATION_SINGLE or stripped.rstrip("。！？.!?…~ 　") in _NEGATION_SINGLE:
         return False, f"否定/无关词'{stripped}' → 不是确认"
 
-    # 无确认词但pending_action存在 + 短消息
-    # 关键：单字且不在确认白名单里的，不视为确认（中文单字歧义太大）
+    # V3.10: 问候/社交短词 → 绝对不视为确认（即使 pending_action 存在）
+    _GREETING_SOCIAL = {
+        "你好", "您好", "hello", "hi", "早上好", "下午好", "晚上好",
+        "你好啊", "在吗", "在不在", "谢谢", "谢谢你", "辛苦了",
+        "算了", "不用了", "晚安", "再见", "拜拜", "嗯嗯", "哦",
+    }
+    if stripped.lower() in _GREETING_SOCIAL:
+        return False, f"问候/社交词'{stripped}' → 不是确认"
+
+    # V3.10: 短消息 + pending_action → 仅在消息含确认词/动作词时视为确认
+    # 不再把任意短消息当作疑似确认。保留焦点匹配动作词（退票/换座/升舱等）
+    _FOCUS_ACTION_KW = {"退票", "取消", "换座", "升舱", "退款",
+                        "取消订单", "退", "换", "升",
+                        "退吧", "换吧", "升吧", "可以退", "可以换", "可以升",
+                        "那就退", "那就换", "那就升", "办理退票", "办理取消", "办理升舱"}
     if pending_action and total_len <= 8 and cn_chars <= 5:
-        if cn_chars == 1 and stripped not in _SINGLE_CHAR_CONFIRM:
-            return False, f"单字'{stripped}'不在确认白名单 → 不是确认"
-        return True, f"极短消息({total_len}字符) + pending_action存在 → 疑似确认"
+        if stripped in _SINGLE_CHAR_CONFIRM:
+            return True, f"单字确认'{stripped}' + pending_action存在 → 纯确认"
+        for kw in _WEAK_CONFIRM:
+            if kw in stripped:
+                return True, f"弱确认词'{kw}' + pending_action存在 → 纯确认"
+        if stripped in _FOCUS_ACTION_KW:
+            return True, f"焦点匹配动作词'{stripped}' + pending_action存在 → 纯确认"
+        return False, f"短消息'{stripped}'不含确认词 → 不是确认"
 
     return False, "消息不包含确认关键词"
 
