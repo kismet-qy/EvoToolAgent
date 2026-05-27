@@ -1,7 +1,7 @@
 # EvoToolAgent — Final Project Summary
 
-**Stable Version**: v3.3-dialogue-state-stable
-**Date**: 2026-05-26
+**Stable Version**: v3.8-final-eval-suite
+**Date**: 2026-05-27
 
 ## 1. Project Positioning
 
@@ -93,16 +93,18 @@ It demonstrates:
 
 | Eval | Cases | Result | Notes |
 |------|-------|--------|-------|
-| Smoke Eval | 17 | **17/17** | Core business paths, trace + state verification |
-| Gated RAG Chat Eval | 12 | **12/12** | 6 allowed + 6 denied |
-| Order-aware RAG Eval | 10 | **10/10** | 5 allowed + 5 denied, order→flight→RAG |
-| Session Context Eval | 12 | **12/12** | Multi-turn session consistency |
-| Dialogue State Eval | 10 | **10/10** | Weak/strong/focus-matched confirmation |
-| RAG Scale Eval (meta) | 30 | **29/30** | Exact flight hit 14/14 |
-| RAG Scale Eval (bm25) | 30 | **29/30** | Exact flight hit 14/14 |
-| RAG Eval (V2.7) | 56 | **56/56** | Keyword retrieval accuracy |
-| Routing Eval (V2.7) | 60 | **56/60** | Route classification accuracy |
-| Shadow Router | 15 | **15/15** | Shadow success, 0 timeouts |
+| Eval Suite | Cases / Trials | Result |
+|---|---|---|
+| Smoke Eval | 17 | **17/17** |
+| Dialogue State Eval | 10 | **10/10** |
+| Session Context Eval | 12 | **12/12** |
+| Gated RAG Chat Eval | 12 | **12/12** |
+| Order-aware RAG Eval | 10 | **10/10** |
+| RAG Scale Eval | 30 × 2 backends | meta 29/30; bm25 29/30 |
+| Redis Session Eval | 5 | **5/5** |
+| MCP Tools Eval | 15 | **15/15** |
+| Formal Eval V3.7 | 87 | **87/87** |
+| Tau-style Eval V3.8 | 20 tasks × 3 trials | tasks **20/20** pass^3; trials **60/60** |
 
 ## 5. Known Boundaries
 
