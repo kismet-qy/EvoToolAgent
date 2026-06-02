@@ -20,6 +20,7 @@ REPORTS = {
     "mcp_tools": "reports/v3_6/mcp_tools_eval_report.json",
     "formal_eval": "reports/v3_7/formal_eval_report.json",
     "tau_style_eval": "reports/v3_8/tau_style_eval_report.json",
+    "multi_user": "reports/v4_4/multi_user_eval_report.json",
 }
 
 COMMANDS = {
@@ -33,6 +34,7 @@ COMMANDS = {
     "mcp_tools": "python scripts/run_mcp_tools_eval.py",
     "formal_eval": "python scripts/run_formal_eval.py",
     "tau_style_eval": "python scripts/run_tau_style_eval.py",
+    "multi_user": "python scripts/seed_db.py --reset && python scripts/run_multi_user_eval.py",
 }
 
 

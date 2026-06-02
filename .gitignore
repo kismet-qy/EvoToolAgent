@@ -1,11 +1,52 @@
-﻿.venv/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Env / secrets
 .env
+.env.local
+.env.*.local
+
+# Local databases
 *.db
 *.sqlite
 *.sqlite3
+*.db-journal
+
+# Logs / runtime outputs
+logs/
+*.log
+tmp/
+temp/
+.cache/
+
+# Generated reports
+reports/
 data/eval_reports/
 data/traces/
-.DS_Store
+
+# IDE / OS
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Archive (old experiments, one-off scripts)
+archive/
+
+# Node/static build
+node_modules/

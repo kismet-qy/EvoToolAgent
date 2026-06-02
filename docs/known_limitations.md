@@ -1,38 +1,43 @@
-# 已知限制 — EvoToolAgent v3.8
+# Known Limitations — EvoToolAgent v4.4
 
-## 评测
+## Evaluation
 
-- **非官方 tau-bench**：Tau-style Eval 是 tau-bench 风格领域评测，基于规则用户模拟。未接入 tau-bench 排行榜或标准基准设施。
-- **无 LLM 用户模拟器**：Tau-style Eval 使用确定性规则模拟。基于 LLM 的用户模拟器可以增加对口语化和歧义表达的覆盖。
-- **RAG Scale Eval**：有一个 case（"MU201 的航班还有哪些"）预期语义模糊——查询显式包含 MU201，返回 MU201 是正确的检索行为。预期 `not_found` 应重新分类。
+- **Not official tau-bench**: Tau-style Eval is a self-built tau-bench-style domain eval with rule-based user simulation. It is not connected to the official tau-bench leaderboard or benchmark infrastructure.
+- **No LLM-based user simulator**: Tau-style Eval uses deterministic rule-based simulation. An LLM-based user simulator would increase coverage of colloquial and ambiguous expressions.
+- **RAG Scale Eval**: One case expects `not_found` for a query that explicitly contains the flight number — correct retrieval behavior, expectation should be reclassified.
 
-## 航空领域
+## Airline Domain
 
-- **简化策略**：退款金额和升舱价格使用硬编码规则，非真实航空票价规则。
-- **口语化表达**："不坐了帮我退掉"、"不想要了"、"改到"（应为"换到"）等表达未完全覆盖。已记录为后续意图扩展工作。
-- **合成数据**：8 个种子订单、1 个航班，不代表生产环境的多样性。
-- **RAG 语料**：200 条合成航班记录（PDF/MD/JSON），非实时真实航班数据。
+- **Simplified policies**: Refund amounts and upgrade prices use hardcoded rules, not real airline fare rules.
+- **Colloquial expressions**: Some colloquial phrases are not yet covered. Recorded for future intent extension work.
+- **Synthetic data**: 10 seed orders, 1 flight. Not representative of production diversity.
+- **RAG corpus**: 200 synthetic flight records (PDF/MD/JSON). Not real-time flight data.
 
-## 基础设施
+## Infrastructure
 
-- **无认证层**：没有认证、授权或基于 session_id 之外的用户隔离。
-- **无频率限制**：无请求节流或防滥用机制。
-- **无生产加固**：无日志聚合、监控、告警或 CI/CD 流水线。
-- **Docker 未最终验收**：Docker Compose 配置已就绪，但当前环境未验证。
+- **No authentication layer**: `user_id` is demo-level trusted input. No JWT/OAuth/login. User-aware order isolation exists at the application layer, but identity is not cryptographically verified.
+- **No rate limiting**: No request throttling or abuse prevention.
+- **No production hardening**: No log aggregation, monitoring, alerting, or CI/CD pipeline.
+- **Docker not fully verified**: Docker Compose config is in place but not validated in current environment.
 
-## 运行时
+## Runtime
 
-- **LLM 依赖**：答案生成使用 LLM（DeepSeek API）。答案质量取决于模型行为和 temperature。
-- **事件流非 token 流**：v3.9 支持 `/chat/stream` SSE Agent 事件流（路由、pending、工具、最终回答），但不支持 token 级 LLM 流式输出。
-- **单进程**：无水平扩展或负载均衡设计。
+- **LLM dependency**: Answer generation uses LLM (DeepSeek API). Answer quality depends on model behavior and temperature.
+- **SSE is Agent event streaming**: `/chat/stream` streams Agent runtime events (routing, pending, tools, final), not token-level LLM streaming.
+- **Single process**: No horizontal scaling or load balancing design.
+- **No high-concurrency stress testing**.
 
 ## MCP
 
-- **仅本地 stdio**：无远程 HTTP/SSE MCP 传输。
-- **MCP 通道无认证**：MCP 客户端为可信（进程边界隔离）。
-- **危险写工具不暴露**：这是有意的安全设计，非限制。
+- **Local stdio only**: No remote HTTP/SSE MCP transport.
+- **No auth on MCP channel**: MCP clients are trusted (process boundary isolation).
+- **Dangerous write tools not exposed**: This is an intentional safety design, not a limitation.
 
-## 非问题
+## Skill Registry / EvalTriage
 
-- **Qdrant 关机警告**：Python 退出时 `sys.meta_path is None`。来自 mem0 依赖的 Qdrant 客户端。不影响评测结果或运行时行为。
-- **Windows 控制台编码**：部分中文字符在终端输出中可能乱码。这是 Windows 终端限制，非系统 bug。
+- Auxiliary zero-runtime metadata layer. Not used in the main /chat execution path.
+
+## Non-issues
+
+- **Qdrant shutdown warning**: `sys.meta_path is None` on Python exit. Comes from mem0 dependency's Qdrant client. Does not affect eval results or runtime behavior.
+- **Windows console encoding**: Some Chinese characters may appear garbled in terminal output. This is a Windows terminal limitation, not a system bug.

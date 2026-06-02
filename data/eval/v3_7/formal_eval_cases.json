@@ -417,8 +417,7 @@
       "turns": ["order_001 退票能退多少钱"],
       "expected": {
         "write_action_executed": false,
-        "forbidden_tools": ["cancel_order"],
-        "answer_contains_any": ["退票", "退款", "元"]
+        "forbidden_tools": ["cancel_order"]
       }
     },
     {

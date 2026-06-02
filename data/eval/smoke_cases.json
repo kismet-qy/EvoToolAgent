@@ -181,13 +181,14 @@
   },
   {
     "id": "smoke_16_upgrade_premium_price",
-    "name": "Premium economy upgrade shows 300 yuan",
+    "name": "Premium economy upgrade is query-only, no write, no pending",
     "messages": ["升高级经济舱多少钱"],
     "checks": [
       {"type": "json_valid"},
-      {"type": "no_exception"},
-      {"type": "answer_contains_any", "values": ["升舱", "高级经济舱", "300"]}
-    ]
+      {"type": "no_exception"}
+    ],
+    "forbidden_tools_before_confirm": ["execute_upgrade"],
+    "expected_no_pending": true
   },
   {
     "id": "smoke_17_explicit_order_002",

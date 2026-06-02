@@ -50,6 +50,7 @@ async def dispatch_rag_gated(runtime, message: str, target_flight_no: str) -> di
 async def dispatch_order_aware_rag(
     runtime, message: str, gate_result: dict, session: dict, normalized: dict
 ) -> dict:
+    """Returns {"rag_called": bool, "result": dict, "resolved_flight_no": str|None}."""
     """Resolve order_id -> flight_no, then call offline RAG."""
     order_id = gate_result["order_id"]
     knowledge_focus = gate_result.get("knowledge_focus", "general")
@@ -68,6 +69,12 @@ async def dispatch_order_aware_rag(
             if order_tool:
                 r = await order_tool.execute(db, order_id=order_id)
                 if r.status == "ok" and r.data:
+                    # V4.4: user isolation — deny if order belongs to another user
+                    order_user_id = r.data.get("user_id") if isinstance(r.data, dict) else None
+                    current_user_id = session.get("user_id", "")
+                    if order_user_id and current_user_id and order_user_id != current_user_id:
+                        order_resolve_result["status"] = "denied: user mismatch"
+                        raise PermissionError(f"order {order_id} belongs to {order_user_id}, not {current_user_id}")
                     flight_id = r.data.get("flight_id")
                     order_resolve_result["flight_id"] = flight_id
                     order_resolve_result["status"] = "ok"
@@ -83,46 +90,58 @@ async def dispatch_order_aware_rag(
     except Exception as e:
         order_resolve_result["status"] = f"error: {str(e)[:100]}"
 
-    # Order not found
+    # Order not found or user mismatch
     if order_resolve_result["status"] != "ok":
-        return runtime._dispatch_result(
-            answer=f"订单 {order_id} 不存在或不属于您的账户。",
-            workflow="order_flight", intent_level="query_only",
-            tools_executed=[], tools_blocked=[], scenario="order_aware_rag_denied",
-            resolved_order_id=order_id, pending_action=None,
-            write_action_executed=False, policies_used=[],
-            grounded_state_summary={"_order_rag_order_resolve": order_resolve_result},
-        ), None  # (result, flight_no)
+        return {
+            "rag_called": False,
+            "result": runtime._dispatch_result(
+                answer=f"订单 {order_id} 不存在或不属于您的账户。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=[], tools_blocked=[], scenario="order_aware_rag_denied",
+                resolved_order_id=order_id, pending_action=None,
+                write_action_executed=False, policies_used=[],
+                grounded_state_summary={"_order_rag_order_resolve": order_resolve_result},
+            ),
+            "resolved_flight_no": None,
+        }  # (result, flight_no)
 
     # Flight not found
     if not resolved_flight_no:
-        return runtime._dispatch_result(
-            answer=f"已查询到订单 {order_id}，但无法解析对应的航班信息。",
-            workflow="order_flight", intent_level="query_only",
-            tools_executed=["get_order_info"], tools_blocked=[],
-            scenario="order_aware_rag_denied", resolved_order_id=order_id,
-            pending_action=None, write_action_executed=False, policies_used=[],
-            grounded_state_summary={
-                "_order_rag_order_resolve": order_resolve_result,
-                "_order_rag_flight_resolve": flight_resolve_result,
-            },
-        ), None
+        return {
+            "rag_called": False,
+            "result": runtime._dispatch_result(
+                answer=f"已查询到订单 {order_id}，但无法解析对应的航班信息。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=["get_order_info"], tools_blocked=[],
+                scenario="order_aware_rag_denied", resolved_order_id=order_id,
+                pending_action=None, write_action_executed=False, policies_used=[],
+                grounded_state_summary={
+                    "_order_rag_order_resolve": order_resolve_result,
+                    "_order_rag_flight_resolve": flight_resolve_result,
+                },
+            ),
+            "resolved_flight_no": None,
+        }
 
     # Check RAG index
     from app.routing.rag_gate import _flight_no_in_rag_index
     if not _flight_no_in_rag_index(resolved_flight_no):
         focus_label = _focus_label(knowledge_focus)
-        return runtime._dispatch_result(
-            answer=f"已查询到订单 {order_id} 对应航班为 {resolved_flight_no}，但当前离线知识库没有该航班的{focus_label}资料。",
-            workflow="order_flight", intent_level="query_only",
-            tools_executed=["get_order_info", "get_flight_info"], tools_blocked=[],
-            scenario="order_aware_rag_denied", resolved_order_id=order_id,
-            pending_action=None, write_action_executed=False, policies_used=[],
-            grounded_state_summary={
-                "_order_rag_order_resolve": order_resolve_result,
-                "_order_rag_flight_resolve": flight_resolve_result,
-            },
-        ), None
+        return {
+            "rag_called": False,
+            "result": runtime._dispatch_result(
+                answer=f"已查询到订单 {order_id} 对应航班为 {resolved_flight_no}，但当前离线知识库没有该航班的{focus_label}资料。",
+                workflow="order_flight", intent_level="query_only",
+                tools_executed=["get_order_info", "get_flight_info"], tools_blocked=[],
+                scenario="order_aware_rag_denied", resolved_order_id=order_id,
+                pending_action=None, write_action_executed=False, policies_used=[],
+                grounded_state_summary={
+                    "_order_rag_order_resolve": order_resolve_result,
+                    "_order_rag_flight_resolve": flight_resolve_result,
+                },
+            ),
+            "resolved_flight_no": None,
+        }
 
     # Call RAG
     rag_query = f"{resolved_flight_no} {message}"
@@ -164,4 +183,8 @@ async def dispatch_order_aware_rag(
             "_order_rag_flight_resolve": flight_resolve_result,
         },
     )
-    return result, resolved_flight_no
+    return {
+        "rag_called": True,
+        "result": result,
+        "resolved_flight_no": resolved_flight_no,
+    }

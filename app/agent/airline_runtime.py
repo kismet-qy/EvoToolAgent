@@ -97,21 +97,29 @@ _NEW_SESSION_TEMPLATE = {
 }
 
 
+def _session_key(session_id: str, user_id: str) -> str:
+    """Composite session key: session_id + user_id for user-aware isolation."""
+    return f"{session_id}:{user_id}"
+
+
 async def _get_or_create_session(session_id: str | None, user_id: str) -> tuple[str, dict]:
     store = _get_store()
     sid = session_id or f"sess_{uuid.uuid4().hex[:8]}"
-    data = await store.get(sid)
+    key = _session_key(sid, user_id)
+    data = await store.get(key)
     if data is None:
         data = dict(_NEW_SESSION_TEMPLATE)
         data["session_id"] = sid
         data["user_id"] = user_id
-        await store.set(sid, data)
+        await store.set(key, data)
     return sid, data
 
 
 async def _save_session(sid: str, data: dict) -> None:
     store = _get_store()
-    await store.set(sid, data)
+    user_id = data.get("user_id", "")
+    key = _session_key(sid, user_id)
+    await store.set(key, data)
 
 
 def _session_summary(state: dict) -> dict:
@@ -632,6 +640,8 @@ class AirlineCustomerServiceRuntime:
         sid, session = await _get_or_create_session(session_id, user_id)
         session["turn"] += 1
         session["_is_new_session"] = is_new_session
+        if state.get("initial_state_id"):
+            session["initial_state_id"] = state["initial_state_id"]
         # Default initializations for variables that may not be set in all code paths
         memory_used_for_routing = False
         decision_reason = ""

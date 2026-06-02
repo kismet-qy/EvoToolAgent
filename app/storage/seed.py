@@ -243,6 +243,43 @@ SEED_STATES: dict[str, dict] = {
         ],
         "orders": [],
     },
+
+    # ── V4.4 multi-user isolation state ──
+    "multi_user_isolation": {
+        "users": [
+            {"id": "user_001", "name": "Alice", "email": "alice@example.com"},
+            {"id": "user_002", "name": "Bob", "email": "bob@example.com"},
+        ],
+        "passengers": [
+            {"id": "passenger_001", "name": "Alice", "age": 30, "is_exit_row_eligible": True},
+            {"id": "passenger_002", "name": "Bob", "age": 12, "is_exit_row_eligible": False},
+        ],
+        "flights": [
+            {"id": "flight_001", "flight_no": "MU001", "origin": "Shanghai",
+             "destination": "Beijing",
+             "departure_time": datetime(2099, 12, 31, 10, 0, 0),
+             "arrival_time": datetime(2099, 12, 31, 12, 30, 0),
+             "status": "scheduled", "delay_minutes": 0,
+             "terminal": "T2", "gate": "B12", "aircraft_type": "A320",
+             "aircraft_id": "aircraft_a320"},
+        ],
+        "orders": [
+            # user_001 (Alice) — main test order
+            {"id": "order_001", "user_id": "user_001", "flight_id": "flight_001",
+             "status": "active", "paid_amount": 1200.0, "refundable": True,
+             "current_seat": "12A", "cabin_class": "economy", "ticket_type": "flex",
+             "passenger_id": "passenger_001"},
+            # user_002 (Bob) — isolation test orders
+            {"id": "order_101", "user_id": "user_002", "flight_id": "flight_001",
+             "status": "active", "paid_amount": 1600.0, "refundable": True,
+             "current_seat": "14C", "cabin_class": "economy", "ticket_type": "flex",
+             "passenger_id": "passenger_002"},
+            {"id": "order_102", "user_id": "user_002", "flight_id": "flight_001",
+             "status": "active", "paid_amount": 2200.0, "refundable": True,
+             "current_seat": "1C", "cabin_class": "premium_economy", "ticket_type": "flex",
+             "passenger_id": "passenger_002"},
+        ],
+    },
 }
 
 

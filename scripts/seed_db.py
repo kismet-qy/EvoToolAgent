@@ -87,6 +87,21 @@ SEED_ORDERS = [
      "status": "active", "paid_amount": 500.0, "refundable": False,
      "current_seat": "14A", "cabin_class": "economy", "ticket_type": "discount",
      "passenger_id": "passenger_001"},
+
+    # ── user_002 (Bob) orders ──
+    # order_101: Bob's economy flex ticket — refundable, seat-changeable
+    # Uses seat 14C (available economy, not claimed by any other order)
+    {"id": "order_101", "user_id": "user_002", "flight_id": "flight_001",
+     "status": "active", "paid_amount": 1600.0, "refundable": True,
+     "current_seat": "14C", "cabin_class": "economy", "ticket_type": "flex",
+     "passenger_id": "passenger_002"},
+
+    # order_102: Bob's premium_economy ticket — used for cancel/rag tests
+    # Uses seat 1C (premium_economy, not claimed by any other order)
+    {"id": "order_102", "user_id": "user_002", "flight_id": "flight_001",
+     "status": "active", "paid_amount": 2200.0, "refundable": True,
+     "current_seat": "1C", "cabin_class": "premium_economy", "ticket_type": "flex",
+     "passenger_id": "passenger_002"},
 ]
 
 

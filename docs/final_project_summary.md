@@ -191,7 +191,30 @@ python scripts/check_redis_session.py        # write/read/TTL/delete
 python scripts/run_redis_session_eval.py      # 5 persistence cases
 ```
 
-## 9. Next Phases
+## 9. Multi-User Order Isolation (V4.4)
+
+Lightweight demo-level user isolation. No login/register/JWT/OAuth.
+
+- `user_id` is passed via API request body, selectable via frontend user switcher.
+- Runtime, order_resolver, session store are all user-aware.
+- Session key uses `{session_id}:{user_id}` composite — same session_id with different user_id does not share pending/dialogue_focus.
+- `order_resolver` enforces `Order.user_id == current_user_id` on all resolution paths (P1–P6).
+- Cross-user order query, write, and RAG access are all denied ("not found or not yours").
+
+| User | Orders | Purpose |
+|------|--------|---------|
+| `user_001` (Alice) | order_001–order_008 | Main test user, 8 orders covering all state variants |
+| `user_002` (Bob) | order_101, order_102 | Isolation verification user, 2 independent orders |
+
+**Eval**: `multi_user_eval` — 8 cases covering query isolation, write isolation, RAG isolation, session isolation, and slot-fill isolation.
+
+**Known limitations:**
+- `user_id` is trusted demo input — no real auth/JWT/OAuth.
+- No RBAC/admin system.
+- No concurrency stress test.
+- Future: auth layer, token-based identity, permission model.
+
+## 10. Next Phases
 
 - [ ] PostgreSQL + Redis + Docker local full-chain verification
 - [ ] MCP for agent-to-agent communication

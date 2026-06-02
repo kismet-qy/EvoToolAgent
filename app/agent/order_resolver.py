@@ -60,7 +60,8 @@ async def resolve_order_reference(
     ticket = ["票", "订单", "航班", "那个"]
     if any(kw in message for kw in demonstrative) and any(kw in message for kw in ticket):
         if session_last_order_id:
-            result = await db_session.execute(select(Order).where(Order.id == session_last_order_id))
+            result = await db_session.execute(
+                select(Order).where(Order.id == session_last_order_id, Order.user_id == user_id))
             order = result.scalar_one_or_none()
             if order:
                 return _resolved(session_last_order_id, order,
@@ -73,7 +74,8 @@ async def resolve_order_reference(
     if any(kw in message for kw in implicit_kw):
         candidate = session_last_order_id or mem_order_id
         if candidate:
-            result = await db_session.execute(select(Order).where(Order.id == candidate))
+            result = await db_session.execute(
+                select(Order).where(Order.id == candidate, Order.user_id == user_id))
             order = result.scalar_one_or_none()
             if order:
                 src = "session_last_order" if candidate == session_last_order_id else "mem0_recent_order"

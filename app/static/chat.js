@@ -8,6 +8,11 @@ const sendBtn = document.getElementById("send-btn");
 const resetBtn = document.getElementById("reset-btn");
 const debugContent = document.getElementById("debug-content");
 const exampleBtns = document.querySelectorAll(".example-btn");
+const userSelect = document.getElementById("user-select");
+
+function getCurrentUserId() {
+  return userSelect ? userSelect.value : "user_001";
+}
 
 function init() {
   sendBtn.addEventListener("click", () => sendMessage());
@@ -15,13 +20,16 @@ function init() {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
   resetBtn.addEventListener("click", resetSession);
+  if (userSelect) {
+    userSelect.addEventListener("change", resetSession);
+  }
   exampleBtns.forEach(btn => {
     btn.addEventListener("click", () => {
       messageInput.value = btn.dataset.msg;
       sendMessage();
     });
   });
-  addSystemMsg("欢迎使用航空客服助手！V2.0.3.1 — session scratchpad + Mem0");
+  addSystemMsg("欢迎使用航空客服助手！当前用户: " + getCurrentUserId());
 }
 
 async function sendMessage() {
@@ -35,7 +43,7 @@ async function sendMessage() {
     const resp = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: msg, session_id: sessionId, user_id: "user_001" }),
+      body: JSON.stringify({ message: msg, session_id: sessionId, user_id: getCurrentUserId() }),
     });
     const data = await resp.json();
     sessionId = data.session_id;
@@ -195,7 +203,7 @@ function resetSession() {
   sessionId = null;
   messageList.innerHTML = "";
   debugContent.innerHTML = '<div class="debug-empty">等待发送消息...</div>';
-  addSystemMsg("会话已重置。V2.0.3.1");
+  addSystemMsg("会话已重置。当前用户: " + getCurrentUserId());
 }
 
 init();
